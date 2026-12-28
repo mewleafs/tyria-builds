@@ -12,7 +12,7 @@ import { byName, legendName, petName, points, race as raceName, weapon as nameOf
 import { Gains } from './Gains.tsx'
 import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
 import { Popover, usePhone } from './Popover.tsx'
-import { isTouch, useDetails, useFollow, type Info } from './Tooltip.tsx'
+import { isTouch, useDetails, useDetailsSheet, useFollow, type Info } from './Tooltip.tsx'
 import { Words } from './Words.tsx'
 
 export interface HudProps {
@@ -60,12 +60,19 @@ export function Hud(props: HudProps) {
  * the details of that skill over it.
  */
 export function SkillStrip({ now: { bar, slots }, onOpen }: { now: Now; onOpen: () => void }) {
-  const details = useDetails()
+  const showDetails = useDetailsSheet()
+  /** This row goes away with the view, so the focus goes to the same skill in the bar, and comes back there from its details. */
+  const open = (e: MouseEvent, at: number, info: Info | null) => {
+    onOpen()
+    const button = document.querySelectorAll<HTMLElement>('.hud .bar > li')[at]?.querySelector<HTMLElement>('button')
+    ;(button ?? document.querySelector<HTMLElement>('.hud'))?.focus({ preventScroll: true })
+    if (button && info && isTouch(e)) showDetails(info, button)
+  }
   return (
     <div className="skill-strip" role="group" aria-label={t('Habilidades', 'Skills')}>
       {[bar, slots].map((cells, half) => (
-        <div key={half}>{cells.map(({ key, skill, chain, empty }) => (
-          <button key={key} type="button" aria-label={skill?.name ?? empty ?? t(`Habilidad ${key}`, `Skill ${key}`)} onClick={onOpen} {...details(skill && chain ? { ...skill, chain } : skill)}>
+        <div key={half}>{cells.map(({ key, skill, chain, empty }, i) => (
+          <button key={key} type="button" aria-label={skill?.name ?? empty ?? t(`Habilidad ${key}`, `Skill ${key}`)} onClick={(e) => open(e, half * 5 + i, skill && chain ? { ...skill, chain } : skill)}>
             {skill ? <img src={skill.icon as string} alt="" /> : <i className="hole" />}
           </button>
         ))}</div>
@@ -214,7 +221,7 @@ function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, sl
       width={34}
     >
       <Options
-        groups={[{ options: legendOptions(profession, view, slot).map((l) => ({ value: l.id, name: swap(l.id).name, icon: swap(l.id).icon as string, info: swap(l.id) })) }]}
+        groups={[{ options: legendOptions(profession, view, slot).map((l) => ({ value: l.id, name: legendName(swap(l.id).name), icon: swap(l.id).icon as string, info: swap(l.id) })) }]}
         value={id}
         onPick={(next) => onView(setLegend(view, slot, next as string))}
         onClear={() => onView(setLegend(view, slot, null))}

@@ -8,7 +8,7 @@ import { ATTRIBUTE_ICONS } from '../icons.ts'
 import { now as nowOf, type Cell, type Now } from '../now.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
-import { petName, weapon } from '../words.ts'
+import { legendName, petName, weapon } from '../words.ts'
 import { Attributes } from './Attributes.tsx'
 import { whoIs } from './Character.tsx'
 import { exoticText, infusionText, shortName, statName } from './Gear.tsx'
@@ -62,7 +62,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
     ...(profession.legends.length
       ? oneInUse([0, 1].flatMap((legend) => {
         const own = profession.legends.find((l) => l.id === view.legends[legend])
-        return own ? [{ title: profession.skills.get(own.swap)!.name, cells: seen({ legend }).slots, used: play.legend === legend }] : []
+        return own ? [{ title: legendName(profession.skills.get(own.swap)!.name), cells: seen({ legend }).slots, used: play.legend === legend }] : []
       }))
       : view.skills.some((id) => id !== null) ? [{ title: t('Curación, utilidad y élite', 'Healing, utility and elite'), cells: seen({}).slots }] : []),
   ]

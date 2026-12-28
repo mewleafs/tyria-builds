@@ -43,6 +43,7 @@ test('damage as in the game: 266 for a multiplier of 1 with 1000 power', () => {
   const fact = { type: 'Damage', text: 'Daño', dmg_multiplier: 1, hit_count: 1 }
   assert.equal(damage(fact, 1000, NO_WEAPON), 266)
   assert.equal(describeFact({ ...fact, hit_count: 3 }, 798), 'Daño: 798 (3 golpes)')
+  assert.equal(describeFact({ ...fact, dmg_multiplier: 1.2, hit_count: 3 }), 'Daño: ×1,2 (3 golpes)', 'without a strength, only what it multiplies')
 })
 
 test('knows which boons a build gives, and who gives them', () => {

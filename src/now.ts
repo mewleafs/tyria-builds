@@ -218,11 +218,27 @@ export const attune = (play: Play, element: string): Play =>
 export const swapTo = (play: Play, set: number, form: Now['form'] = null): Play =>
   ({ ...inForm(play, form?.slots ? play.form : null), set })
 
-/** Average weapon strength for a skill, when it's known: the game's kits and professions have their own. `set` is the one in use. */
+/** Of kits, conjured weapons and other bundles, by the rarity of the main hand's weapon (English wiki, Weapon Strength, read on 2026-12-28). */
+const BUNDLE: Record<string, number> = { Exotic: 922.5, Ascended: 968.5 }
+/** Their keys can be skills that somebody else deals: the pet, or the mech. */
+const NOT_THEIRS = ['Ranger', 'Engineer']
+
+/**
+ * Average weapon strength for a skill, when it's known. `set` is the one in use. A profession's own keys hit as a hammer as
+ * good as the main hand's weapon, or as bare hands without one (from the same page). Shrouds and other forms have their own.
+ */
 export function strengthOf(
-  profession: Profession, view: Build, gear: AllGear, set: number, skill: { slot?: unknown; weapon_type?: unknown },
+  profession: Profession, view: Build, gear: AllGear, set: number, skill: { slot?: unknown; type?: unknown; weapon_type?: unknown },
 ): number | undefined {
   if (['Heal', 'Utility', 'Elite'].includes(skill.slot as string)) return NO_WEAPON
+  const main = view.weapons[set].main && rarityOf(view, weaponPieces(profession, view, set)[0].place)
+  if (skill.type === 'Bundle' && profession.id !== 'Ranger') return main ? BUNDLE[main] : undefined
+  const isKey = skill.type === 'Toolbelt' || (skill.type === 'Profession' && !NOT_THEIRS.includes(profession.id) && /^Profession/.test(String(skill.slot)))
+  const isBurst = gear.slots.some((s) => s.id === skill.weapon_type && s.kind === 'Weapon')
+  if (isKey && !isBurst) {
+    const strength = main && findSlot(gear, 'Hammer').strength![main]
+    return strength ? (strength[0] + strength[1]) / 2 : NO_WEAPON
+  }
   const weapon = gear.slots.find((s) => s.id === skill.weapon_type)
   if (weapon?.kind !== 'Weapon') return undefined
   const own = [set, 1 - set].flatMap((s) => weaponPieces(profession, view, s)).find((w) => w.slot === weapon.id)

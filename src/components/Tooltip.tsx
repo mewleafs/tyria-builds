@@ -69,6 +69,7 @@ interface Shown {
 /** With `waits`, only once the pointer stays. */
 type Show = (shown: Shown | null, waits?: boolean) => void
 interface Shared {
+  /** Opens or closes the details, for what doesn't have them of its own. */
   show: Show
   /** Changes the details on screen, or closes them, if they are the ones of this element. */
   follow: (anchor: Element | null, info: Info | null) => void
@@ -88,6 +89,18 @@ export function useLight(sources: Source[]) {
     light(namesOf(sources))
     return () => light()
   }, [light, sources])
+}
+
+/** Opens the details of something as a sheet, for a tap that also changes the page. */
+export function useDetailsSheet() {
+  const { show } = useContext(TooltipContext)
+  return (info: Info, anchor: Element) => show({ info, anchor, sheet: true })
+}
+
+/** Everything that the details of something say, for a search: what a chosen trait adds too. */
+export function useFactText() {
+  const { live } = useContext(TooltipContext)
+  return (info: Info) => (live ? liveFacts(info, live.traits) : info.facts ?? []).map((fact) => `${fact.status ?? ''} ${fact.text ?? ''}`).join(' ')
 }
 
 /** Handlers that show a skill's or trait's details on hover, on keyboard focus and, with `touch`, on touch. */
@@ -133,7 +146,8 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
   const show = useCallback<Show>((next, waits) => {
     clearTimeout(timer.current)
     if (waits && performance.now() - closed.current > NEIGHBOUR_MS) {
-      timer.current = window.setTimeout(() => { if (next!.anchor.isConnected) setShown(next) }, HOVER_MS)
+      // Not over the chooser that a quick click has just opened.
+      timer.current = window.setTimeout(() => { if (next!.anchor.isConnected && next!.anchor.ariaExpanded !== 'true') setShown(next) }, HOVER_MS)
       return
     }
     setShown((now) => {
@@ -156,9 +170,13 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     addEventListener('keydown', onKey)
     addEventListener('scroll', close, { passive: true })
+    // What they are about can go away without the pointer leaving it, such as an option that closes its chooser.
+    const gone = new MutationObserver(() => { if (!shown.anchor.isConnected) close() })
+    gone.observe(document.body, { childList: true, subtree: true })
     return () => {
       removeEventListener('keydown', onKey)
       removeEventListener('scroll', close)
+      gone.disconnect()
     }
   }, [shown])
 

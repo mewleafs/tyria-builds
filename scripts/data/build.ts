@@ -22,6 +22,14 @@ export const OFFICIAL_LABELS: Record<Lang, Labels> = {
   },
   en: { StunBreak: 'Breaks Stun' },
 }
+/**
+ * What the API gives as a number with no label: what the skill takes from a defiance bar, by the wikis. The Spanish name is
+ * also in the API, inside "Eliminación de desafío de bonificación".
+ */
+const DEFIANCE: Record<Lang, string> = { es: 'Eliminación de desafío', en: 'Defiance Break' }
+/** A description that starts with a word in English, unlike the rest of its kind. */
+const WELL = /^Well\. /
+
 /** Never shown: these facts are labelled with their `status`, such as "Furia". */
 const HIDDEN_LABEL = 'Apply Buff/Condition'
 
@@ -56,11 +64,11 @@ const isJewel = (item: ApiItem): boolean =>
   item.type === 'UpgradeComponent' && item.rarity === 'Exotic' && item.level === 80 && Boolean(item.details?.infix_upgrade?.attributes.length)
 
 export function buildOutput(raw: Raw, lang: Lang): Output {
-  const professions = Object.fromEntries(raw.professions.map((p) => [p.id, buildProfession(raw, p.id, OFFICIAL_LABELS[lang])]))
+  const professions = Object.fromEntries(raw.professions.map((p) => [p.id, buildProfession(raw, p.id, { ...OFFICIAL_LABELS[lang], '': DEFIANCE[lang] }, lang)]))
   return { professions, gear: buildGear(raw.items, raw.stats) }
 }
 
-function buildProfession(raw: Raw, id: string, labels: Labels): ProfessionFile {
+function buildProfession(raw: Raw, id: string, labels: Labels, lang: Lang): ProfessionFile {
   const { skills_by_palette, specializations: order, ...profession } = raw.professions.find((p) => p.id === id)!
   // In the game's own order, which only the profession's list has. One missing from it goes last.
   const place = (s: { id: number }) => (order.includes(s.id) ? order.indexOf(s.id) : Infinity)
@@ -71,7 +79,10 @@ function buildProfession(raw: Raw, id: string, labels: Labels): ProfessionFile {
 
   const races = id === 'Revenant' ? undefined : raw.races
   const traits = raw.traits.filter((t) => traitIds.has(t.id)).sort(byId)
-  const cleaned = (skill: ApiSkill) => cleanSkill(skill, labels)
+  const cleaned = (skill: ApiSkill) => {
+    const clean = cleanSkill(skill, labels)
+    return lang === 'es' && clean.description ? { ...clean, description: clean.description.replace(WELL, 'Pozo. ') } : clean
+  }
 
   const roots = [
     ...Object.values(profession.weapons).flatMap((w) => w.skills.map((s) => s.id)),
@@ -139,6 +150,7 @@ function cleanFacts<T extends { facts?: Fact[]; traited_facts?: Fact[] }>(record
 function cleanFact(fact: Fact, labels: Labels): Fact {
   const { text, ...rest } = fact
   const prefix = fact.prefix as Fact | undefined
+  if (fact.type === 'Number' && text === undefined) return { text: labels[''], ...rest }
   return {
     ...(text !== undefined && text !== HIDDEN_LABEL && { text: labels[text] ?? text }),
     ...rest,

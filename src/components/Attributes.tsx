@@ -12,12 +12,14 @@ const ORDER: Attribute[] = [
 ]
 
 /** The attributes with what is active right now. `children` go before them. */
-export function Attributes({ profession, now, stacks, brief, children }: {
+export function Attributes({ profession, now, stacks, brief, tab, children }: {
   profession: Profession
   now: Now
   stacks: Record<string, number>
   /** Without what only helps while choosing. */
   brief?: boolean
+  /** On a phone it's one of the views. */
+  tab?: boolean
   children?: ReactNode
 }) {
   const { totals: sum } = now
@@ -40,7 +42,7 @@ export function Attributes({ profession, now, stacks, brief, children }: {
   const left = sum.situational.map((id) => profession.traits.get(id)!.name)
   const missing = `${t('Sin contar lo que estos rasgos dan solo en ciertas situaciones: ', 'Not counting what these traits only give in certain situations: ')}${left.join(', ')}.`
   return (
-    <aside className="sheet stats" aria-labelledby="stats-title">
+    <aside className="sheet stats" aria-labelledby="stats-title" {...(tab && { role: 'tabpanel', id: 'panel' })}>
       <div className="stats-body">
         <div className="stats-table">
           <h2 id="stats-title">

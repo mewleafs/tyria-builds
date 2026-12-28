@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { setSpec, specOptions, toggleTrait, type Build, type Profession, type SpecLine } from '../game.ts'
 import { t } from '../i18n.ts'
 import { Options, Down, type Group } from './Options.tsx'
@@ -47,7 +48,11 @@ function EmptyLine({ profession, build, onChange, line }: Props & { line: number
       <Options
         groups={groupsFor(profession, build, line)}
         value={null}
-        onPick={(id) => onChange(setSpec(profession, build, line, id as number))}
+        onPick={(id) => {
+          flushSync(() => onChange(setSpec(profession, build, line, id as number)))
+          // The list is gone, so the focus goes on to the first tier.
+          if (document.activeElement === document.body) document.querySelectorAll('.specs > *')[line]?.querySelector<HTMLElement>('.majors button')?.focus({ preventScroll: true })
+        }}
       />
     </section>
   )

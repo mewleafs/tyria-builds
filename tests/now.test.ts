@@ -111,6 +111,20 @@ test('weapon strength for the damage of a skill, only when it is known', () => {
   assert.ok(of(exotic, greatsword, 1)! < 1100)
 })
 
+test('kits and profession keys take the rarity of the main hand, and shrouds stay unknown', () => {
+  const p = get('Engineer')
+  const armed = setWeapon(p, emptyBuild(), 0, 'main', 'Mace')
+  const kit = { slot: 'Weapon_1', type: 'Bundle', weapon_type: 'None' }
+  const belt = { slot: 'Toolbelt', type: 'Toolbelt', weapon_type: 'None' }
+  assert.equal(strengthOf(p, armed, gear, 0, kit), 968.5)
+  assert.equal(strengthOf(p, setExotic(armed, ['main1'], true), gear, 0, kit), 922.5)
+  assert.equal(strengthOf(p, emptyBuild(), gear, 0, kit), undefined)
+  assert.equal(strengthOf(p, emptyBuild(), gear, 0, belt), 690.5)
+  assert.ok(strengthOf(p, armed, gear, 0, belt)! > 1000)
+  const reaper = get('Necromancer')
+  assert.equal(strengthOf(reaper, setWeapon(reaper, emptyBuild(), 0, 'main', 'Greatsword'), gear, 0, { slot: 'Downed_1', type: 'Transform', weapon_type: 'None' }), undefined)
+})
+
 test('names and icons that the interface writes by hand match the data', () => {
   const icons = new Set(professions.flatMap((p) => [...p.skills.values(), ...p.traits.values()].flatMap((r) => (r.facts ?? []).map((f) => f.icon))))
   for (const boon of BOON_IDS) assert.ok(icons.has(BOON_ICONS[boon]), boon)

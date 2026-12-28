@@ -152,9 +152,9 @@ export function describeFact(fact: Fact, damage?: number): string | null {
       return `${fact.status}${stacks}${time}`
     }
     case 'Damage': {
-      const hits = Number(fact.hit_count) > 1 ? `${fact.hit_count} × ` : ''
-      if (damage !== undefined) return withValue(`${number(damage)}${hits && ` (${fact.hit_count} ${t('golpes', 'hits')})`}`)
-      return withValue(`${hits}${number(fact.dmg_multiplier)}`)
+      const hits = Number(fact.hit_count) > 1 ? ` (${fact.hit_count} ${t('golpes', 'hits')})` : ''
+      // Without the strength of what deals it, only what it multiplies.
+      return withValue(`${damage === undefined ? `×${number(fact.dmg_multiplier)}` : number(damage)}${hits}`)
     }
     case 'AttributeAdjust':
       return fact.value === undefined ? label ?? null : withValue(`${Number(fact.value) > 0 ? '+' : ''}${number(fact.value)}`)

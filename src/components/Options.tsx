@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { t } from '../i18n.ts'
 import { usePhone, useClose } from './Popover.tsx'
-import { Description, GameText, useDetails, type Info } from './Tooltip.tsx'
+import { Description, GameText, useDetails, useFactText, type Info } from './Tooltip.tsx'
 
 export interface Option {
   value: string | number
@@ -43,11 +43,15 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
   const [text, setText] = useState('')
   const close = useClose()
   const phone = usePhone()
+  const factText = useFactText()
+  const stays = useStill()
+  /** Tab stops once in each list, at the chosen option or the first, and the arrows go around. */
+  const [focused, setFocused] = useState<Option['value']>()
   // Without a mouse this is where to read what is already chosen.
   const chosen = phone ? groups.flatMap((g) => g.options).find((o) => o.value === value)?.info : undefined
   const words = plain(text).split(/\s+/)
   const fits = ({ name, sub, info }: Option) => {
-    const all = plain(`${name} ${sub ?? ''} ${info?.description ?? ''}`)
+    const all = plain(`${name} ${sub ?? ''} ${info?.description ?? ''} ${info ? factText(info) : ''}`)
     return words.every((w) => all.includes(w))
   }
   const shown = groups
@@ -56,6 +60,8 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
   const done = (act: () => void) => { act(); if (!stay) close() }
   const clearable = onClear && value !== null && !stay
   const current = groups.flatMap((g) => g.options).find((o) => o.value === value)?.name ?? ''
+  const values = shown.flatMap((g) => g.options).map((o) => o.value)
+  const stop = [focused, value].find((v) => v !== undefined && v !== null && values.includes(v)) ?? values[0]
 
   return (
     <>
@@ -70,7 +76,7 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
       )}
       <div className="options-list" style={columns ? { '--columns': columns } as React.CSSProperties : undefined}>
         {shown.map(({ title, options, hint }, i) => (
-          <div key={title ?? i} role="group" aria-label={title}>
+          <div key={title ?? i} role={title && 'group'} aria-label={title}>
             {title && <h3>{title}</h3>}
             {options.length ? (
               <div className="options">
@@ -79,7 +85,10 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
                     key={option.value}
                     option={option}
                     chosen={option.value === value}
-                    onPick={() => done(() => {
+                    stop={option.value === stop}
+                    onFocus={() => setFocused(option.value)}
+                    onPick={(button) => done(() => {
+                      stays(button)
                       if (option.value !== value) onPick(option.value)
                       else if (stay) onClear?.()
                     })}
@@ -95,13 +104,38 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
   )
 }
 
-function Choice({ option: { name, icon, zoom, dim, sub, info }, chosen, onPick }: { option: Option; chosen: boolean; onPick: () => void }) {
+/** What a choice adds over a list doesn't move the list from under the pointer: what scrolls it takes the difference. */
+function useStill() {
+  const before = useRef<{ button: HTMLElement; top: number }>(null)
+  useLayoutEffect(() => {
+    if (!before.current) return
+    const { button, top } = before.current
+    before.current = null
+    if (!button.isConnected) return
+    const moved = button.getBoundingClientRect().top - top
+    let box = button.parentElement
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+    if (moved) (box ?? document.scrollingElement!).scrollTop += moved
+  })
+  return (button: HTMLElement) => { before.current = { button, top: button.getBoundingClientRect().top } }
+}
+
+function Choice({ option: { name, icon, zoom, dim, sub, info }, chosen, stop, onFocus, onPick }: {
+  option: Option
+  chosen: boolean
+  stop: boolean
+  onFocus: () => void
+  onPick: (button: HTMLElement) => void
+}) {
   const details = useDetails(false)
   const phone = usePhone()
   // Without a mouse there is no tooltip to read before choosing.
   const description = phone && !sub && info?.description
   return (
-    <button type="button" aria-pressed={chosen} data-dim={dim || undefined} onClick={onPick} {...(phone ? {} : details(info))}>
+    <button
+      type="button" aria-pressed={chosen} tabIndex={stop ? 0 : -1} data-dim={dim || undefined}
+      onClick={(e) => onPick(e.currentTarget)} onFocusCapture={onFocus} {...(phone ? {} : details(info))}
+    >
       {icon && <Icon src={icon} zoom={zoom} />}
       <span>
         <b>{name}</b>

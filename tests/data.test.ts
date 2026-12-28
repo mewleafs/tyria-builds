@@ -29,6 +29,12 @@ test('the saved data passes its own checks', () => {
   assert.deepEqual(findProblems(english, english), [])
 })
 
+test('no number goes without a label', () => {
+  for (const { skills, traits } of [saved, english].map(lists)) {
+    for (const { name, facts = [] } of [...skills, ...traits]) assert.ok(facts.every((f) => f.type !== 'Number' || f.text), name)
+  }
+})
+
 test('both languages have the same records in the same order', () => {
   assert.deepEqual(findDifferences(saved, english), [])
   const next = copy()

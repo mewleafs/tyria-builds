@@ -305,7 +305,8 @@ export function App() {
     setLeft(null)
     // Without another race, one from the first screen comes back with its own.
     if (!chosen && !race && builds[id]) setRaceChoice(builds[id].race)
-    goTo(`#${id}`)
+    // Version 1 and nothing else is an empty build, in case the page is reloaded before the data is here.
+    goTo(`#${id}.1`)
     scrollTo(0, 0)
     setChosen(id)
     // A new build is for the mode you were in. One that was already there keeps its own.
@@ -417,7 +418,7 @@ export function App() {
             onBuild={setBuild}
             onView={(next) => setBuild(fromView(build, next))}
             onPlay={setPlay}
-            onSkills={() => openView('skills')}
+            onSkills={() => flushSync(() => openView('skills'))}
           />
         ) : <main className="loading" role="status"><span className="sr-only">{t('Cargando…', 'Loading…')}</span><i /><i /><i /></main>}
       </div>
@@ -451,7 +452,7 @@ function Editor({ view, phone, onSkills, ...props }: HudProps & { view: View; ph
     <>
       <main className="window">
         {(view === 'traits' || view === 'gear') && (
-          <div className="sheet" role="tabpanel" aria-label={say(VIEWS[view])}>
+          <div className="sheet" role="tabpanel" id="panel" aria-label={say(VIEWS[view])}>
             {view === 'traits'
               ? <Traits profession={profession} build={build} onChange={onBuild} />
               : build.mode === 'pvp' ? <PvpGear profession={profession} build={build} gear={gear} play={play} onChange={onBuild} />
@@ -459,12 +460,12 @@ function Editor({ view, phone, onSkills, ...props }: HudProps & { view: View; ph
           </div>
         )}
         {(!phone || view === 'stats') && (
-          <Attributes profession={profession} now={now} stacks={play.boons}>
+          <Attributes profession={profession} now={now} stacks={play.boons} tab={phone}>
             {phone && <Situation now={now} {...{ profession, build, play, onBuild, onPlay }} />}
           </Attributes>
         )}
       </main>
-      {(!phone || view === 'skills') && <Hud {...props} />}
+      {phone ? view === 'skills' && <div role="tabpanel" id="panel" aria-label={say(VIEWS.skills)} className="hud-panel"><Hud {...props} /></div> : <Hud {...props} />}
       {phone && (view === 'traits' || view === 'gear') && <SkillStrip now={now} onOpen={onSkills} />}
     </>
   )
@@ -551,7 +552,7 @@ function Views({ phone, view, onView }: { phone: boolean; view: View; onView: (v
       }}
     >
       {shown.map((v) => (
-        <button key={v} type="button" role="tab" data-tab={v} aria-selected={v === view} tabIndex={v === view ? 0 : -1} onClick={() => onView(v)}>
+        <button key={v} type="button" role="tab" data-tab={v} aria-controls={v === view ? 'panel' : undefined} aria-selected={v === view} tabIndex={v === view ? 0 : -1} onClick={() => onView(v)}>
           {say(VIEWS[v])}
         </button>
       ))}

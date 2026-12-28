@@ -74,6 +74,7 @@ export function Gear(props: Props) {
   const runes = build.gear.runes.flatMap(({ id, count }, index) => Array.from({ length: count }, () => ({ id, index })))
   const runeOn = (i: number) => (
     <Gem
+      at={say(ARMOUR[i].name)}
       upgrade={gear.runes.find((r) => r.id === runes[i]?.id)}
       kind="rune"
       on={same({ kind: 'rune', index: runes[i]?.index ?? build.gear.runes.length })}
@@ -117,6 +118,7 @@ export function Gear(props: Props) {
               {sigils.map((index) => (
                 <Gem
                   key={index}
+                  at={`${setName(underwater, set)}, ${weaponName(slot).toLowerCase()}`}
                   upgrade={gear.sigils.find((s) => s.id === view.gear.sigils[set][index])}
                   kind="sigil"
                   on={same({ kind: 'sigil', underwater, set, index })}
@@ -241,10 +243,17 @@ type Kind = 'rune' | 'sigil' | 'relic'
 const kindName = (kind: Kind) =>
   ({ rune: t('runa', 'rune'), sigil: t('sello', 'sigil'), relic: t('reliquia', 'relic') })[kind]
 
-export function Gem({ upgrade, kind, on, onClick }: { upgrade?: Upgrade; kind: Kind; on: boolean; onClick: () => void }) {
+export function Gem({ upgrade, kind, at, on, onClick }: {
+  upgrade?: Upgrade
+  kind: Kind
+  /** The name of what it's on, for who can't see it. */
+  at: string
+  on: boolean
+  onClick: () => void
+}) {
   const name = upgrade ? `${capital(kindName(kind))}: ${upgrade.name}` : t(`Elegir ${kindName(kind)}`, `Choose ${kindName(kind)}`)
   return (
-    <button type="button" className="gem" aria-pressed={on} aria-label={name} title={name} onClick={onClick}>
+    <button type="button" className="gem" aria-pressed={on} aria-label={`${at}. ${name}`} title={name} onClick={onClick}>
       {upgrade ? <img src={upgrade.icon} alt="" /> : <span className="hole"><Plus /></span>}
     </button>
   )
@@ -261,8 +270,8 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
       return (
         <>
           <p className="hint">{t(
-            'La rareza y la combinación que elijas van a todas las piezas y armas. Después puedes cambiar cada una.',
-            'The rarity and the combination you choose go on every piece and weapon. You can change each one afterwards.',
+            'Lo que elijas va a todas las piezas y armas. Después puedes cambiar cada una.',
+            'What you choose goes on every piece and weapon. You can change each one afterwards.',
           )}</p>
           {common && <Chosen name={statName(common)}><p>{statText(common)}</p></Chosen>}
           <div className="piece-actions">

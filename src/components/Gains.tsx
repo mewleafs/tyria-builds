@@ -146,7 +146,10 @@ function Sources({ sources }: { sources: Source[] }) {
               {why && <p>{capital(why)}</p>}
               {rest && <p className="place">{rest}</p>}
             </div>
-            <div className="amounts">{source.amounts.map((amount, i) => <Given key={i} amount={amount} />)}</div>
+            <div className="amounts">{source.amounts.map((amount, i, all) => (
+              // The same reason in a row is said once, after the last one.
+              <Given key={i} amount={amount} reason={reasonText(amount) === (all[i + 1] && reasonText(all[i + 1])) ? undefined : reasonText(amount)} better={Boolean(reasonText(amount))} />
+            ))}</div>
           </li>
         )
       })}
@@ -155,11 +158,10 @@ function Sources({ sources }: { sources: Source[] }) {
 }
 
 /** "8 s → 12 s", with what made it better. */
-function Given({ amount }: { amount: Amount }) {
-  const reason = reasonText(amount)
+function Given({ amount, reason, better }: { amount: Amount; reason?: string; better: boolean }) {
   return (
     <p>
-      {amount.was && <>{amountText(amount.was)} → </>}<b className={amount.was || reason ? 'up' : undefined}>{amountText(amount)}</b>
+      {amount.was && <>{amountText(amount.was)} → </>}<b className={amount.was || better ? 'up' : undefined}>{amountText(amount)}</b>
       {reason && <small className="up">{reason}</small>}
     </p>
   )

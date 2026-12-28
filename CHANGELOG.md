@@ -7,6 +7,15 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- After a third design critique, the first of a series of rounds of critique and fixes:
+  - Searching skills, runes and relics also looks in the lines under the description, such as "quemadura".
+  - Damage has a number with engineer kits, conjured weapons and profession keys. Where the strength isn't known, it says what it multiplies, such as "×1,2".
+  - Details close with the chooser they came from, and no longer open over a chooser opened by a quick click.
+  - The first combination picked for the gear no longer moves the list, and in a low window the list starts higher.
+  - "Usar" no longer covers the boons, nor the end of a long name on a phone.
+  - With the keyboard, a list of options is one stop, with arrows inside. Choosing a specialization goes on to its traits, and a skill of the phone's slim row to the same skill in the whole bar.
+  - A new build reloads well before anything is chosen, since its address says its version.
+  - Lines that had only a number now say that it's the damage to a defiance bar, and wells say "Pozo" in Spanish.
 - Ambush and stealth are states of their own, each with a button beside the profession's keys:
   - An untamed's "Unleash Ranger" now changes only the hammer's skills 2 to 5, as in the game, and "Emboscada" shows the ambush that replaces skill 1, with any weapon. Before, one button did both.
   - Thieves have "Sigilo", with the stealth attack of each weapon, on land and underwater. A deadeye sees the malicious versions. The data now has the ones it lacked, such as Backstab.

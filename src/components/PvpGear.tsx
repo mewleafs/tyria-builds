@@ -104,6 +104,7 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
                     {places.map((index) => (
                       <Gem
                         key={index}
+                        at={`${setName(false, set)}, ${weaponName(slot).toLowerCase()}`}
                         upgrade={sigils.find((s) => s.id === pvp.sigils[set][index])}
                         kind="sigil"
                         on={same({ kind: 'sigil', set, index })}
