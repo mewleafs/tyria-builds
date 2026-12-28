@@ -111,8 +111,8 @@ test('short names and numbers follow each language', () => {
   assert.deepEqual([percent(5.5), gainText({ Power: 1750, ConditionDamage: 1750 })], ['5,5\u00A0%', '+1.750 de potencia y daño de condición'])
   setLang('en')
   assert.equal(petName('Juvenile Wolf'), 'Wolf')
-  assert.deepEqual(['Shadowstep', 'Regeneration', 'Undercurrent', 'Fireball'].map((n) => hyphenate(n).replaceAll('\u00AD', '-')), [
-    'Shadow-step', 'Re-genera-tion', 'Under-current', 'Fireball',
+  assert.deepEqual(['Shadowstep', 'Regeneration', 'Undercurrent', 'Intimidating', 'Unflinching', 'Fireball'].map((n) => hyphenate(n).replaceAll('\u00AD', '-')), [
+    'Shadow-step', 'Regen-era-tion', 'Under-current', 'Intimi-dat-ing', 'Unflinch-ing', 'Fireball',
   ])
   assert.equal(legendName('Legendary Dragon Stance'), 'Dragon')
   assert.deepEqual(["Berserker's", 'Superior Rune of the Scholar', 'Superior Sigil of Force', 'Relic of the Thief'].map((n, i) => (i ? upgradeName(n) : statName(n))), [

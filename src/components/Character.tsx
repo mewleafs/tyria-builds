@@ -6,7 +6,7 @@ import { t } from '../i18n.ts'
 import type { Mode } from '../modes.ts'
 import { race as raceName, RACE_IDS } from '../words.ts'
 import { Down, Options } from './Options.tsx'
-import { Popover } from './Popover.tsx'
+import { Popover, useClose } from './Popover.tsx'
 import { Paste } from './Share.tsx'
 
 /** The game's Spanish says these in English too. */
@@ -42,7 +42,7 @@ export function whoIs(profession: Profession, build: Build) {
   }
 }
 
-const keepsText = () => t('Cada profesión guarda su propia build.', 'Each profession keeps its own build.')
+const keepsText = () => t('Cada profesión guarda su build hasta que cierres o recargues la página.', 'Each profession keeps its build until you close or reload the page.')
 const noRaceText = () => t('Los retornados no pueden usar habilidades de raza.', "Revenants can't use racial skills.")
 
 /** Who you are playing: the elite specialization names you, and both choosers are always there. */
@@ -51,7 +51,7 @@ export function Character({ professions, profession, build, onProfession, onRace
     <div className="who">
       <img src={profession.icon} alt="" />
       <div>
-        <h2>{whoIs(profession, build).name}</h2>
+        <h2 data-title tabIndex={-1}>{whoIs(profession, build).name}</h2>
         <div>
           <Popover
             label={t('Profesión', 'Profession')}
@@ -102,7 +102,7 @@ export function CharacterName({ profession, build }: Pick<CharacterProps, 'profe
     <div className="who">
       <img src={profession.icon} alt="" />
       <div>
-        <h2>{name}</h2>
+        <h2 data-title tabIndex={-1}>{name}</h2>
         <p>{rest.join(', ')}</p>
       </div>
     </div>
@@ -110,22 +110,19 @@ export function CharacterName({ profession, build }: Pick<CharacterProps, 'profe
 }
 
 /** Everything else that a wide header has, in one sheet for phones. */
-export function Menu({ professions, profession, build, onProfession, onRace, onMode, onUndo, onRedo, onNew, children }: CharacterProps & {
+export function Menu({ professions, profession, build, onProfession, onRace, onMode, onUndo, onRedo, onNew, onCode, children }: CharacterProps & {
   /** Nothing to undo without it. */
   onUndo?: () => void
   onRedo?: () => void
   onNew: () => void
+  onCode: (code: BuildCode) => void
   /** The language switch. */
   children: ReactNode
 }) {
   return (
     <Popover label={t('Menú', 'Menu')} trigger={(props) => <button {...props} className="button">{t('Menú', 'Menu')}</button>}>
       <div className="menu">
-        <div className="menu-actions">
-          <button type="button" className="button" disabled={!onUndo} onClick={onUndo}>{t('Deshacer', 'Undo')}</button>
-          <button type="button" className="button" disabled={!onRedo} onClick={onRedo}>{t('Rehacer', 'Redo')}</button>
-          <button type="button" className="button" onClick={onNew}>{t('Nueva build', 'New build')}</button>
-        </div>
+        <MenuActions onUndo={onUndo} onRedo={onRedo} onNew={onNew} />
         <section>
           <h3>{t('Modo de juego', 'Game mode')}</h3>
           <ModeSwitch mode={build.mode} onMode={onMode} />
@@ -145,8 +142,58 @@ export function Menu({ professions, profession, build, onProfession, onRace, onM
           <p className="hint">{keepsText()}</p>
         </section>
         <section>
+          <h3>{t('Código del juego', 'Game build code')}</h3>
+          <FromCode onCode={onCode} />
+        </section>
+        <section>
           <h3>{t('Idioma', 'Language')}</h3>
           {children}
+        </section>
+      </div>
+    </Popover>
+  )
+}
+
+/** They close the menu, which covers what they change. */
+function MenuActions({ onUndo, onRedo, onNew }: { onUndo?: () => void; onRedo?: () => void; onNew: () => void }) {
+  const close = useClose()
+  return (
+    <div className="menu-actions">
+      <button type="button" className="button" disabled={!onUndo} onClick={() => { onUndo!(); close() }}>{t('Deshacer', 'Undo')}</button>
+      <button type="button" className="button" disabled={!onRedo} onClick={() => { onRedo!(); close() }}>{t('Rehacer', 'Redo')}</button>
+      <button type="button" className="button" onClick={onNew}>{t('Nueva build', 'New build')}</button>
+    </div>
+  )
+}
+
+/** A code of the game over the build on screen. */
+const FromCode = ({ onCode }: { onCode: (code: BuildCode) => void }) => (
+  <>
+    <Paste onCode={onCode} />
+    <p className="hint">{t(
+      'Tu equipo se queda como está. Revisa las armas: el código no dice en qué set va cada una.',
+      'Your gear stays as it is. Check the weapons: the code doesn’t say which set each one goes in.',
+    )}</p>
+  </>
+)
+
+/** The two ways to begin: with nothing, or with what the game copied. */
+export function NewBuild({ onNew, onCode }: { onNew: () => void; onCode: (code: BuildCode) => void }) {
+  return (
+    <Popover
+      label={t('Nueva build', 'New build')}
+      width={26}
+      trigger={(props) => <button {...props} className="button">{t('Nueva build', 'New build')}<Down /></button>}
+    >
+      <div className="share">
+        <section>
+          <h3>{t('Desde cero', 'From nothing')}</h3>
+          <button type="button" className="button" onClick={onNew}>{t('Empezar otra build', 'Start another build')}</button>
+          <p className="hint">{t('La de ahora se puede recuperar después.', 'You can bring this one back afterwards.')}</p>
+        </section>
+        <section>
+          <h3>{t('Desde un código del juego', 'From a game build code')}</h3>
+          <FromCode onCode={onCode} />
         </section>
       </div>
     </Popover>
@@ -184,7 +231,7 @@ export function Create({ professions, saved, mode, race, onCode, onMode, onRace,
 }) {
   return (
     <main className="create">
-      <h1>{t('Crea tu build', 'Create your build')}</h1>
+      <h1 data-title tabIndex={-1}>{t('Crea tu build', 'Create your build')}</h1>
       <div className="create-first">
         <section>
           <h2>{t('Modo de juego', 'Game mode')}</h2>

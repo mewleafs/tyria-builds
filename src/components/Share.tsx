@@ -6,11 +6,10 @@ import { toLink } from '../link.ts'
 import { Down } from './Options.tsx'
 import { Popover, useClose, usePhone } from './Popover.tsx'
 
-/** Every way in and out of the page: the link, the game's own code and the view for videos. */
-export function Share({ profession, build, onCode, onClean }: {
+/** Every way out of the page: the link, the game's own code and the view for videos. */
+export function Share({ profession, build, onClean }: {
   profession: Profession
   build: Build
-  onCode: (code: BuildCode) => void
   onClean: () => void
 }) {
   const phone = usePhone()
@@ -32,11 +31,6 @@ export function Share({ profession, build, onCode, onClean }: {
           <p className="hint">{t(
             'Se pega en el chat del juego. No lleva equipo ni raza.',
             'Paste it in the game’s chat. It holds no gear or race.',
-          )}</p>
-          <Paste onCode={onCode} />
-          <p className="hint">{t(
-            'Tu equipo se queda como está. Revisa las armas: el código no dice en qué set va cada una.',
-            'Your gear stays as it is. Check the weapons: the code doesn’t say which set each one goes in.',
           )}</p>
         </section>
         <section>
@@ -68,8 +62,10 @@ function Copy({ label, text }: { label: string; text: () => string }) {
   return (
     <>
       <button type="button" className="button" onClick={() => { if (navigator.clipboard) copy(); else setState('blocked') }}>
-        <span role="status">{state === 'copied' ? t('Copiado', 'Copied') : label}</span>
+        {state === 'copied' ? t('Copiado', 'Copied') : label}
       </button>
+      {/* Not in the button, which would have no name then. */}
+      <span className="sr-only" role="status">{state === 'copied' && t('Copiado', 'Copied')}</span>
       {state === 'blocked' && <input className="field" readOnly value={text()} aria-label={label} onFocus={(e) => e.target.select()} />}
     </>
   )
@@ -102,6 +98,7 @@ export function Paste({ onCode }: { onCode: (code: BuildCode) => void }) {
         spellCheck={false}
         onChange={read}
         onBlur={() => setWrong(text.trim() !== '')}
+        onKeyDown={(e) => { if (e.key === 'Enter') setWrong(text.trim() !== '') }}
       />
       {wrong && <p id={hint} className="wrong" role="alert">{t(
         'El código no está completo. Cópialo entero del panel de builds del juego: empieza por [&DQ y termina en ].',

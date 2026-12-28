@@ -6,7 +6,7 @@ import type { AllGear, Amulet } from '../pvp.ts'
 import { setPvp, setPvpSigil } from '../pvp.ts'
 import type { Play } from '../state.ts'
 import { byName, gainText, upgradeName, weapon as weaponName } from '../words.ts'
-import { Gem, Item, relicNote, setName, shortName, sigilText, Upgrades } from './Gear.tsx'
+import { Chosen, Gem, Item, relicNote, setName, shortName, sigilText, Upgrades } from './Gear.tsx'
 import { WeaponOptions } from './Hud.tsx'
 import { Options } from './Options.tsx'
 import { moveWithArrows, Sheet, useNarrow } from './Popover.tsx'
@@ -47,14 +47,17 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
     switch (selection.kind) {
       case 'amulet':
         return (
-          <Options
-            search={t('Buscar por nombre o atributo', 'Search by name or attribute')}
-            columns={2}
-            groups={[{ options: [...amulets].sort(byName(amuletName)).map((a) => ({ value: a.id, name: amuletName(a), icon: a.icon, sub: gainText(a.attributes) })) }]}
-            value={pvp.amulet}
-            onPick={(id) => onChange(setPvp(build, { amulet: id as number }))}
-            onClear={() => onChange(setPvp(build, { amulet: null }))}
-          />
+          <>
+            {amulet && <Chosen icon={amulet.icon} name={amuletName(amulet)}><p>{gainText(amulet.attributes)}</p></Chosen>}
+            <Options
+              search={t('Buscar por nombre o atributo', 'Search by name or attribute')}
+              columns={2}
+              groups={[{ options: [...amulets].sort(byName(amuletName)).map((a) => ({ value: a.id, name: amuletName(a), icon: a.icon, sub: gainText(a.attributes) })) }]}
+              value={pvp.amulet}
+              onPick={(id) => onChange(setPvp(build, { amulet: id as number }))}
+              onClear={() => onChange(setPvp(build, { amulet: null }))}
+            />
+          </>
         )
       case 'rune':
         return <Upgrades key="rune" kind="rune" single options={runes} value={pvp.rune} onPick={(rune) => onChange(setPvp(build, { rune }))} />
@@ -77,7 +80,7 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
           <h2>{t('Equipo de PvP', 'PvP gear')}</h2>
           {single('amulet', t('Amuleto', 'Amulet'), amulet && { icon: amulet.icon, name: amuletName(amulet) })}
           {single('rune', t('Runa', 'Rune'), upgrade(runes, pvp.rune))}
-          {single('relic', t('Reliquia', 'Relic'), upgrade(relics, pvp.relic))}
+          {single('relic', t('Reliquia', 'Relic'), relics.find((r) => r.id === pvp.relic))}
         </section>
         <section>
           <h2>{t('Armas', 'Weapons')}</h2>

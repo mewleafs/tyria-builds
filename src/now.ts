@@ -37,6 +37,8 @@ export interface KeyCell extends Cell {
   from?: string
   /** Shown in place of the skill's own name. */
   name?: string
+  /** For a picture with a wide empty margin, as the pets have. */
+  zoom?: boolean
   choice?: KeySkill['choice']
   attunes?: string
   /** Skills that this key may hold, to read about them. */

@@ -55,14 +55,22 @@ export function Hud(props: HudProps) {
   )
 }
 
-/** Skills 1 to 0 in one row, always in sight on a phone while the rest of the build is open. A tap opens the whole bar. */
+/**
+ * Skills 1 to 0 in one row, always in sight on a phone while the rest of the build is open. A tap opens the whole bar, with
+ * the details of that skill over it.
+ */
 export function SkillStrip({ now: { bar, slots }, onOpen }: { now: Now; onOpen: () => void }) {
+  const details = useDetails()
   return (
-    <button type="button" className="skill-strip" aria-label={t('Ver habilidades', 'See skills')} onClick={onOpen}>
+    <div className="skill-strip" role="group" aria-label={t('Habilidades', 'Skills')}>
       {[bar, slots].map((cells, half) => (
-        <span key={half}>{cells.map(({ key, skill }) => (skill ? <img key={key} src={skill.icon as string} alt="" /> : <i key={key} className="hole" />))}</span>
+        <div key={half}>{cells.map(({ key, skill, chain, empty }) => (
+          <button key={key} type="button" aria-label={skill?.name ?? empty ?? t(`Habilidad ${key}`, `Skill ${key}`)} onClick={onOpen} {...details(skill && chain ? { ...skill, chain } : skill)}>
+            {skill ? <img src={skill.icon as string} alt="" /> : <i className="hole" />}
+          </button>
+        ))}</div>
       ))}
-    </button>
+    </div>
   )
 }
 
@@ -270,10 +278,10 @@ export function Environment({ profession, build, play, onBuild, onPlay }: Pick<H
 // Skills
 
 /** `change` for what opens a chooser: a plus while it's empty, then an arrow. */
-function Face({ cell: { key, skill, empty, name, chain }, change }: { cell: KeyCell; change?: boolean }) {
+function Face({ cell: { key, skill, empty, name, zoom, chain }, change }: { cell: KeyCell; change?: boolean }) {
   return (
     <>
-      {skill ? <img src={skill.icon as string} alt="" /> : <span className="hole">{change && <Plus />}</span>}
+      {skill ? zoom ? <i className="icon zoomed"><img src={skill.icon as string} alt="" /></i> : <img src={skill.icon as string} alt="" /> : <span className="hole">{change && <Plus />}</span>}
       {skill && change && <i className="mark"><Down /></i>}
       {chain && (
         <i className="steps" aria-hidden="true">{chain.steps.map((s, i) => <b key={s.id} data-on={i === chain.at || undefined} />)}</i>
@@ -435,6 +443,7 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
         )}
       >
         <Options
+          search={slot > 0 && slot < 4 ? t('Buscar por nombre o efecto', 'Search by name or effect') : undefined}
           groups={groups}
           value={view.skills[slot]}
           onPick={(id) => onView(setSkill(view, slot, id as number))}

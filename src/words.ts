@@ -213,15 +213,23 @@ const ENGLISH_BREAKS = new RegExp([
   '(?<=^(?:over|under|super|counter|inter|hydro|photo|electro|techno|neuro|spear|smoke|soul|spine|bristle|thunder|after|blood|other|day|shatter|trans|heart|earth|arche))(?=.{3})',
   '(?<=^(?:con|com|dis|ex|ef|di(?=men)|re(?=gen|juv|pl|con|cup|in|l|sis)|un(?!der)|en(?=[^aeiou])|in(?!ter)(?=[^aeiou])|im(?=m|p)))(?=.{4})',
   '(?<=.{3})(?=(?:storm|strike|thrower|step|fall|squall|spike|stinger|hunter|keeper|digger|crush|razor|guard|lands|shooter|bender|trail)$)',
-  '(?<=.{3})(?=(?:[st]ion|ment|ity|(?<!(.)\\1)ing)s?$)',
+  '(?<=.{3})(?=(?:[st]ion|ment|ity|(?<!\\1(.))ing)s?$)',
+  '(?<=^(?:invigo|enfee|regen|intimi|immobi|relent|reju|explo|incen|recon|experi|inner|endo|indomi|unre|execu|invisi|dimen|effer|unyield|impla|unstop|rein|entan|instinc|envelop|resis|replen|unwaver|unsus|impos|relin|exuber|uncatch|improvi|unhin|exhila|enter|infil|unshak))(?=.{3})',
 ].join('|'), 'giu')
 
-/** Lets long words break at a syllable: "Encantamiento" doesn't fit under an icon. */
-export function hyphenate(name: string): string {
-  if (lang() === 'en') return name.replace(/\p{L}{10,}/gu, (word) => word.replace(ENGLISH_BREAKS, '\u00AD'))
-  // Between a vowel and "consonant + vowel" (ta-mien), or after n, r, l or s (can-ta).
-  const syllable = /(?<=\p{L}[aeiouáéíóú]|[aeiouáéíóú][nrls])(?=[bcdfgjlmnñpqrstvz][aeiouáéíóú]\p{L})/giu
-  return name.replace(/\p{L}{10,}/gu, (word) => word.replace(syllable, '\u00AD'))
+const HYPHEN = '\u00AD'
+/** Never after one or two letters: "In-timidating" reads badly. */
+const FIRST_PART = 3
+
+/** Lets long words, of so many letters or more, break at a syllable: "Encantamiento" doesn't fit under an icon. */
+export function hyphenate(name: string, from = 10): string {
+  // Between a vowel and "consonant + vowel" (ta-mien), or after n, r, l, s or m (can-ta). Some consonants go in pairs (fil-tra).
+  const syllable = /(?<=\p{L}[aeiouáéíóú]|[aeiouáéíóú][nrlsm])(?=(?:[bcdfgpt]r|[bcfgp]l|[bcdfgjlmnñpqrstvz])[aeiouáéíóú]\p{L})/giu
+  return name.replace(new RegExp(`\\p{L}{${from},}`, 'gu'), (word) => {
+    let letters = 0
+    return [...word.replace(lang() === 'en' ? ENGLISH_BREAKS : syllable, HYPHEN)]
+      .filter((c) => (c === HYPHEN ? letters >= FIRST_PART : ++letters)).join('')
+  })
 }
 
 export interface TextPart {

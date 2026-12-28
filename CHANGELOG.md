@@ -7,6 +7,16 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- After a second design critique:
+  - On a phone, Back closes the open sheet or the clean view instead of leaving the build.
+  - After "Nueva build", the first screen offers to bring the build back. Undo and redo are two arrows in the header, and open the view where the change is. A game code is pasted in "Nueva build", no longer in "Compartir".
+  - A damaged link says which parts are missing, with a button to see them.
+  - The text about each profession's build says that it's kept only until the page is closed or reloaded.
+  - A piece's options start with what it has now, and a weapon opens on its attributes, with "Cambiar arma" for the list. Skills 7 to 9 can be searched by name or effect.
+  - Details no longer cover the chooser or the boons they are about. On a phone, a tap on a skill of the slim row opens its details, and a chain has a button for its next step.
+  - The three specializations show in windows from 1280 × 640, names over the paintings are easier to read, and long words break in better places.
+  - With the keyboard, the focus never hides behind the skill bar, and comes back to its button after a sheet.
+  - The clean view shows the pets closer, names each set of sigils by its weapons, and keeps "Salir" and the keys readable when it shrinks.
 - The phone's vertical traits also show on wider windows held upright, such as a tablet, up to 56rem. Before, they stopped at 40rem.
 - In a window taller than a screen, the clean view stays in the middle instead of stretching.
 - The clean view has bigger letters, for videos watched on a phone. The gear says each combination of attributes once, over the icons of its pieces, instead of repeating it on every one. A build that doesn't fit, such as one with many boons on, gets smaller letters.

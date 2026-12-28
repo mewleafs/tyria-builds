@@ -175,6 +175,8 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
 
 /** For a finger: the details over the page, and what the tap would have done as a button. */
 function DetailsSheet({ info, onClose }: { info: Info; onClose: () => void }) {
+  const { steps, at, go } = info.chain ?? {}
+  const next = steps && (at! + 1) % steps.length
   return (
     <Sheet label={info.name} onClose={onClose}>
       <div className="details-sheet"><Description info={info} sheet /></div>
@@ -183,24 +185,50 @@ function DetailsSheet({ info, onClose }: { info: Info; onClose: () => void }) {
           <button type="button" className="button" onClick={() => { info.action!.run(); onClose() }}>{info.action.label}</button>
         </div>
       )}
+      {go && (
+        <div className="sheet-foot">
+          <button type="button" className="button" onClick={() => go(next!)}>
+            {next ? t(`Pasar a ${steps![next].name}`, `Go on to ${steps![next].name}`) : t(`Volver a ${steps![0].name}`, `Back to ${steps![0].name}`)}
+          </button>
+        </div>
+      )}
     </Sheet>
   )
 }
 
+/** In pixels. With less beside a chooser, the details go over it. */
+const NARROWEST = 260
+
 function Details({ info, anchor, id }: Omit<Shown, 'sheet'> & { id: string }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [place, setPlace] = useState<{ left: number; top: number }>()
+  const [place, setPlace] = useState<{ left: number; top: number; maxWidth?: number }>()
 
   useLayoutEffect(() => {
     if (!ref.current) return
     const target = anchor.getBoundingClientRect()
-    const { width, height } = ref.current.getBoundingClientRect()
     const gap = 10
-    const page = document.documentElement
-    const below = target.bottom + gap + height <= page.clientHeight
-    const top = below ? target.bottom + gap : target.top - gap - height
+    const { clientWidth, clientHeight } = document.documentElement
+    // An option's go beside its chooser, where they cover no other option.
+    const chooser = anchor.closest('.panel')?.getBoundingClientRect()
+    if (chooser) {
+      const right = clientWidth - chooser.right - 2 * gap
+      const left = chooser.left - 2 * gap
+      const room = Math.floor(Math.max(right, left))
+      if (room >= NARROWEST) {
+        ref.current.style.maxWidth = `min(24rem, ${room}px)`
+        const { width, height } = ref.current.getBoundingClientRect()
+        const beside = right >= Math.min(width, left) ? chooser.right + gap : chooser.left - gap - width
+        return setPlace({ left: beside, top: Math.max(gap, Math.min(target.top, clientHeight - height - gap)), maxWidth: width })
+      }
+    }
+    const { width, height } = ref.current.getBoundingClientRect()
+    const above = target.top - gap - height
+    const below = target.bottom + gap
+    const fitsBelow = below + height <= clientHeight
+    // Over the skill bar, so that a boon leaves the skills that give it in sight.
+    const top = fitsBelow && !(anchor.closest('.hud') && above >= gap) ? below : above
     setPlace({
-      left: Math.max(gap, Math.min(target.left, page.clientWidth - width - gap)),
+      left: Math.max(gap, Math.min(target.left, clientWidth - width - gap)),
       top: Math.max(gap, top),
     })
   }, [anchor])

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Upgrade } from '../../scripts/data/types.ts'
+import { useLayer } from '../back.ts'
 import type { Build, Profession } from '../game.ts'
 import { ARMOUR, BREATHER, findSlot, isExotic, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
 import { say, t } from '../i18n.ts'
@@ -7,7 +8,7 @@ import { ATTRIBUTE_ICONS } from '../icons.ts'
 import { now as nowOf, type Cell, type Now } from '../now.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
-import { listed, petName, weapon } from '../words.ts'
+import { petName, weapon } from '../words.ts'
 import { Attributes } from './Attributes.tsx'
 import { whoIs } from './Character.tsx'
 import { exoticText, infusionText, shortName, statName } from './Gear.tsx'
@@ -28,6 +29,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   play: Play
   onExit: () => void
 }) {
+  useLayer(onExit)
   const resting = useRest()
   const fit = useFit()
   const main = useRef<HTMLElement>(null)
@@ -122,7 +124,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         {pets.length > 0 && (
           <section>
             <h2>{t('Mascotas', 'Pets')}</h2>
-            <ul className="bar">{pets.map((pet) => <li key={pet.id}><Plain cell={{ key: '', skill: pet, name: petName(pet.name) }} /></li>)}</ul>
+            <ul className="bar">{pets.map((pet) => <li key={pet.id}><Plain cell={{ key: '', skill: pet, name: petName(pet.name), zoom: true }} /></li>)}</ul>
           </section>
         )}
       </div>
@@ -151,7 +153,7 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
   const sigils = (list: Upgrade[], chosen: Build['gear']['sigils']) => [0, 1].flatMap((set) => {
     const pieces = weaponPieces(profession, view, set)
     const own = pieces.flatMap((p) => p.sigils).flatMap((i) => find(list, chosen[set][i]) ?? [])
-    return own.length ? [<Line key={set} icons={own.map((s) => s.icon)} name={listed(pieces.map((p) => weapon(p.slot)))} text={own.map(shortName).join(', ')} />] : []
+    return own.length ? [<Line key={set} icons={own.map((s) => s.icon)} name={weaponName(view.weapons[set])!} text={own.map(shortName).join(', ')} />] : []
   })
   if (isPvp) {
     const amulet = gear.pvp!.amulets.find((a) => a.id === pvp.amulet)
@@ -163,7 +165,7 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
         <ul>
           {amulet && <Line icons={[amulet.icon]} name={t('Amuleto', 'Amulet')} text={amuletName(amulet)} />}
           {rune && <Line icons={[rune.icon]} name={t('Runa', 'Rune')} text={shortName(rune)} />}
-          {relic && <Line icons={[relic.icon]} name={t('Reliquia', 'Relic')} text={shortName(relic)} />}
+          {relic && <Line icons={[relic.icon]} name={t('Reliquia', 'Relic')} text={relic.name} />}
           {own}
         </ul>
       </section>
@@ -199,7 +201,7 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
       {hasLines && (
         <ul>
           {runes.map(({ rune, count }) => <Line key={rune.id} icons={[rune.icon]} name={t('Runas', 'Runes')} text={`${shortName(rune)} (${count})`} />)}
-          {relic && <Line icons={[relic.icon]} name={t('Reliquia', 'Relic')} text={shortName(relic)} />}
+          {relic && <Line icons={[relic.icon]} name={t('Reliquia', 'Relic')} text={relic.name} />}
           {infusions && <Line icons={[ATTRIBUTE_ICONS[view.gear.infusions[0].id]]} name={t('Infusiones', 'Infusions')} text={infusions} />}
           {own}
         </ul>

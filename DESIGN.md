@@ -140,7 +140,7 @@ One family with two voices: the serif names people and places, the sans does the
 - **Display** (700, 2.25 to 3.25rem): the first screen's title.
 - **Headline** (700, 1.25 to 1.5rem): the wordmark, the character, specializations and professions. The set number on a plate is also serif.
 - **Title** (700, 1.1875rem; 1.0625rem for groups): gold headings in the sans.
-- **Body** (500, 1.0625rem): almost everything. Explanations stop at 65ch.
+- **Body** (500, 1.0625rem): almost everything. Explanations stop at 65ch, and the legal text at 52ch.
 - **Small** (500, 1rem): buttons, the language switch, second lines of the gear and the hints in "Compartir".
 - **Label** (500, 0.9375rem): skill names, second lines and the legal text.
 - **Key label** (500, 0.875rem): the F keys and their names.
@@ -165,13 +165,15 @@ On a wide screen: a slim top row (logo, character, tabs, actions), then the open
 | Over 110rem | The page stops growing and stays in the middle; only the background of the skill bar goes on to the edges. |
 | 80rem and up | Everything in one row, with the attributes always in sight. The plates' weapon icons show from 96rem. Up to 92rem the attributes take 17rem and the traits' names are a step smaller. |
 | Under 48rem high, from 56rem wide | A lower skill bar and tighter trait rows. |
+| Under 44rem high, from 80rem wide | Strips of 7.5rem, so that the three show. Up to three F keys have their names beside them. |
 | Under 80rem | The attributes go above the sheet in three columns; the plates go over the skills. |
 | Under 67rem | The line under the wordmark goes. |
 | Under 60rem | Gear in two columns; its options open as a sheet. |
-| Under 56rem | Phone: four views (Rasgos, Equipo, Habilidades, Atributos) in a bar at the bottom, with the ten skills in a slim row over it in Rasgos and Equipo; a tap on it opens Habilidades. Header of two rows (brand, "Compartir" and "Menú"; then who it is), choosers as sheets, no orb. |
+| Under 56rem | Phone: four views (Rasgos, Equipo, Habilidades, Atributos) in a bar at the bottom, with the ten skills in a slim row over it in Rasgos and Equipo; a tap on one opens Habilidades with its details. Header of two rows (brand, "Compartir" and "Menú"; then who it is), choosers as sheets, no orb. |
 | 40 to 56rem | The phone's views with two or three columns inside. Traits go in strips only if the window is wider than it is tall. |
+| Phone held sideways (under 30rem high) | One header row, and no row of skills over the tabs. |
 
-Gaps are small, mostly 0.25 to 1rem. The side margin is `clamp(0.75rem, 1.8vw, 1.75rem)`, or what centers the page on a wide screen (`--side`). Over 1600 × 960 pixels the root font size grows with the window, up to 125%, and with it everything else; the clean view has its own scale. Under 56rem, main controls grow to 2.5 to 3rem high.
+Gaps are small, mostly 0.25 to 1rem. The focused control always stays clear of what is fixed at the bottom (`--covered`). The side margin is `clamp(0.75rem, 1.8vw, 1.75rem)`, or what centers the page on a wide screen (`--side`). Over 1600 × 960 pixels the root font size grows with the window, up to 125%, and with it everything else; the clean view has its own scale. Under 56rem, main controls grow to 2.5 to 3rem high.
 
 ## Elevation & Depth
 
@@ -182,7 +184,7 @@ The page is flat: depth comes from the charcoals and the painted edges. Only wha
 - **Details** (`0 10px 26px #000a`): the box that explains a skill or trait.
 - **Veil** (`#0009`): behind a chooser that opens as a sheet.
 
-Names over a painting have a dark text shadow (`0 1px 5px #000, 0 1px 2px #000`), and the painting fades into dark under the traits.
+Names over a painting have a dark text shadow (`0 1px 5px #000, 0 1px 2px #000`), and the painting fades into dark under the traits and behind the specialization's name. Every name keeps a contrast of 4.5 to 1 there (3 to 1 the big ones).
 
 ## Shapes
 
@@ -204,14 +206,14 @@ The icon with its key in the upper left corner and its name below.
 - **Can be changed:** a gold arrow in the lower right corner, or a plus while empty.
 - **Changes the bar** (attunements, shrouds): no arrow; a green ring while it is on.
 - **Comes with something else** (weapon skills): no arrow; it only shows its details.
-- **Has a chain:** a dot per step over the bottom of the icon, gold for the current one. A click goes to the next step, and from the last to the first. Skills 6 to 0, whose click opens the chooser, do it with the small "Usar" button. Changing weapons, form or attunement goes back to the first step.
+- **Has a chain:** a dot per step over the bottom of the icon, gold for the current one. A click goes to the next step, and from the last to the first. Skills 6 to 0, whose click opens the chooser, do it with the small "Usar" button, over the top of the icon. Changing weapons, form or attunement goes back to the first step.
 - **Has two versions to pick:** the gold arrow of the chosen skills. A click opens a chooser with both. Only the ranger's hammer has them.
 
 ### Choosers
-One component (`Popover`, `Options`) for everything. Above 56rem it opens beside its button, wherever there is room; below, it is a sheet from the bottom with a title and "Cerrar". The chosen option is `raised` with a gold outline and gold name, and "Quitar" with its name empties the place. Arrow keys move between options, Tab goes around inside and Escape closes. On a phone each option also shows its description.
+One component (`Popover`, `Options`) for everything. Above 56rem it opens beside its button, wherever there is room; below, it is a sheet from the bottom with a title and "Cerrar". Long lists have a search on top, by name or effect. The chosen option is `raised` with a gold outline and gold name, and "Quitar" with its name empties the place. Arrow keys move between options, Tab goes around inside and Escape closes. On a phone each option also shows its description.
 
 ### Gear
-Pieces sit at both sides, as in the game's equipment panel, and the middle shows the options for the selected one. Runes and sigils are separate buttons on their piece. The weapon set that isn't in use is dimmed.
+Pieces sit at both sides, as in the game's equipment panel, and the middle shows the options for the selected one. What the piece has now goes on top of its options. A weapon opens on its attributes, and "Cambiar arma" goes to the list of weapons. Only a piece with attributes has the pink frame. Runes and sigils are separate buttons on their piece. The weapon set that isn't in use is dimmed.
 
 In PvP the panel is one list on the left (amulet, rune, relic, weapons with their sigils) and what is being changed on the right.
 
@@ -221,7 +223,7 @@ A raised number is green, with the icon of what raises it beside its name, which
 The title has a dotted underline when some traits aren't counted, and says which on hover. No notes under the numbers.
 
 ### Boons and special effects
-Icons without names over the utility skills, as in the game: special effects on top, boons below. A row fits the twelve boons at any width, and there is always room for two rows, so that the bar doesn't move.
+Icons without names over the utility skills, as in the game: special effects on top, boons below. A row fits the twelve boons, except on a phone, where they split into even rows, and there is always room for two rows, so that the bar doesn't move.
 - **The build gives it:** full colour. **Only the group could:** grey and dim, and only if it changes the attributes and the build has a weapon or a skill.
 - **Active:** a green ring, with the stacks of might in the corner. Hovered or open: a gold ring.
 
@@ -230,10 +232,10 @@ Hovering sums up what gives one; a click opens a chooser panel. A boon that chan
 **Lit:** while a boon is hovered or its panel is open, the traits and skills behind it have a green ring and glow. It doesn't move.
 
 ### Details
-A box on hover, after 150 ms (none between neighbours), or on keyboard focus. On touch, a bottom sheet for what isn't a chooser: a tap never changes the build, and what a click would do is a button at the foot of the sheet ("Elegir", "Quitar", "Usar"). Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it.
+A box on hover, after 150 ms (none between neighbours), or on keyboard focus. It goes beside an open chooser when there is room, and over what is in the skill bar, so that it doesn't cover its neighbours. On touch, a bottom sheet for what isn't a chooser: a tap never changes the build, and what a click would do is a button at the foot of the sheet ("Elegir", "Quitar", "Usar"). Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it, and so does the button at the foot ("Pasar a …").
 
 ### Clean view
-The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere, and in a taller window it stays in the middle; under 1100 pixels wide it stacks like the phone layout. There are always three strips, and one that isn't chosen is a quiet empty panel; the rest of what isn't chosen is left out. The profession's keys go in a line under the strips, without the attunements, and "en uso" in green marks the weapon set and legend that the numbers are for. Letters are bigger than in the editor: at 1080p, about 24px for names and numbers and 21px under them (20px under the skills when there are four bars). A build that doesn't fit gets the editor's sizes (`data-dense`). The gear says each combination of attributes once, over the icons of its pieces, then runes, relic, infusions and each set's sigils. Only the chosen traits are named, and the next steps of a skill are small icons under it. Nothing in it changes the build, and the exit button fades while the mouse rests.
+The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere, and in a taller window it stays in the middle; under 1100 pixels wide it stacks like the phone layout. There are always three strips, and one that isn't chosen is a quiet empty panel; the rest of what isn't chosen is left out. The profession's keys go in a line under the strips, without the attunements, and "en uso" in green marks the weapon set and legend that the numbers are for. Letters are bigger than in the editor: at 1080p, about 24px for names and numbers and 21px under them (20px under the skills when there are four bars). A build that doesn't fit gets the editor's sizes (`data-dense`). The gear says each combination of attributes once, over the icons of its pieces, then runes, relic, infusions and each set's sigils. Only the chosen traits are named, and the next steps of a skill are small icons under it. Nothing in it changes the build, and the exit button fades while the mouse rests. The exit button and the key labels keep their size when the picture shrinks, and on a phone the header stays on top.
 
 ### Buttons, segments and tabs
 - **Button:** `panel` with an `edge` border; `raised` with a gold border on hover; 45% opacity when disabled.
@@ -242,11 +244,14 @@ The build as one picture for videos and screenshots: painted strips on the left,
 - **Focus:** a 2px gold outline on everything.
 
 ### Notices and undo
-- **Damaged link:** a line with a red border under the header, with "Cerrar". It goes away with the first change.
-- **Undo and redo:** also for "Nueva build", which empties only the profession on screen. Nothing asks for confirmation. A profession with a saved build says "Seguir con tu build" on the first screen.
+- **Damaged link:** a line with a red border under the header, that names the parts that are missing, with a button to see them and "Cerrar". It goes away with the first change.
+- **Undo and redo:** two arrows in the header, words in the phone's menu. They open the view where the change is, and a screen reader hears what it was. Nothing asks for confirmation.
+- **Nueva build:** a chooser with both ways to start: from scratch, or from a game code. From scratch empties only the profession on screen, and the first screen offers to bring it back ("Recuperar").
+- **Back:** on a phone, the browser's Back closes the open sheet, and everywhere it leaves the clean view (`src/back.ts`). It never undoes a change.
+- **Saved builds:** each profession keeps its build until the page is closed or reloaded, and the text says so. A profession with a saved build says "Seguir con tu build" on the first screen.
 
 ### Keyboard
-Each trait tier is one Tab stop, at the chosen trait, and arrows move around the strip. The first stop of the page is a button to skip to the skill bar, only seen with the focus.
+Each trait tier is one Tab stop, at the chosen trait, and arrows move around the strip. The first stop of the page is a button to skip to the skill bar, only seen with the focus. When the screen changes, the focus goes to its title; when a chooser closes, back to its button.
 
 ### Motion
 Short and only to explain: a chooser rises (0.18s), a sheet slides up (0.28s), water tints the page (0.5s). Easing is `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion, nothing moves.

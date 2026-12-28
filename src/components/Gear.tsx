@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import { viewOf, type Build, type Profession } from '../game.ts'
 import {
@@ -215,7 +215,7 @@ export function Item({ icon, name, stat, label, extra, on, dim, plain, exotic, o
   extra?: string
   on: boolean
   dim?: boolean
-  /** Not an ascended piece, so it goes without the pink frame. */
+  /** Not an ascended piece, so it goes without the pink frame, as one without attributes does. */
   plain?: boolean
   exotic?: boolean
   onClick: () => void
@@ -224,7 +224,7 @@ export function Item({ icon, name, stat, label, extra, on, dim, plain, exotic, o
   return (
     <div className="item" data-dim={dim || undefined}>
       <button type="button" aria-pressed={on} onClick={onClick}>
-        {icon ? <img src={icon} alt="" className={plain || exotic ? 'plain' : undefined} /> : <span className="hole"><Plus /></span>}
+        {icon ? <img src={icon} alt="" className={plain || exotic || !stat ? 'plain' : undefined} /> : <span className="hole"><Plus /></span>}
         <span><b>{name}</b><small>{label ?? (stat ? statName(stat) : icon ? t('Sin atributos', 'No attributes') : t('Sin elegir', 'Not chosen'))}{exotic && `, ${exoticText()}`}</small>{extra && <small>{extra}</small>}</span>
       </button>
       {children}
@@ -251,18 +251,20 @@ export function Gem({ upgrade, kind, on, onClick }: { upgrade?: Upgrade; kind: K
 }
 
 function Detail({ selection, ...props }: Props & { selection: Selection; onSelect: (s: Selection) => void }) {
-  const { profession, build, gear, onChange, onView } = props
+  const { build, gear, onChange, onView } = props
   switch (selection.kind) {
     case 'all': {
       const chosen = new Set(Object.values(build.gear.stats))
       const [only] = chosen
       const { exotic } = build.gear
+      const common = chosen.size === 1 ? gear.stats.find((s) => s.id === only) : undefined
       return (
         <>
           <p className="hint">{t(
             'La rareza y la combinación que elijas van a todas las piezas y armas. Después puedes cambiar cada una.',
             'The rarity and the combination you choose go on every piece and weapon. You can change each one afterwards.',
           )}</p>
+          {common && <Chosen name={statName(common)}><p>{statText(common)}</p></Chosen>}
           <div className="piece-actions">
             <Rarity exotic={exotic.length === PLACES.length ? true : exotic.length ? null : false} onPick={(to) => onChange(setExotic(build, PLACES, to))} />
           </div>
@@ -278,20 +280,8 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
     case 'piece':
       return <PieceStats key={selection.piece.place} {...props} place={selection.piece.place} slot={selection.piece.slot} />
     case 'weapon': {
-      const view = viewOf(build, selection.underwater)
-      const pieces = weaponPieces(profession, view, selection.set)
-      const piece = pieces.find((p) => p.place === selection.place) ?? pieces[0]
-      return (
-        <>
-          <WeaponOptions profession={profession} gear={gear} view={view} set={selection.set} onView={onView} />
-          {piece && (
-            <>
-              <h3>{t('Atributos', 'Attributes')}: {weaponName(piece.slot).toLowerCase()}</h3>
-              <PieceStats key={piece.place} {...props} place={piece.place} slot={piece.slot} set={selection.set} underwater={selection.underwater} />
-            </>
-          )}
-        </>
-      )
+      const { underwater, set, place } = selection
+      return <WeaponDetail key={`${underwater}${set}${place}`} {...props} underwater={underwater} set={set} place={place} />
     }
     case 'rune':
       return <Runes key="rune" {...props} index={selection.index} />
@@ -313,6 +303,35 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
     case 'relic':
       return <Upgrades key="relic" kind="relic" options={gear.relics} value={build.gear.relic} note={relicNote(gear, build.mode, build.gear.relic)} onPick={(id) => onChange(setRelic(build, id))} />
   }
+}
+
+/** The attributes of a weapon that is already chosen, or the weapons to choose from, with the attributes under them. */
+function WeaponDetail({ underwater, set, place, ...props }: Props & { underwater: boolean; set: number; place?: string }) {
+  const { profession, build, gear, onView } = props
+  const view = viewOf(build, underwater)
+  const pieces = weaponPieces(profession, view, set)
+  const chosen = pieces.find((p) => p.place === place)
+  const piece = chosen ?? pieces[0]
+  const [choosing, setChoosing] = useState(!chosen)
+  const list = useRef<HTMLDivElement>(null)
+  const asked = useRef(false)
+  // The button that opened the list is gone, so the focus goes to what it was about.
+  useEffect(() => { if (choosing && asked.current) list.current?.querySelector<HTMLElement>('[aria-pressed=true]')?.focus() }, [choosing])
+  const showsList = choosing || !piece
+  return (
+    <>
+      {showsList && <div ref={list}><WeaponOptions profession={profession} gear={gear} view={view} set={set} onView={onView} /></div>}
+      {piece && (
+        <>
+          <div className="weapon-head">
+            <h3>{t('Atributos', 'Attributes')}: {weaponName(piece.slot).toLowerCase()}</h3>
+            {!showsList && <button type="button" className="button" onClick={() => { asked.current = true; setChoosing(true) }}>{t('Cambiar arma', 'Change weapon')}</button>}
+          </div>
+          <PieceStats key={piece.place} {...props} place={piece.place} slot={piece.slot} set={set} underwater={underwater} />
+        </>
+      )}
+    </>
+  )
 }
 
 /** Nothing is pressed when the pieces are of both. */
@@ -342,8 +361,10 @@ function CopyToPart({ build, onChange, place, set, underwater }: Pick<Props, 'bu
 }
 
 function PieceStats({ build, gear, onChange, place, slot, set, underwater }: Props & { place: string; slot: string; set?: number; underwater?: boolean }) {
+  const stat = gear.stats.find((s) => s.id === build.gear.stats[place])
   return (
     <>
+      {stat && <Chosen name={statName(stat)}><p>{statText(stat)}</p></Chosen>}
       <div className="piece-actions">
         <Rarity exotic={isExotic(build, place)} onPick={(to) => onChange(setExotic(build, [place], to))} />
         <CopyToPart build={build} onChange={onChange} place={place} set={set} underwater={underwater} />
@@ -384,6 +405,11 @@ function Stats({ stats, value, onPick, onClear }: {
 
 const upgradeText = ({ bonuses, description }: Upgrade) => (bonuses ? sumUp(bonuses).join(', ') : description ?? '').replace(/<[^>]+>/g, ' ')
 
+/** What a place has now, over what it could have. */
+export const Chosen = ({ icon, name, children }: { icon?: string; name: string; children: ReactNode }) => (
+  <div className="chosen">{icon && <Icon src={icon} />}<div><b>{name}</b>{children}</div></div>
+)
+
 /** A list of runes, sigils or relics to search by name or effect, with what is chosen on top. */
 export function Upgrades({ kind, single = kind !== 'rune', options, value, note, onPick }: {
   kind: Kind
@@ -399,12 +425,10 @@ export function Upgrades({ kind, single = kind !== 'rune', options, value, note,
   return (
     <>
       {chosen && single && (
-        <div className="chosen">
-          <Icon src={chosen.icon!} />
-          <div><b>{chosen.name}</b>{chosen.bonuses
-            ? <p>{sumUp(chosen.bonuses).join(', ')}</p>
-            : <p><GameText source={chosen.description ?? ''} /></p>}{note && <p className="hint">{note}</p>}</div>
-        </div>
+        <Chosen icon={chosen.icon} name={chosen.name}>
+          <p>{chosen.bonuses ? sumUp(chosen.bonuses).join(', ') : <GameText source={chosen.description ?? ''} />}</p>
+          {note && <p className="hint">{note}</p>}
+        </Chosen>
       )}
       <Options
         stay={!single}

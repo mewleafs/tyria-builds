@@ -3,6 +3,7 @@ import {
   type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { useLayer } from '../back.ts'
 import { t } from '../i18n.ts'
 
 const PHONE = matchMedia('(max-width: 55.99rem)')
@@ -68,9 +69,11 @@ function Panel({ id, label, width, anchor, sheet: always = false, onClose, child
 }) {
   const sheet = usePhone() || always
   const panel = useRef<HTMLDivElement>(null)
+  const before = useRef<Element>(null)
   const [place, setPlace] = useState<CSSProperties>()
   const latest = useRef(onClose)
   latest.current = onClose
+  useLayer(onClose, sheet)
 
   useLayoutEffect(() => {
     if (sheet || !anchor?.current) return
@@ -95,17 +98,18 @@ function Panel({ id, label, width, anchor, sheet: always = false, onClose, child
 
   // The focus goes in on opening, and back to the button on closing.
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
+    before.current ??= document.activeElement
     const box = panel.current!
     const touch = matchMedia('(pointer: coarse)').matches
     const first = touch ? null : ['input[type=search]', '.options [aria-pressed=true]', '.options button', 'button']
       .map((selector) => box.querySelector<HTMLElement>(selector)).find(Boolean)
     ;(first ?? box).focus({ preventScroll: true })
     if (!sheet) box.querySelector('.options [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
-    return () => {
-      const lost = !document.activeElement || document.activeElement === document.body || box.contains(document.activeElement)
-      if (lost) (anchor?.current ?? before)?.focus({ preventScroll: true })
-    }
+    // A moment later, since nothing under a sheet can take the focus until it's gone.
+    return () => queueMicrotask(() => {
+      const lost = !document.activeElement || document.activeElement === document.body
+      if (lost && !box.isConnected) (anchor?.current ?? before.current as HTMLElement | null)?.focus({ preventScroll: true })
+    })
   }, [])
 
   useEffect(() => {

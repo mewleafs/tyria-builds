@@ -188,7 +188,19 @@ export interface Link {
   stored: unknown
   /** Whether everything in the link is in the build that came out of it. If not, it was cut or changed, or the game lost something. */
   isWhole: (profession: Profession, build: Build) => boolean
+  /** The parts with fewer choices than the link has. What comes after a cut can't be known, so it may be none. */
+  lost: (profession: Profession, build: Build) => Part[]
 }
+
+/** The parts of a build, as the page splits it. */
+export type Part = 'race' | 'traits' | 'gear' | 'skills'
+/** What each section is about, in order. Sigils go with the weapons of a loadout. */
+const PARTS: (Part | undefined)[] = [
+  'race', 'traits', undefined, undefined, 'gear', undefined, 'gear', 'gear', 'gear', 'skills', 'skills', undefined, 'gear', 'skills',
+]
+const LOADOUTS = [2, 3]
+/** Weapons, then skills, legends and pets, then sigils. */
+const [WEAPONS_END, SKILLS_END] = [4, 13]
 
 /** Being exotic says nothing about a piece without a combination. */
 const EXOTIC = 5
@@ -211,8 +223,19 @@ export function fromLink(hash: string): Link | undefined {
     sigils: chunks(v.slice(13, 17), 2),
   })
   const { sigils, ...onLand } = loadout(land)
+  const lost = (p: Profession, build: Build): Part[] => {
+    const kept = sectionsOf(p, build)
+    const fewer = (i: number, from?: number, to?: number) => {
+      const [before, after] = [sections[i], kept[i]].map((values) => values.slice(from, to).filter(Boolean).length)
+      return before > after
+    }
+    return (['race', 'traits', 'gear', 'skills'] as const).filter((part) => PARTS.some((own, i) => own === part && fewer(i))
+      || (part === 'gear' && LOADOUTS.some((i) => fewer(i, 0, WEAPONS_END) || fewer(i, SKILLS_END)))
+      || (part === 'skills' && LOADOUTS.some((i) => fewer(i, WEAPONS_END, SKILLS_END))))
+  }
   return {
     profession,
+    lost,
     // A short link is always written the same way. A long one may be written by hand, so only what is missing counts.
     isWhole: (p, build) => {
       if (packed !== undefined) return toLink(p, build) === `#${p.id}.${PACKED}${packed}`
