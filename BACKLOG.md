@@ -10,7 +10,7 @@ Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 - [ ] Credits: mewleafs, social links and email
 
 ## Owner
-- [ ] Check the totals against the game, and that might also raises converted attributes
+- [ ] Check three doubtful totals in the game: the warrior's Great Fortitude, the engineer's Blast Shield and the evoker's fox and hare
 - [ ] Show it to Spanish-speaking guilds
 
 ## Later

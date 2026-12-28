@@ -9,7 +9,7 @@ Lo que falta está en [BACKLOG.md](BACKLOG.md) y lo que ya está hecho, en [CHAN
 ## Cómo funciona
 
 - Es un sitio estático en GitHub Pages: no hay servidor ni base de datos.
-- Cada build va guardada dentro de su propio enlace.
+- Cada build va guardada dentro de su propio enlace. Cualquiera puede armar uno por su cuenta: el formato está en [docs/links.md](docs/links.md).
 - Los datos en español salen de la API oficial de Guild Wars 2 y se guardan con el sitio.
 
 ## Actualizar los datos

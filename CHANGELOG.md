@@ -13,7 +13,10 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 - Profession mechanics: kits, pets, shrouds, attunements, legends and the rest, with the weaver's dual attunement and each race's skills.
 - The address always holds the build, so reloading or sharing it keeps it, and every change can be undone.
 
+- Attribute totals match gw2skills.net in nine reference builds, one per profession. Fixed: signets and might no longer raise converted attributes, percentages are cut instead of rounded, and two missing traits count.
+
 ### Site and data
+- The link format is documented in `docs/links.md`, so anyone can make a link to a build.
 - One command downloads the game's data in Spanish, checks it and saves only what the site needs. It never replaces good data with an incomplete download.
 - TyriaBuilds logo and look (`DESIGN.md`), fansite title, legal notice and data date.
 - Publishes to tyriabuilds.com from the `publish` branch.
