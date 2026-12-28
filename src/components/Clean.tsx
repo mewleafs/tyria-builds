@@ -39,8 +39,16 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   useLayoutEffect(() => {
     const picture = main.current!
     const measure = () => {
+      const height = () => picture.getBoundingClientRect().height
       picture.removeAttribute('data-dense')
-      picture.toggleAttribute('data-dense', fit !== undefined && picture.getBoundingClientRect().height > innerHeight + 1)
+      picture.style.removeProperty('--shrink')
+      if (fit === undefined || height() <= innerHeight + 1) return
+      picture.setAttribute('data-dense', '')
+      // And if that isn't enough, such as with five combinations of attributes, the whole picture shrinks a little.
+      for (let shrink = 1, i = 0; i < 3 && height() > innerHeight + 1; i++) {
+        shrink *= innerHeight / height()
+        picture.style.setProperty('--shrink', String(shrink))
+      }
     }
     measure()
     document.fonts.ready.then(measure)
@@ -193,7 +201,7 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
   return (
     <section className="sheet clean-gear" aria-label={t('Equipo', 'Gear')}>
       {groups.map((group) => (
-        <div key={group[0].place} className="clean-stat">
+        <div key={group[0].place} className="clean-stat" data-few={group.length < 3 || undefined}>
           <h2>{statName(group[0].stat)}{group[0].exotic && <small>, {exoticText()}</small>}</h2>
           <p>{group.map(({ place, name, icon, exotic }) => <img key={place} src={icon} alt={name} title={name} className={exotic ? 'plain' : undefined} />)}</p>
         </div>

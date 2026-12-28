@@ -21,6 +21,14 @@ Open beta: the editor is published at tyriabuilds.com. From here on, links keep 
   - After a click, details wait for the pointer to move before opening for what the click brought under it.
   - The untamed's keys no longer move when unleashing, and "Esquiva" no longer covers its skill's name.
   - At 200% zoom the skill bar goes with the page. With the system's high contrast, what is chosen has an outline.
+  - The clean view always fits: with four or more combinations of attributes, the skills went out of the picture.
+  - "Todo el equipo" only shows a combination as chosen when every piece has it. With one piece, it said so for all and then refused to apply it.
+  - The gear's options start from the top for each piece. With the keyboard, a piece leads to its options, and Escape goes back to it.
+  - A double click on an option no longer changes the trait behind it, and on a trait it counts as one.
+  - A chosen trait's details on a phone say "Quitar de la build".
+  - Runes add up "curación" and "poder de curación", which are the same attribute, so a search finds them all.
+  - Long details go beside their trait instead of over it. A tablet held sideways has bigger buttons.
+  - If the other language can't load, the build stays on screen. A shared build loads its data in one step less.
   - A new build reloads well before anything is chosen, since its address says its version.
   - Lines that had only a number now say that it's the damage to a defiance bar, and wells say "Pozo" in Spanish.
 - Ambush and stealth are states of their own, each with a button beside the profession's keys:

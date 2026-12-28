@@ -28,7 +28,8 @@ export interface Info {
   /** The skills it turns into when pressed, and the way to go to one of them. */
   chain?: Chain & { go?: (to: number) => void }
   /** What a click does. A tap opens the details instead, with a button for it. */
-  action?: { label: string; run: () => void }
+  /** With `once`, a double click counts as one, so that it doesn't undo itself. */
+  action?: { label: string; run: () => void; once?: boolean }
 }
 
 /** A finger can't hover, so a tap only reads. */
@@ -123,7 +124,7 @@ export function useDetails(touch = true) {
       onClickCapture: (e: MouseEvent) => {
         if (touch && isTouch(e)) show({ info, anchor: e.currentTarget, sheet: true })
       },
-      ...(info.action && { onClick: (e: MouseEvent) => { if (!isTouch(e)) info.action!.run() } }),
+      ...(info.action && { onClick: (e: MouseEvent) => { if (!isTouch(e) && !(info.action!.once && e.detail > 1)) info.action!.run() } }),
     }
   }
 }
@@ -268,6 +269,12 @@ function Details({ info, anchor, id }: Omit<Shown, 'sheet'> & { id: string }) {
     const fitsBelow = below + height <= clientHeight
     // Over the skill bar, so that a boon leaves the skills that give it in sight.
     const top = fitsBelow && !(anchor.closest('.hud') && above >= gap) ? below : above
+    if (top < gap) {
+      // Too tall for either side: next to it, so that it doesn't cover what it explains.
+      const right = target.right + gap
+      const left = right + width + gap <= clientWidth ? right : target.left - gap - width
+      if (left >= gap) return setPlace({ left, top: Math.max(gap, Math.min(target.top, clientHeight - height - gap)) })
+    }
     setPlace({
       left: Math.max(gap, Math.min(target.left, clientWidth - width - gap)),
       top: Math.max(gap, top),

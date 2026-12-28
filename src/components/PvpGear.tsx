@@ -6,7 +6,7 @@ import type { AllGear, Amulet } from '../pvp.ts'
 import { setPvp, setPvpSigil } from '../pvp.ts'
 import type { Play } from '../state.ts'
 import { byName, gainText, upgradeName, weapon as weaponName } from '../words.ts'
-import { Chosen, Gem, Item, relicNote, setName, shortName, sigilText, Upgrades } from './Gear.tsx'
+import { Chosen, Gem, Item, relicNote, setName, shortName, sigilText, Upgrades, useJump, useTop } from './Gear.tsx'
 import { WeaponOptions } from './Hud.tsx'
 import { Options } from './Options.tsx'
 import { moveWithArrows, Sheet, useNarrow } from './Popover.tsx'
@@ -72,9 +72,10 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
     }
   })()
   const title = titleOf(selection)
+  const box = useTop(title)
 
   return (
-    <div className="gear pvp-gear">
+    <div className="gear pvp-gear" {...useJump(box)}>
       <div className="gear-side">
         <section>
           <h2>{t('Equipo de PvP', 'PvP gear')}</h2>
@@ -123,7 +124,7 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
         ? sheet && <Sheet label={title} onClose={() => setSheet(false)}><div className="gear-detail">{detail}</div></Sheet>
         : (
           <section className="gear-detail" aria-label={title} onKeyDown={moveWithArrows}>
-            <div>
+            <div ref={box}>
               <div className="gear-title"><h2>{title}</h2></div>
               {detail}
             </div>

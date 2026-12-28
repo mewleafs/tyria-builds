@@ -146,10 +146,13 @@ export function App() {
         ])
         return { index, modes, gear: { ...withPvp(own, pvp, language), changing: new Set(Object.keys(modes.relics).map(Number)) } }
       }
+      // Asked for at the same time as the rest, because a link already says which one it is.
+      const own = chosen && !old?.professions[chosen] ? fetchJson<ProfessionFile>(`${language}/professions/${chosen}.json`) : undefined
+      own?.catch(() => {})
       const { index, gear, modes } = old ?? await load()
       const exists = chosen !== null && index.professions.some((p) => p.id === chosen)
       const professions = { ...old?.professions }
-      if (exists) professions[chosen] ??= toProfession(await fetchJson<ProfessionFile>(`${language}/professions/${chosen}.json`))
+      if (exists) professions[chosen] ??= toProfession((await own)!)
       if (!current) return
       if (language !== lang()) setLang(language)
       setData({ lang: language, index, gear, modes, professions })
@@ -208,6 +211,8 @@ export function App() {
 
   // The button that changed the screen is gone, so the focus goes to the new one's title.
   const ready = Boolean(profession || (index && !chosen))
+  /** What is on screen goes on working when something else fails to load, such as the other language. */
+  const usable = chosen ? Boolean(profession && builds[chosen]) : Boolean(index)
   const shownBefore = useRef(false)
   useEffect(() => {
     if (!ready) return
@@ -400,7 +405,14 @@ export function App() {
           </div>
         )}
 
-        {failed ? (
+        {failed && usable && (
+          <div className="line" role="alert">
+            <p>{t('No se pudieron cargar los datos.', "The data couldn't be loaded.")}</p>
+            <button type="button" className="button" onClick={() => setAttempt(attempt + 1)}>{t('Reintentar', 'Try again')}</button>
+          </div>
+        )}
+
+        {failed && !usable ? (
           <main className="notice" role="alert">
             <p>{t('No se pudieron cargar los datos. Revisa tu conexión y vuelve a intentarlo.', "The data couldn't be loaded. Check your connection and try again.")}</p>
             <button type="button" className="button" onClick={() => setAttempt(attempt + 1)}>{t('Reintentar', 'Try again')}</button>

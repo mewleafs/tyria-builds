@@ -745,7 +745,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean-bars .next img { flex: 0 1 1.625rem; min-width: 0; aspect-ratio: 1; border: 1px solid #000; border-radius: var(--radius); }
 .clean-bars h2 { margin-bottom: 0.375rem; }
 
-.clean[data-fit] { --side: 1.75rem; --cell: min(6rem, (96.5rem - (var(--bars) - 1) * 1.5rem) / var(--bars) / 5 - 0.3125rem); zoom: var(--fit); min-height: calc(100dvh / var(--fit)); }
+.clean[data-fit] { --side: 1.75rem; --cell: min(6rem, (96.5rem - (var(--bars) - 1) * 1.5rem) / var(--bars) / 5 - 0.3125rem); zoom: calc(var(--fit) * var(--shrink, 1)); min-height: calc(100dvh / var(--fit) / var(--shrink, 1)); }
 /* In a window taller than the picture, the rest goes over and under it, so that nothing stretches. */
 .clean[data-fit] { padding-block: calc(0.875rem + max(0px, 100dvh / var(--fit) - 900px) / 2); }
 .clean[data-fit][data-resting] { cursor: none; }
@@ -789,6 +789,11 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 /* The build doesn't fit (Clean.tsx measures it). */
 .clean[data-fit][data-dense] { font-size: 1.0625rem; --text: 1.0625rem; --under: 0.9375rem; }
 .clean[data-fit][data-dense] .skill { font-size: 0.9375rem; }
+/* One or two pieces with their own combination have its name beside them. */
+.clean[data-fit][data-dense] .clean-gear { gap: 0.625rem; }
+.clean[data-fit][data-dense] .clean-stat[data-few] { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 0.625rem; }
+.clean[data-fit][data-dense] .clean-stat[data-few] h2 { font-size: var(--text); }
+.clean[data-fit][data-dense] .clean-stat[data-few] p { flex: none; margin: 0; }
 .clean[data-fit] .clean-bars:not(:has(> :nth-child(3))) { justify-content: start; gap: 3rem; }
 .clean-bars .bar .skill > span:not(.hole) { min-height: 2.04em; }
 
@@ -804,13 +809,19 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   /* The evoker's familiar is a sixth key. */
   .keys:has(> :nth-child(6)) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 }
+/* A tablet held sideways: room for a finger. */
+@media (min-width: 56rem) and (pointer: coarse) {
+  .button, .segments button, .stepper button { min-height: 2.5rem; }
+  .stepper button { width: 2.5rem; }
+  .gem > * { width: 2.5rem; height: 2.5rem; }
+}
 /* "Usar" sticks out over the skills, clear of the boons above it. */
 @media (min-width: 60rem) {
   .hud .gains { margin-bottom: 0.375rem; }
 }
 /* In a low window what to choose comes first: the title already says what it is for. */
 @media (min-width: 60rem) and (max-height: 48rem) {
-  .gear > .gear-detail > div { max-height: max(23rem, 100dvh - 21rem); padding-block: 0.5rem; }
+  .gear > .gear-detail > div { max-height: max(23rem, 100dvh - 18.5rem); padding-block: 0.5rem; }
   .gear-detail .gear-title { margin-bottom: 0.25rem; }
   .gear-detail .gear-title + .hint { display: none; }
   .gear-detail .chosen { margin-bottom: 0.5rem; padding-bottom: 0.5rem; line-height: 1.15; }

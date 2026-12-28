@@ -118,6 +118,7 @@ test('short names and numbers follow each language', () => {
   assert.deepEqual(["Berserker's", 'Superior Rune of the Scholar', 'Superior Sigil of Force', 'Relic of the Thief'].map((n, i) => (i ? upgradeName(n) : statName(n))), [
     "Berserker's", 'Scholar', 'Force', 'Thief',
   ])
+  assert.deepEqual(sumUp(['+25 Healing', '+35 Healing Power']), ['+60 Healing Power'], 'two names for one attribute')
   assert.deepEqual(sumUp(['+10% Condition Duration', '+5% Condition Duration', '+25 Power']), ['+15% Condition Duration', '+25 Power'])
   assert.deepEqual([percent(5.5), gainText({ Power: 1750, ConditionDamage: 1750 }, 5)], ['5.5%', '+1,750 Power and Condition Damage and +5% Critical Chance'])
 })

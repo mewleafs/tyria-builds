@@ -103,6 +103,7 @@ test('every fact of every skill and trait reads as finished text', () => {
       for (const { text } of parseText(record.description ?? '')) assert.ok(!/[<>]/.test(text), record.name)
     }
   }
+  assert.deepEqual(parseText('<c=@abilitytype>Grito.</c>Te cura').map((p) => p.text), ['Grito.', ' Te cura'])
   assert.equal(describeFact({ type: 'Buff', status: 'Vulnerabilidad', duration: 8, apply_count: 5 }), 'Vulnerabilidad ×5 (8\u00A0s)')
 })
 

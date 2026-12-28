@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import { viewOf, type Build, type Profession } from '../game.ts'
 import {
@@ -68,6 +68,7 @@ export function Gear(props: Props) {
   const [sheet, setSheet] = useState(false)
   const narrow = useNarrow()
   const select = (next: Selection) => { setSelection(next); setSheet(true) }
+  const box = useTop(titleOf(selection))
   const same = (other: Selection) => JSON.stringify(other) === JSON.stringify(selection) && (!narrow || sheet)
   const nameOf = (list: Upgrade[], id: number | null) => list.filter((u) => u.id === id).map(shortName)
   const relic = gear.relics.find((r) => r.id === build.gear.relic)
@@ -137,7 +138,7 @@ export function Gear(props: Props) {
   const detail = <Detail {...props} selection={selection} onSelect={setSelection} />
 
   return (
-    <div className="gear">
+    <div className="gear" {...useJump(box)}>
       <div className="gear-side">
         <section>
           <h2>{t('Armadura', 'Armor')}</h2>
@@ -158,7 +159,7 @@ export function Gear(props: Props) {
         </>
       ) : (
         <section className="gear-detail" aria-label={titleOf(selection)} onKeyDown={moveWithArrows}>
-          <div>
+          <div ref={box}>
             <div className="gear-title">
               <h2>{titleOf(selection)}</h2>
               {selection.kind !== 'all' && (
@@ -192,6 +193,32 @@ export function Gear(props: Props) {
       </div>
     </div>
   )
+}
+
+/** What scrolls starts from the top for each thing to change. */
+export function useTop(about: string) {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (box.current) box.current.scrollTop = 0 }, [about])
+  return box
+}
+
+/** With the keyboard, a piece leads to its options, at the other end of the page's order, and Escape goes back to it. */
+export function useJump(box: RefObject<HTMLDivElement | null>) {
+  const from = useRef<HTMLElement>(null)
+  return {
+    onClick: (e: MouseEvent) => {
+      const button = (e.target as HTMLElement).closest<HTMLElement>('.gear-side button')
+      if (!button || e.detail) return
+      from.current = button
+      setTimeout(() => {
+        const find = (what: string) => box.current?.querySelector<HTMLElement>(what)
+        ;(find('.options [aria-pressed=true]') ?? find('input[type=search]') ?? find('.options button'))?.focus()
+      })
+    },
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && box.current?.contains(e.target as Node)) from.current?.focus()
+    },
+  }
 }
 
 const titleOf = (s: Selection): string => {
@@ -263,7 +290,12 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
   const { build, gear, onChange, onView } = props
   switch (selection.kind) {
     case 'all': {
-      const chosen = new Set(Object.values(build.gear.stats))
+      // Only what every piece in use has: with one that is still empty, there is something to choose.
+      const inUse = [
+        ...ARMOUR, BREATHER, ...TRINKETS,
+        ...[false, true].flatMap((underwater) => [0, 1].flatMap((set) => weaponPieces(props.profession, viewOf(build, underwater), set))),
+      ]
+      const chosen = new Set(inUse.map(({ place }) => build.gear.stats[place]))
       const [only] = chosen
       const { exotic } = build.gear
       const common = chosen.size === 1 ? gear.stats.find((s) => s.id === only) : undefined

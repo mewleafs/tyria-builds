@@ -160,7 +160,7 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
                   {...tabStop(major.id)}
                   aria-pressed={major.id === picked}
                   data-long={major.name.length > 30 || undefined}
-                  {...details(onTrait ? { ...major, action: { label: major.id === picked ? t('Quitar', 'Remove') : t('Elegir', 'Choose'), run: () => onTrait(tier, major.id) } } : major)}
+                  {...details(onTrait ? { ...major, action: { label: major.id === picked ? t('Quitar de la build', 'Remove from the build') : t('Elegir', 'Choose'), run: () => onTrait(tier, major.id), once: true } } : major)}
                 >
                   <img src={major.icon} alt="" />
                   <span><Words>{major.name}</Words></span>

@@ -9,3 +9,4 @@
 - Food, utility items and each relic's numbers per mode are missing features, already in `BACKLOG.md`.
 - Known and waiting for the owner or in `BACKLOG.md`: the clean view doesn't say which attunement it shows; what about a dozen traits add to skills shows the numbers of every mode.
 - On a phone the field for a game code goes after the professions.
+- The clean view is one picture scaled to the window: in a window smaller than 1600 x 900 its letters are smaller too.

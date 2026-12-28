@@ -203,7 +203,9 @@ export function sumUp(bonuses: string[]): string[] {
   const sums = new Map<string, number>()
   for (const text of bonuses) {
     const [, amount, rest] = /^([+-]\s*\d+)\s*(%? ?.+?)\.?$/.exec(text) ?? [, '', text]
-    sums.set(rest!, (sums.get(rest!) ?? 0) + Number(amount!.replace(/\s/g, '')))
+    // The same attribute goes by two names.
+    const name = rest!.replace(/^de curación$/i, 'de poder de curación').replace(/^healing$/i, 'Healing Power')
+    sums.set(name, (sums.get(name) ?? 0) + Number(amount!.replace(/\s/g, '')))
   }
   return [...sums].map(([rest, sum]) => (sum ? `${sum > 0 ? '+' : ''}${sum}${rest.startsWith('%') ? t('\u00A0', '') : ' '}${rest}` : rest))
 }
@@ -242,7 +244,9 @@ export interface TextPart {
 export function parseText(source: string): TextPart[] {
   const parts: TextPart[] = []
   let tone: string | undefined
-  for (const piece of source.replace(/(\d) %/g, '$1\u00A0%').split(/(<[^>]+>)/)) {
+  // Some sentences of the data come without the space between them.
+  const text = source.replace(/(\d) %/g, '$1\u00A0%').replace(/(\p{Ll}\.(?:<\/c>)?)(?=[\p{Lu}¡¿])/gu, '$1 ')
+  for (const piece of text.split(/(<[^>]+>)/)) {
     if (piece.startsWith('<')) {
       if (/^<br/i.test(piece)) parts.push({ text: '\n' })
       else tone = /^<c=@?(\w+)>/i.exec(piece)?.[1].toLowerCase()

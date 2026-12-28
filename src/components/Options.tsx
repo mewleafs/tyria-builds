@@ -57,7 +57,7 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
   const shown = groups
     .map((g) => ({ ...g, options: text ? g.options.filter(fits) : g.options }))
     .filter((g) => g.options.length || (g.hint && !text))
-  const done = (act: () => void) => { act(); if (!stay) close() }
+  const done = (act: () => void) => { act(); if (!stay) { close(); ignoreSecondClick() } }
   const clearable = onClear && value !== null && !stay
   const current = groups.flatMap((g) => g.options).find((o) => o.value === value)?.name ?? ''
   const values = shown.flatMap((g) => g.options).map((o) => o.value)
@@ -102,6 +102,13 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
       </div>
     </>
   )
+}
+
+/** A double click on an option that closes its chooser doesn't reach what is behind it. */
+function ignoreSecondClick() {
+  const ignore = (e: globalThis.MouseEvent) => { if (e.detail > 1) { e.stopPropagation(); e.preventDefault() } }
+  addEventListener('click', ignore, true)
+  setTimeout(() => removeEventListener('click', ignore, true), 600)
 }
 
 /** What a choice adds over a list doesn't move the list from under the pointer: what scrolls it takes the difference. */
