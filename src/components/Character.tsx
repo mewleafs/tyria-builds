@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Build, Profession, ProfessionSummary } from '../game.ts'
+import { byWeight } from '../gear.ts'
 import { RACES } from '../words.ts'
 import { Down, Options } from './Options.tsx'
 import { Popover } from './Popover.tsx'
@@ -27,7 +28,7 @@ export function Character({ professions, profession, build, onProfession, onRace
             trigger={(props) => <button {...props} className="drop"><span className="sr-only">Profesión: </span>{profession.name}<Down /></button>}
           >
             <Options
-              groups={[{ options: professions.map(({ id, name, icon_big }) => ({ value: id, name, icon: icon_big })) }]}
+              groups={[{ options: byWeight(professions).map(({ id, name, icon_big }) => ({ value: id, name, icon: icon_big })) }]}
               value={profession.id}
               onPick={(id) => onProfession(id as string)}
             />
@@ -73,7 +74,7 @@ export function Create({ professions, race, onRace, onProfession }: {
       <section>
         <h2>Profesión</h2>
         <div className="professions">
-          {professions.map(({ id, name, icon_big, art }) => (
+          {byWeight(professions).map(({ id, name, icon_big, art }) => (
             <button key={id} type="button" data-profession={id} style={{ '--art': `url(${art})` } as CSSProperties} onClick={() => onProfession(id)}>
               <img src={icon_big} alt="" />{name}
             </button>

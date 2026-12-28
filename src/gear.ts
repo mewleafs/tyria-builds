@@ -48,10 +48,17 @@ const WEAPON_PLACES = [0, 1].flatMap((set) =>
 /** Every place that takes a combination. */
 export const PLACES = [...PIECES.map((p) => p.place), BREATHER.place, ...WEAPON_PLACES]
 
+/** In the order in which the game lists professions: heavy, medium and light armour. */
 export const WEIGHTS: Record<string, string> = {
   Guardian: 'Heavy', Warrior: 'Heavy', Revenant: 'Heavy',
   Engineer: 'Medium', Ranger: 'Medium', Thief: 'Medium',
   Elementalist: 'Light', Mesmer: 'Light', Necromancer: 'Light',
+}
+
+/** Three of each weight, so a list of three columns has one row for each. */
+export const byWeight = <T extends { id: string }>(professions: T[]): T[] => {
+  const order = Object.keys(WEIGHTS)
+  return [...professions].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 }
 
 /** Health at level 80 without the part that comes from vitality. */

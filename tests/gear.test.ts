@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { Fact, GearFile } from '../scripts/data/types.ts'
 import {
-  activeTraits, addRune, ARMOUR, boonsThatCount, CONDITIONAL, freeRunes, parseRuneBonus, parseSigil, removeRune, replaceRune, setAllStats,
+  activeTraits, addRune, ARMOUR, boonsThatCount, byWeight, CONDITIONAL, freeRunes, parseRuneBonus, parseSigil, removeRune, replaceRune, setAllStats,
   setRelic, setRuneCount, setSigil, setStat, SIGNETS, SITUATIONAL, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
 } from '../src/gear.ts'
 import {
@@ -20,6 +20,12 @@ const stat = (name: string) => gear.stats.find((s) => s.name === name)!.id
 const rune = (name: string) => gear.runes.find((r) => r.name === `Runa superior ${name}`)!.id
 const sigil = (name: string) => gear.sigils.find((s) => s.name === `Sello superior ${name}`)!.id
 const round = (n: number) => Math.round(n * 100) / 100
+
+test('professions go by armour, as in the game', () => {
+  assert.deepEqual(byWeight(professions).map((p) => p.id), [
+    'Guardian', 'Warrior', 'Revenant', 'Engineer', 'Ranger', 'Thief', 'Elementalist', 'Mesmer', 'Necromancer',
+  ])
+})
 
 /** A profession with one weapon set, the same combination everywhere and some traits. */
 function wear(id: string, combination: string, main: string, off: string | null = null, specs: [number, number[]][] = []) {

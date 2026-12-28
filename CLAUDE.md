@@ -1,15 +1,17 @@
 # TyriaBuilds
 
-Guild Wars 2 build editor in Spanish, made to replace gw2skills.net in the owner's videos and to be shared with other players. Tasks live in `BACKLOG.md`.
+Guild Wars 2 build editor in Spanish, also in English, made to replace gw2skills.net in the owner's videos and to be shared with other players. `BACKLOG.md` holds only what is left to do; whatever gets done moves to `CHANGELOG.md`.
 
 ## Decisions (2026-12-28)
 - **Static site on GitHub Pages.** No server, accounts or database. A build is stored in its share link, after the `#`, with a format version number so old links keep working.
-- **Spanish only.** The site's own interface is written in Spanish. Code, docs and commits are in English; the README is in Spanish.
+- **Spanish first, English as the second language.** Everything on the site exists in both, and it opens in Spanish until the visitor switches. English is also the quick way to check a translation. Code, docs and commits are in English; the README is in Spanish.
+- **Follow the game's own patterns** (order, layout, names) wherever the game has one. Example: professions go in three rows by armour, heavy, medium and light.
 - **Saved data, never live API calls.** `npm run data` (about a minute) saves the data in `public/data`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
 - **Repository and address:** `mewleafs/tyria-builds`, published from the `publish` branch by `.github/workflows/publish.yml`. GitHub Pages redirects to the custom domain `tyriabuilds.com`. Paths are relative (`base: './'`), so the site works at the domain and at `mewleafs.github.io/tyria-builds`.
-- **PvE first.** PvP and WvW come after version 1 has been shown to Spanish-speaking guilds.
+- **PvE, PvP and WvW.** The PvP and WvW numbers come from the English wiki, which the owner accepts as the source of truth.
 - **Own code and design.** Don't copy code, layout or assets from gw2skills.net.
-- **Commits are by mewleafs only.** Author and committer use the mewleafs name and email, set in this repository's own Git config because the computer's global identity is another one. Check `git var GIT_AUTHOR_IDENT` before the first commit in a new clone. No attribution lines.
+- **Commits are by mewleafs only.** Author and committer use the mewleafs name and email. Check `git var GIT_AUTHOR_IDENT` before the first commit in a new clone. No attribution lines.
+- **Nothing personal in the repository.** No paths, names or details of the owner's computer or other projects, in files or commits. The only name is mewleafs, with the public email and social links in the footer.
 - **Never push or publish without the owner's word.** New work is shown locally first (`npm run dev`), for the owner to judge. "Push" means pushing to `main`, which doesn't touch the site. "Publish" means merging `main` into `publish` and pushing that branch, which updates the live site.
 - **Stack:** Vite + TypeScript + React.
 
