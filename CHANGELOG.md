@@ -7,6 +7,9 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- Wide screens no longer stretch the page, after feedback about it. It stops at 110rem (1760 pixels at the usual size) and stays in the middle, and on screens larger than 1080p everything grows with them, up to a quarter.
+- The frame of a chosen trait stops at 15rem, and the spare width goes to the lines between traits, so that they stay in sight.
+- Skill names of four lines no longer make the traits page a little taller than the window.
 - Closer to the game on a phone, after feedback that it wasn't clear there:
   - Skills 1 to 0 are always in sight, in a slim row over the tabs of traits and gear. A tap opens the whole bar.
   - Each specialization is a strip as in the game, with the line that joins the chosen traits, and the three take about one screen instead of two. Only the chosen traits show their name; a tap says the others'. From 40rem wide every name shows, as on a computer.

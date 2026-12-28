@@ -18,7 +18,9 @@
   --prof: oklch(0.84 0.105 var(--h, 84));
 
   --serif: 'Alegreya Variable', serif;
-  --side: clamp(0.75rem, 1.8vw, 1.75rem);
+  --margin: clamp(0.75rem, 1.8vw, 1.75rem);
+  /* On a wide screen the page stops growing and stays in the middle. */
+  --side: max(var(--margin), (100vw - 110rem) / 2);
   --radius: 3px;
   /* One skill's width: ten of them and the rest of the bar fill the screen. */
   --cell: clamp(4rem, (100vw - 41rem) / 10, 5rem);
@@ -30,6 +32,8 @@
   scrollbar-gutter: stable;
   background: var(--bg);
 }
+/* On screens larger than 1080p everything grows with them, up to a quarter. The clean view has its own scale. */
+:root:not(:has(.clean[data-fit])) { font-size: clamp(100%, min(100vw / 100, 100dvh / 60), 125%); }
 
 [data-profession='Guardian'] { --h: 222; }
 [data-profession='Warrior'] { --h: 88; }
@@ -197,7 +201,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 
 /* First visit */
 
-.create { width: min(76rem, 100%); margin: auto; padding: 2rem var(--side); display: grid; gap: 2rem; }
+.create { width: min(76rem, 100%); margin: auto; padding: 2rem var(--margin); display: grid; gap: 2rem; }
 .create h1 { font: 700 clamp(2.25rem, 5vw, 3.25rem)/1 var(--serif); }
 .create section { display: grid; gap: 0.5rem; }
 .create h2 small { font-size: 1rem; font-weight: 400; color: var(--soft); }
@@ -239,7 +243,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 /* Traits */
 
 /* The three lines share what the header and the skill bar leave of the screen. */
-.specs { display: grid; grid-template-rows: repeat(3, minmax(clamp(8.9rem, (100dvh - 22.25rem) / 3, 15rem), auto)); gap: 0.5rem; }
+.specs { display: grid; grid-template-rows: repeat(3, minmax(clamp(8.9rem, (100dvh - 23.5rem) / 3, 15rem), auto)); gap: 0.5rem; }
 
 .spec {
   position: relative;
@@ -269,13 +273,13 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .spec-name:hover span, .spec-name[aria-expanded='true'] span { border-color: var(--gold); }
 .spec-name:focus-visible { outline-offset: -4px; }
 
-.tier { display: grid; grid-template-columns: 2.75rem 1.5rem minmax(0, 1fr) 1.25rem; align-items: center; }
+/* A trait's frame stops at 15rem. What is left goes to the lines, the same for each, so that they stay in sight. */
+.tier { --name: minmax(0, 15rem); display: grid; grid-template-columns: 2.75rem minmax(1.5rem, 1fr) var(--name) minmax(1.25rem, 1fr); align-items: center; }
 .minor { position: relative; width: 2.75rem; height: 2.75rem; }
 .minor::before, .minor img { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .minor::before { content: ''; position: absolute; inset: 0; background: var(--prof); }
 .minor img { position: relative; width: calc(100% - 4px); height: calc(100% - 4px); margin: 2px; object-fit: cover; background: var(--deep); }
-.path { width: 1.5rem; height: 9rem; overflow: visible; fill: none; stroke: var(--prof); stroke-width: 2; }
-.majors + .path { width: 1.25rem; }
+.path { width: 100%; height: 9rem; overflow: visible; fill: none; stroke: var(--prof); stroke-width: 2; }
 .picked { display: none; }
 .majors { display: grid; gap: 0.3rem; }
 .majors button { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr); gap: 0.6rem; align-items: center; height: 2.7rem; line-height: 1.02; color: var(--soft); }
@@ -287,7 +291,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .majors [aria-pressed='true'] img { filter: none; box-shadow: 0 0 0 2px var(--prof); border-color: transparent; }
 /* One frame around the chosen trait and its name, so that the path goes from frame to frame and no name cuts it. */
 @media (min-width: 40rem) {
-  .tier:last-child { grid-template-columns: 2.75rem 1.5rem minmax(0, 1fr); }
+  .tier:last-child { grid-template-columns: 2.75rem minmax(1.5rem, 1fr) var(--name) minmax(0, 1fr); }
   /* A name of three lines makes its frame grow over the gaps, without moving the rows or the path. */
   .majors { grid-template-rows: repeat(3, 2.7rem); align-items: center; }
   .majors [aria-pressed='true'] { z-index: 1; height: auto; min-height: 2.7rem; column-gap: 0.45rem; padding-right: 0.1875rem; border-radius: var(--radius); background: oklch(from var(--deep) l c h / 0.8); box-shadow: 0 0 0 2px var(--prof); }
@@ -295,10 +299,8 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 }
 /* Where a column is narrow, the path gives its room to the names. */
 @media (min-width: 40rem) and (max-width: 70rem), (min-width: 80rem) and (max-width: 92rem) {
-  .tier { grid-template-columns: 2.75rem 1.125rem minmax(0, 1fr) 0.875rem; }
-  .tier:last-child { grid-template-columns: 2.75rem 1.125rem minmax(0, 1fr); }
-  .path { width: 1.125rem; }
-  .majors + .path { width: 0.875rem; }
+  .tier { grid-template-columns: 2.75rem minmax(1.125rem, 1fr) var(--name) minmax(0.875rem, 1fr); }
+  .tier:last-child { grid-template-columns: 2.75rem minmax(1.125rem, 1fr) var(--name) minmax(0, 1fr); }
   .majors [aria-pressed='true'] { font-size: 0.9375rem; }
 }
 
@@ -696,11 +698,9 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean[data-fit] .specs { grid-template-rows: none; grid-auto-rows: minmax(9rem, 1fr); }
 .clean[data-fit] .spec { grid-template-columns: 9rem repeat(3, minmax(0, 1fr)); padding-right: 0.5rem; }
 .clean[data-fit] .tier { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr) 0.875rem; }
-.clean[data-fit] .majors + .path { width: 0.875rem; }
 .clean[data-fit] .majors button { column-gap: 0.4rem; }
 .clean[data-fit] .tier:last-child { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr); padding-right: 0.25rem; }
 .clean[data-fit] .minor { width: 2.5rem; height: 2.5rem; }
-.clean[data-fit] .minor + .path { width: 1.125rem; }
 .clean[data-fit] .majors [aria-pressed='false'] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .clean[data-fit] .stats { display: flex; }
 .clean[data-fit] .stats::before { display: block; }
@@ -903,7 +903,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .tier { grid-template-columns: 2.125rem minmax(0.625rem, 1fr) 2.25rem minmax(0.625rem, 1fr); }
   .tier:last-child { padding-right: 0.625rem; grid-template-columns: 2.125rem minmax(0.625rem, 1fr) 2.25rem; }
   .minor { width: 2.125rem; height: 2.125rem; }
-  .tier .path { width: 100%; height: 7.5rem; }
+  .path { height: 7.5rem; }
   .majors { gap: 0.25rem; }
   .majors button { display: block; height: 2.25rem; }
   .majors img { width: 2.25rem; height: 2.25rem; }
