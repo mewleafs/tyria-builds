@@ -319,6 +319,8 @@ interface Conditional {
   /** Stacks needed. */
   from?: number
   attunement?: string
+  /** An evoker's familiar. */
+  familiar?: string
   form?: string
   add?: Points
   /** Every point again for each stack. */
@@ -339,6 +341,9 @@ export const CONDITIONAL: Record<number, Conditional[]> = {
     { attunement: 'Fire', add: { Power: 200 } }, { attunement: 'Water', add: { Healing: 200 } },
     { attunement: 'Air', add: { CritDamage: 200 } }, { attunement: 'Earth', add: { ConditionDamage: 200 } },
   ],
+  // The English wiki's numbers for the hare: 75 ferocity from its passive, the rest from this trait. The
+  // fox also makes might better, but the wiki (5 condition damage a stack) and gw2skills.net (10) disagree.
+  2382: [{ boon: 'Furia', familiar: 'Air', critChance: 15, add: { CritDamage: 75 } }],
   519: [{ boon: 'Regeneración', add: { Power: 250, Healing: 250 } }],
   536: [{ boon: 'Furia', critChance: 15 }],
   1849: [{ boon: 'Poder', perStack: true, add: { Power: 30 } }],
@@ -351,6 +356,7 @@ export const CONDITIONAL: Record<number, Conditional[]> = {
   2021: [{ form: '30792', add: { CritDamage: 300 } }],
   1888: [{ boon: 'Furia', critChance: 15, add: { CritDamage: 250 } }],
   1719: [{ boon: 'Furia', critChance: 25 }],
+  1765: [{ boon: 'Poder', perStack: true, add: { Power: 10, ConditionDamage: -10 } }], // the English wiki's numbers
   1904: [{ boon: 'Furia', add: { CritDamage: 250 } }],
   1342: [{ boon: 'Furia', critChance: 5 }],
   1343: [{ boon: 'Furia', add: { ConditionDamage: 180 } }],
@@ -400,13 +406,13 @@ const LEGENDS: Record<string, Points> = {
  * have a part in `TRAITS` or `CONDITIONAL`.
  */
 export const SITUATIONAL = new Set([
-  263, 1503, 1511, 2177, 2249, 2250, 2252, // Elementalist
+  263, 1503, 1511, 2177, 2249, 2250, 2252, 2382, // Elementalist
   1541, 1892, 1914, 2334, // Engineer
   568, // Guardian
   667, 708, 723, 1927, 2353, // Mesmer
   810, 855, 1931, 2031, 2121, 2183, // Necromancer
   1011, 1068, 2056, 2127, // Ranger
-  1765, 2142, 2331, // Revenant
+  2142, 2331, // Revenant
   1215, 1268, 1281, 1704, 1833, 2093, // Thief
   1315, 1336, 1343, 1344, 1346, 2011, 2046, 2049, 2236, // Warrior
 ])
@@ -450,6 +456,13 @@ export function boonsThatCount(profession: Profession, build: Build): Set<string
   return new Set([...Object.keys(BOON_POINTS), ...reacting])
 }
 
+/**
+ * The Hero panel cuts decimals instead of rounding them: two for chances and durations, one for the
+ * critical damage. Screenshots on the English wiki show 130 concentration as 8.66 % and 70 ferocity as
+ * 154.6 % (File:Hero panel equipment.jpg and File:Equipment slots.jpg, seen on 2026-12-28).
+ */
+const cut = (n: number, decimals: number) => Math.floor(Number((n * 10 ** decimals).toFixed(4))) / 10 ** decimals
+
 const times = (points: Points, n: number): Points =>
   Object.fromEntries(Object.entries(points).map(([a, value]) => [a, Math.round(value * n)]))
 
@@ -470,6 +483,7 @@ export function effectsOf(profession: Profession, build: Build, { boons = {}, at
     const met = (CONDITIONAL[id] ?? []).filter((c) =>
       (!c.boon || (boons[c.boon] ?? 0) >= (c.from ?? 1)) &&
       (!c.attunement || attunements.includes(c.attunement)) &&
+      (!c.familiar || c.familiar === build.familiar) &&
       (!c.form || c.form === form))
     if (!met.length) continue
     const points: Points = {}
@@ -527,16 +541,24 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
   if (chosen.includes(LEGEND_TRAIT)) for (const legend of build.legends) add(LEGENDS[legend ?? ''])
 
   const effects = effectsOf(profession, build, active)
-  for (const { points, critChance: more } of effects) {
-    add(points)
-    critChance += more
+  for (const { critChance: more } of effects) critChance += more
+  const pointsOfEffects = (converted: boolean) => {
+    for (const { kind, id, points } of effects) {
+      const counts = kind === 'trait' && !CONDITIONAL[id as number].some((c) => c.perStack)
+      if (counts === converted) add(points)
+    }
   }
+  pointsOfEffects(true)
 
-  // Conversions read the sum before any other conversion.
-  const before = { ...sum }
+  // Conversions read the sum before any other conversion, and without signets, boons such as might or
+  // what a trait adds to each stack of might (wiki.guildwars2.com/wiki/Gain_X_Based_on_Y, and
+  // gw2skills.net does the same). Percentages to the same attribute add up before rounding.
+  const gained: Points = {}
   for (const [from, to, percent] of traits.flatMap((t) => t.convert ?? [])) {
-    sum[to] += Math.round(before[from] * percent / 100)
+    gained[to] = (gained[to] ?? 0) + sum[from] * percent / 100
   }
+  for (const [to, value] of Object.entries(gained)) sum[to as Attribute] += Math.round(value)
+  pointsOfEffects(false)
 
   const health = HEALTH[profession.id] + sum.Vitality * 10
   const conditionDuration = sum.ConditionDuration / 15 + (longer['condición'] ?? 0)
@@ -546,14 +568,14 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
     attributes: sum,
     health: Math.round(health * (1 + traits.reduce((all, t) => all + (t.health ?? 0), 0) / 100)),
     armor: sum.Toughness + defense,
-    critChance: Math.min(100, 5 + (sum.Precision - 1000) / 21 + critChance),
-    critDamage: 150 + sum.CritDamage / 15,
+    critChance: Math.min(100, cut(5 + (sum.Precision - 1000) / 21 + critChance, 2)),
+    critDamage: cut(150 + sum.CritDamage / 15, 1),
     // The game stops at 100 %, also for the critical chance.
-    conditionDuration: Math.min(100, conditionDuration),
-    boonDuration: Math.min(100, boonDuration),
+    conditionDuration: Math.min(100, cut(conditionDuration, 2)),
+    boonDuration: Math.min(100, cut(boonDuration, 2)),
     durations: Object.entries(longer)
       .filter(([name]) => LASTING.indexOf(name) > 1)
-      .map(([name, value]) => ({ name, value: Math.min(100, general(name) + value) })),
+      .map(([name, value]) => ({ name, value: Math.min(100, cut(general(name) + value, 2)) })),
     effects,
     situational: chosen.filter((id) => SITUATIONAL.has(id)),
   }
