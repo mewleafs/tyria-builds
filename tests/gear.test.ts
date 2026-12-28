@@ -1,0 +1,243 @@
+// The gear rules and the attribute maths, against the real saved data.
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import type { Fact, GearFile } from '../scripts/data/types.ts'
+import {
+  activeTraits, addRune, ARMOUR, freeRunes, parseRuneBonus, parseSigil, removeRune, replaceRune, setAllStats,
+  setRelic, setRuneCount, setSigil, setStat, SITUATIONAL, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
+} from '../src/gear.ts'
+import { emptyBuild, setLegend, setSpec, setWeapon, toggleTrait, toProfession, weaponOptions, type Build } from '../src/game.ts'
+
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const gear: GearFile = await read('gear.json')
+const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
+const professions = (await Promise.all(ids.map((id) => read(`professions/${id}.json`)))).map(toProfession)
+const get = (id: string) => professions.find((p) => p.id === id)!
+const stat = (name: string) => gear.stats.find((s) => s.name === name)!.id
+const rune = (name: string) => gear.runes.find((r) => r.name === `Runa superior ${name}`)!.id
+const sigil = (name: string) => gear.sigils.find((s) => s.name === `Sello superior ${name}`)!.id
+const round = (n: number) => Math.round(n * 100) / 100
+
+/** A profession with one weapon set, the same combination everywhere and some traits. */
+function wear(id: string, combination: string, main: string, off: string | null = null, specs: [number, number[]][] = []) {
+  const p = get(id)
+  let build = setAllStats(emptyBuild(), stat(combination))
+  build = setWeapon(p, build, 0, 'main', main)
+  if (off) build = setWeapon(p, build, 0, 'off', off)
+  specs.forEach(([spec, traits], line) => {
+    build = setSpec(p, build, line, spec)
+    for (const trait of traits) {
+      const tier = Math.floor(p.specializations.get(spec)!.major_traits.indexOf(trait) / 3)
+      build = toggleTrait(build, line, tier, trait)
+    }
+  })
+  return build
+}
+const sum = (id: string, build: Build, set = 0) => totals(get(id), build, gear, set)
+
+test('without gear, only the base values', () => {
+  const guardian = sum('Guardian', emptyBuild())
+  assert.deepEqual(guardian.attributes, {
+    Power: 1000, Precision: 1000, Toughness: 1000, Vitality: 1000,
+    CritDamage: 0, ConditionDamage: 0, ConditionDuration: 0, BoonDuration: 0, Healing: 0,
+  })
+  assert.deepEqual(
+    [guardian.health, guardian.armor, guardian.critChance, guardian.critDamage, guardian.conditionDuration],
+    [11645, 1000, 5, 150, 0],
+  )
+  assert.deepEqual(ids.map((id) => sum(id, emptyBuild()).health).sort((a, b) => a - b),
+    [11645, 11645, 11645, 15922, 15922, 15922, 15922, 19212, 19212])
+})
+
+test('a full ascended Berserker set, worked out by hand', () => {
+  // Power: armour 63+47+141+47+94+47 = 439, back 63, accessories 2×110, amulet 157, rings 2×126, greatsword 251.
+  const power = 439 + 63 + 220 + 157 + 252 + 251
+  // Precision and ferocity: armour 45+34+101+34+67+34 = 315, back 40, 2×74, 108, 2×85, greatsword 179.
+  const minor = 315 + 40 + 148 + 108 + 170 + 179
+  assert.deepEqual([power, minor], [1382, 960])
+  const { attributes, critChance, critDamage, armor, health } = sum('Warrior', wear('Warrior', 'de berserker', 'Greatsword'))
+  assert.deepEqual([attributes.Power, attributes.Precision, attributes.CritDamage], [2382, 1960, 960])
+  assert.equal(round(critChance), 50.71) // 5 + 960 / 21
+  assert.equal(critDamage, 214) // 150 + 960 / 15
+  assert.equal(armor, 1000 + 127 + 127 + 381 + 191 + 254 + 191)
+  assert.equal(health, 19212)
+})
+
+test('two one-handed weapons give what each one shows, and a shield also protects', () => {
+  const plain = sum('Guardian', wear('Guardian', 'de berserker', 'Sword'))
+  const shield = sum('Guardian', wear('Guardian', 'de berserker', 'Sword', 'Shield'))
+  assert.equal(shield.attributes.Power - plain.attributes.Power, 125)
+  assert.equal(shield.armor - plain.armor, 64)
+})
+
+test('only the active weapon set counts', () => {
+  const p = get('Warrior')
+  let build = setWeapon(p, wear('Warrior', 'de berserker', 'Greatsword'), 1, 'main', 'Axe')
+  build = setSigil(build, 1, 0, sigil('de precisión'))
+  assert.equal(sum('Warrior', build, 0).attributes.Power - sum('Warrior', build, 1).attributes.Power, 251 - 125)
+  assert.equal(round(sum('Warrior', build, 0).critChance), 50.71)
+  assert.equal(round(sum('Warrior', build, 1).critChance), round(5 + (960 - 179 + 90) / 21 + 7))
+})
+
+test('every profession can be fully geared, with each weapon and combination', () => {
+  for (const p of professions) {
+    for (const main of weaponOptions(p, 'main')) {
+      let build = wear(p.id, 'celestial', main)
+      for (const off of weaponPieces(p, build, 0)[0].sigils.length === 1 ? weaponOptions(p, 'off') : [null]) {
+        build = setWeapon(p, build, 0, 'off', off)
+        const pieces = weaponPieces(p, build, 0)
+        assert.deepEqual(pieces.flatMap((w) => w.sigils), [0, 1], `${p.id} ${main} ${off}`)
+        const { attributes } = sum(p.id, build)
+        assert.ok(attributes.Healing > 550 && attributes.Power === attributes.Healing + 1000, `${p.id} ${main} ${off}`)
+      }
+    }
+    for (const { slot } of [...ARMOUR, ...TRINKETS]) assert.ok(statOptions(gear, slot).length >= 39, slot)
+  }
+})
+
+test('old trinket combinations are not offered for armour or weapons', () => {
+  const has = (slot: string) => statOptions(gear, slot).some((s) => s.name === 'de berserker y de valquiria')
+  assert.deepEqual([has('Ring'), has('Back'), has('Coat'), has('Axe')], [true, true, false, false])
+})
+
+test('one combination everywhere, then a different piece', () => {
+  const build = setStat(setAllStats(emptyBuild(), stat('de berserker')), 'Amulet', stat('de víbora'))
+  assert.equal(Object.keys(build.gear.stats).length, 16)
+  assert.equal(sum('Thief', build).attributes.ConditionDamage, 133)
+  assert.equal(setStat(build, 'Amulet', null).gear.stats.Amulet, undefined)
+})
+
+test('the first rune fills the six places, and others take what is left', () => {
+  const [scholar, eagle] = [rune('del erudito'), rune('del águila')]
+  let build = addRune(emptyBuild(), scholar)
+  assert.deepEqual(build.gear.runes, [{ id: scholar, count: 6 }])
+  assert.equal(addRune(build, eagle), build)
+  build = addRune(setRuneCount(build, scholar, 4), eagle)
+  assert.deepEqual(build.gear.runes.map((r) => r.count), [4, 2])
+  assert.equal(setRuneCount(build, eagle, 6).gear.runes[1].count, 2)
+  assert.equal(freeRunes(removeRune(build, scholar)), 4)
+  assert.deepEqual(replaceRune(build, eagle, rune('de Lyssa')).gear.runes[1], { id: rune('de Lyssa'), count: 2 })
+})
+
+test('runes give the bonuses of as many as there are', () => {
+  const build = addRune(emptyBuild(), rune('de los afligidos'))
+  const all = sum('Necromancer', build)
+  assert.equal(all.attributes.ConditionDamage, 175)
+  assert.equal(all.conditionDuration, 10)
+  assert.deepEqual(all.durations, [{ name: 'veneno', value: 20 }, { name: 'hemorragia', value: 30 }])
+  const three = sum('Necromancer', setRuneCount(build, rune('de los afligidos'), 3))
+  assert.equal(three.attributes.ConditionDamage, 75)
+  assert.deepEqual(three.durations, [{ name: 'veneno', value: 10 }])
+  assert.equal(sum('Necromancer', addRune(emptyBuild(), rune('del viajero'))).attributes.BoonDuration, 36)
+})
+
+test('understands every rune bonus', () => {
+  const unknown = gear.runes.flatMap((r) => (r.bonuses ?? []).filter((b) => !parseRuneBonus(b)).map((b) => `${r.name}: ${b}`))
+  assert.deepEqual(unknown, [])
+  for (const { name, bonuses } of gear.runes) assert.equal(bonuses?.length, 6, name)
+})
+
+test('knows which sigils have a fixed bonus', () => {
+  const fixed = gear.sigils.filter((s) => parseSigil(s.description!)).map((s) => s.name.replace('Sello superior de ', ''))
+  assert.deepEqual(fixed.sort(), [
+    'Sello superior de los demonios'.replace('Sello superior de ', ''), 'agonía', 'ardor', 'cojera', 'concentración',
+    'congelación', 'debilidad', 'malicia', 'parálisis', 'peligro', 'precisión', 'veneno',
+  ].sort())
+  // Any other sigil that speaks of a lasting effect or a critical chance needs a look.
+  const missed = gear.sigils.filter((s) => !parseSigil(s.description!) && /^\+.*(duración|probabilidad)|^Aumenta/.test(s.description!))
+  assert.deepEqual(missed.map((s) => s.name), [])
+})
+
+test('two equal sigils count once', () => {
+  let build = wear('Thief', 'de berserker', 'Dagger', 'Dagger')
+  build = setSigil(setSigil(build, 0, 0, sigil('de malicia')), 0, 1, sigil('de malicia'))
+  assert.equal(sum('Thief', build).conditionDuration, 10)
+  build = setSigil(build, 0, 1, sigil('de ardor'))
+  assert.deepEqual(sum('Thief', build).durations, [{ name: 'quemadura', value: 30 }])
+})
+
+test('traits: fixed bonuses, bonuses of the weapon, and conversions that do not chain', () => {
+  // Zeal, "Hoja entusiasta": 120 power, and 120 more with a greatsword.
+  const zeal = (weapon: string) => sum('Guardian', wear('Guardian', 'de berserker', weapon, null, [[42, [653]]])).attributes.Power
+  assert.equal(zeal('Greatsword'), 2382 + 240)
+  assert.equal(zeal('Staff'), 2382 + 120)
+  // Strength, "Gran fortaleza": 10 % of power goes to vitality and ferocity.
+  const great = sum('Warrior', wear('Warrior', 'de berserker', 'Greatsword', null, [[4, [1449]]]))
+  assert.deepEqual([great.attributes.Vitality, great.attributes.CritDamage, great.health], [1238, 1198, 21592])
+  assert.equal(round(great.critChance), 55.71) // The line's fixed trait adds 5 %.
+  // Harbinger: vitality to ferocity doesn't count the vitality that comes from power.
+  const p = get('Necromancer')
+  const spite = [...p.specializations.values()].find((s) => s.major_traits.includes(829))!.id
+  const harbinger = [...p.specializations.values()].find((s) => s.major_traits.includes(2192))!.id
+  const chain = sum('Necromancer', wear('Necromancer', 'de berserker', 'Staff', null, [[spite, [829]], [spite, []], [harbinger, [2192]]]))
+  assert.equal(chain.attributes.Vitality, 1240 + 238)
+  assert.equal(chain.attributes.CritDamage, 960 + Math.round(1240 * 0.13))
+})
+
+test('health percentage and the legends of a conduit', () => {
+  const p = get('Revenant')
+  const herald = [...p.specializations.values()].find((s) => s.minor_traits.includes(1737))!.id
+  assert.equal(sum('Revenant', setSpec(p, emptyBuild(), 2, herald)).health, Math.round(15922 * 1.1))
+  const conduit = [...p.specializations.values()].find((s) => s.minor_traits.includes(2331))!.id
+  const build = setLegend(setLegend(setSpec(p, emptyBuild(), 2, conduit), 0, 'Legend2'), 1, 'Legend3')
+  const { attributes } = sum('Revenant', build)
+  assert.deepEqual([attributes.Power, attributes.CritDamage, attributes.Toughness, attributes.Vitality], [1075, 75, 1150, 1150])
+})
+
+test('names the traits that are not counted', () => {
+  const build = wear('Guardian', 'de berserker', 'Sword', null, [[16, [1683]]])
+  assert.deepEqual(sum('Guardian', build).situational.sort((a, b) => a - b), [568, 1683])
+  assert.ok(activeTraits(get('Guardian'), build).includes(568))
+})
+
+test('long durations stop at 100 %', () => {
+  const p = get('Necromancer')
+  let build = setAllStats(emptyBuild(), stat('de repartidor'))
+  build = setSigil(setWeapon(p, build, 0, 'main', 'Staff'), 0, 0, sigil('de malicia'))
+  build = addRune(build, rune('del liche'))
+  const { conditionDuration, attributes } = sum('Necromancer', build)
+  assert.equal(attributes.ConditionDuration, 1382)
+  assert.equal(conditionDuration, 100)
+  assert.equal(setRelic(build, 1).gear.relic, 1)
+})
+
+test("each trait's numbers are still in the saved data", () => {
+  const facts = new Map(professions.flatMap((p) => [...p.traits.values()].map((t) => [t.id, { p, facts: (t.facts ?? []) as Fact[] }])))
+  for (const [id, trait] of Object.entries(TRAITS)) {
+    const found = facts.get(Number(id))
+    assert.ok(found, `trait ${id} is gone`)
+    if (trait.unlisted) continue
+    const has = (what: string, test: (f: Fact) => boolean) =>
+      assert.ok(found.facts.some(test), `${found.p.id} ${id}: no fact for ${what}`)
+    for (const points of [trait.add, trait.wielding?.add]) {
+      for (const [attribute, value] of Object.entries(points ?? {})) {
+        has(`${attribute} ${value}`, (f) => f.type === 'AttributeAdjust' && f.value === value && [attribute, 'None'].includes(f.target as string))
+      }
+    }
+    for (const [from, to, percent] of trait.convert ?? []) {
+      has(`${from} > ${to} ${percent}`, (f) => f.type === 'BuffConversion' && f.source === from && f.target === to && f.percent === percent)
+    }
+    for (const percent of [trait.critChance, trait.health]) {
+      if (percent) has(`${percent} %`, (f) => f.type === 'Percent' && f.percent === percent)
+    }
+    for (const weapon of trait.wielding?.weapons ?? []) assert.ok(gear.slots.some((s) => s.id === weapon), weapon)
+  }
+})
+
+test('every trait that touches an attribute was looked at', () => {
+  // Bonuses for pets, mechs and life siphoning, which use the same kind of fact.
+  const notYours = new Set([783, 788, 909, 1016, 1065, 1130, 1300, 1696, 1705, 1755, 1844, 1900, 1974, 2161, 2279, 2290])
+  const missed: string[] = []
+  for (const p of professions) {
+    for (const { id, name, facts } of p.traits.values()) {
+      if (TRAITS[id] || SITUATIONAL.has(id) || notYours.has(id)) continue
+      const touches = (facts ?? []).some((f) =>
+        f.type === 'BuffConversion' ||
+        (f.type === 'AttributeAdjust' && !(f.target === 'Healing' && !/^Poder/.test(f.text ?? '')) ) ||
+        (f.type === 'Percent' && /probabilidad de daño crítico/i.test(f.text ?? '')))
+      if (touches) missed.push(`${p.id} ${id} ${name}`)
+    }
+  }
+  assert.deepEqual(missed, [])
+})

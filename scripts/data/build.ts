@@ -217,6 +217,7 @@ function buildUpgrades(items: ApiItem[]): Upgrade[] {
     const { infix_upgrade: infix, bonuses, type } = item.details ?? {}
     // On runes and sigils the item text is only "double-click to apply".
     const description = type === 'Sigil' ? infix?.buff?.description : type === 'Rune' ? undefined : item.description
+    if (!item.name) continue // An unfinished rune, without a name or bonuses.
     const key = `${item.name}|${description}`
     if (seen.has(key)) continue // Some relics exist twice, with the same effect.
     seen.add(key)

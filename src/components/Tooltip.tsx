@@ -120,7 +120,7 @@ function Details({ info, anchor, sheet, id }: Shown & { id: string }) {
   )
 }
 
-function GameText({ source }: { source: string }) {
+export function GameText({ source }: { source: string }) {
   return parseText(source).map(({ text, tone }, i) =>
     tone ? <span key={i} className={`tone-${tone}`}>{text}</span> : text)
 }

@@ -40,6 +40,8 @@ Checked against `https://api.guildwars2.com/v2` with `lang=es` on 2026-12-28.
 - Some fact labels come back in English, such as `Recharge`. The API has the official Spanish wording on other skills, so `OFFICIAL_LABELS` in `scripts/data/build.ts` swaps them. The script lists any new ones. `Apply Buff/Condition` is dropped: show the fact's `status` instead.
 - Requests time out at times, so the script retries them. Items can't be searched by type, so it reads all 74,814.
 - Points on a piece of gear = multiplier × the slot's `adjustment`, plus `trinketValue` on trinkets and backs. Example: Berserker's ascended amulet, 0.35 × 358.512 + 32 = 157 Power.
+- The API doesn't say which value of a trait is for PvE, nor what a bonus depends on. `TRAITS` and `SITUATIONAL` in `src/gear.ts` were checked against the English wiki, and tests report any that the data no longer matches.
+- Bonuses of the kind "X based on Y" read the total before other conversions. The attributes panel assumes ascended gear.
 - Descriptions carry the game's markup (`<c=@abilitytype>…</c>`, `<br>`), which the site must interpret.
 - `skills_by_palette` (professions, schema `2019-12-19` or later) maps the IDs used in the game's build codes.
 - The API has no PvP/WvW values where checked: Fireball (5491) returns only the PvE damage multiplier 1.4, while the English wiki lists 0.666 for PvP/WvW.
