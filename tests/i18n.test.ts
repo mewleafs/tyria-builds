@@ -7,7 +7,7 @@ import {
   emptyBuild, setLegend, setSkill, setSpec, setWeapon, skillOptions, toggleTrait, toProfession, weaponOptions, type Build, type Profession,
 } from '../src/game.ts'
 import { addRune, parseRuneBonus, parseSigil, setAllStats, setSigil, totals } from '../src/gear.ts'
-import { lang, setLang, t, type Lang } from '../src/i18n.ts'
+import { addressIn, lang, setLang, t, type Lang } from '../src/i18n.ts'
 import { mechanics, setPet } from '../src/mechanics.ts'
 import { now } from '../src/now.ts'
 import { newPlay } from '../src/state.ts'
@@ -120,4 +120,11 @@ test('short names and numbers follow each language', () => {
   ])
   assert.deepEqual(sumUp(['+10% Condition Duration', '+5% Condition Duration', '+25 Power']), ['+15% Condition Duration', '+25 Power'])
   assert.deepEqual([percent(5.5), gainText({ Power: 1750, ConditionDamage: 1750 }, 5)], ['5.5%', '+1,750 Power and Condition Damage and +5% Critical Chance'])
+})
+
+test('the address says English, and keeps the build and the rest', () => {
+  const at = (search: string) => ({ pathname: '/tyria-builds/', search, hash: '#Guardian.1.3' })
+  assert.equal(addressIn('en', at('')), '/tyria-builds/?lang=en#Guardian.1.3')
+  assert.equal(addressIn('en', at('?lang=es&a=1')), '/tyria-builds/?lang=en&a=1#Guardian.1.3')
+  assert.equal(addressIn('es', at('?lang=en')), '/tyria-builds/#Guardian.1.3')
 })

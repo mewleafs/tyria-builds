@@ -4,10 +4,10 @@
 import {
   hasSpec, legendOptions, skillOptions, viewOf, fromView, weaponSkills, setLegend, setSkill, type Build, type Profession, type Skill,
 } from './game.ts'
-import type { Mode } from './modes.ts'
-import { boonsThatCount, findSlot, rarityIn, totals, type Totals } from './gear.ts'
-import { boonSources, NO_WEAPON } from './live.ts'
-import { inUse, mechanics, petOptions, setPet, WEAVER, type KeySkill, type SetRow } from './mechanics.ts'
+import { boonsThatCount, findSlot, rarityOf, totals, weaponPieces, type Totals } from './gear.ts'
+import { boonSources, type Source } from './boons.ts'
+import { NO_WEAPON } from './live.ts'
+import { ATTUNE_SKILLS, inUse, mechanics, petOptions, setPet, WEAVER, type KeySkill, type SetRow } from './mechanics.ts'
 import type { AllGear } from './pvp.ts'
 import type { Play } from './state.ts'
 import { t } from './i18n.ts'
@@ -41,13 +41,12 @@ export interface Now {
   /** What replaces skills right now. `bars` is how many bars it has, and `bar` which one shows. */
   form: { id: string; name: string; bar: number; bars: number } | null
   /** The boons that the build gives, with the skills and traits that do. */
-  gives: Map<string, string[]>
+  gives: Map<string, Source[]>
   /** The boons that change its attributes. */
   counting: string[]
   totals: Totals
 }
 
-const ATTUNE_SKILLS: Record<number, string> = { 5492: 'Fire', 5493: 'Water', 5494: 'Air', 5495: 'Earth' }
 /** Sets that open with a skill whose ID isn't the set's own. */
 const OPENERS: Record<string, number> = { 'true-nature': 29371 }
 /** Sets that only say what a key may hold. */
@@ -121,14 +120,18 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     }
   }
 
-  const everyWeaponSkill = [0, 1].flatMap((i) =>
-    (elementalist ? ELEMENTS.flatMap((e) => skillsOf(i, [e, e])) : skillsOf(i)))
+  // The boons count every attunement. A weaver also has the skills of each two elements.
+  const pairs = ELEMENTS.flatMap((e) => (hasSpec(build, WEAVER) ? ELEMENTS : [e]).map((other): [string, string] => [e, other]))
+  const everyWeaponSkill = [0, 1].flatMap((i) => (elementalist ? pairs.flatMap((pair) => skillsOf(i, pair)) : skillsOf(i)))
+  // So does what a key does in each attunement, such as the jade sphere.
+  const own = mechanics(profession, view, attunements[0])
+  const every = elementalist ? { ...own, keys: ELEMENTS.flatMap((e) => mechanics(profession, view, e).keys) } : own
   const counting = [...boonsThatCount(profession, view)]
   return {
     view, attunements, bar, slots, keys, counting,
     notes: active.notes,
     form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length } : null,
-    gives: boonSources(profession, view, everyWeaponSkill, mechanics(profession, view, attunements[0])),
+    gives: boonSources(profession, view, everyWeaponSkill, every),
     totals: totals(profession, view, gear, play.set, {
       boons: Object.fromEntries(Object.entries(play.boons).filter(([id]) => counting.includes(id))),
       attunements: elementalist ? [...new Set(attunements)] : [],
@@ -150,12 +153,15 @@ export const attune = (play: Play, element: string): Play =>
 /** What takes the place of the weapon skills goes away with them. */
 export const swapTo = (play: Play, set: number): Play => ({ ...play, set, form: null })
 
-/** Average weapon strength for a skill, when it's known: the game's kits and professions have their own. */
-export function strengthOf(gear: AllGear, mode: Mode, skill: { slot?: unknown; weapon_type?: unknown }): number | undefined {
+/** Average weapon strength for a skill, when it's known: the game's kits and professions have their own. `set` is the one in use. */
+export function strengthOf(
+  profession: Profession, view: Build, gear: AllGear, set: number, skill: { slot?: unknown; weapon_type?: unknown },
+): number | undefined {
   if (['Heal', 'Utility', 'Elite'].includes(skill.slot as string)) return NO_WEAPON
   const weapon = gear.slots.find((s) => s.id === skill.weapon_type)
   if (weapon?.kind !== 'Weapon') return undefined
-  const [low, high] = findSlot(gear, weapon.id).strength![rarityIn(mode)]
+  const own = [set, 1 - set].flatMap((s) => weaponPieces(profession, view, s)).find((w) => w.slot === weapon.id)
+  const [low, high] = findSlot(gear, weapon.id).strength![rarityOf(view, own?.place ?? '')]
   return (low + high) / 2
 }
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { emptyBuild, fromView, legendOptions, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, toggleTrait, toProfession, viewOf, weaponOptions, type Build } from '../src/game.ts'
-import { addRune, setAllStats, setRelic, setSigil } from '../src/gear.ts'
+import { addRune, setAllStats, setExotic, setInfusions, setRelic, setSigil } from '../src/gear.ts'
 import { fromLink, toLink } from '../src/link.ts'
 import { petOptions, setPet } from '../src/mechanics.ts'
 import { restore } from '../src/state.ts'
@@ -28,6 +28,7 @@ test('a build comes back from its link the same, in every profession and elite s
         build = fromView(build, setSigil(view, 1, 0, gear.sigils[3].id))
       }
       build = setRelic(addRune({ ...build, gear: { ...build.gear, stats: setAllStats(build, gear.stats[0].id).gear.stats } }, gear.runes[0].id), gear.relics[0].id)
+      build = setInfusions(setExotic(build, ['Helm', 'Ring2', 'water2'], true), [{ id: 'Healing', count: 10 }, { id: 'Power', count: 3 }])
       const link = toLink(p.id, build)
       const back = fromLink(link)!
       assert.equal(back.profession, p.id)
@@ -43,7 +44,7 @@ test('what no longer exists comes back empty', () => {
   const gone = {
     ...emptyBuild(), race: 'Tengu', specs: [{ id: -1, traits: [1, 2, 3] }, null, { id: 1, traits: 'no' }], skills: [1, 2, 3, 4, 5],
     weapons: [{ main: 'Banjo', off: 'Banjo' }, null], pets: [9999, null], morphs: [1, 2, 3], familiar: 'Void',
-    gear: { stats: { Hat: 161, Helm: -5 }, runes: [{ id: 1, count: 6 }], sigils: [[1, 2], [3, 4]], relic: 8 },
+    gear: { stats: { Hat: 161, Helm: -5 }, exotic: ['Hat'], infusions: [{ id: 'CritDamage', count: 5 }, null, { id: 7 }], runes: [{ id: 1, count: 6 }], sigils: [[1, 2], [3, 4]], relic: 8 },
   }
   assert.deepEqual(restore(p, gear, gone), emptyBuild())
 })
@@ -66,11 +67,11 @@ test('links know every weapon and race', () => {
   }
 })
 
-test('links that are already out there still work', () => {
+test('links open the same as when they were made', () => {
   for (const link of [
-    '#Mesmer.1.3.1-jh-1ig-jk-a-iy-js-ix-1n-1mm-1oi-1mp.1-h-f--gs6-7wc-7w8-7wa-mrz-~4-izr-j6s..4h~19.j5w-6.25a1',
-    '#Revenant.1.3.3-1c4-1cw-1br-9-1c0-1cc-1df-1x-1pw-1qr-1q0.4--g-1-~5-7-2---izr-j6s..4h~19.j5w-6.25a1',
-    '#Ranger.1.3.8-sd-rs-1b6-p-r6-qs-su-1j-1lk-1mv-1n4.4--6--gst-9na-9oe-9n8-9jf---1-1j-izr-j6s..4h~19.j5w-6.25a1',
+    '#Mesmer.1.3.1-jh-1ig-jk-a-iy-js-ix-1n-1mm-1oi-1mp.1-h-f--gs6-7wc-7w8-7wa-mrz-~4-izr-j6s..4h~19.--1.j5w-6.1-c-5-4.25a1',
+    '#Revenant.1.3.3-1c4-1cw-1br-9-1c0-1cc-1df-1x-1pw-1qr-1q0.4--g-1-~5-7-2---izr-j6s..4h~19.--1.j5w-6.1-c-5-4.25a1',
+    '#Ranger.1.3.8-sd-rs-1b6-p-r6-qs-su-1j-1lk-1mv-1n4.4--6--gst-9na-9oe-9n8-9jf---1-1j-izr-j6s..4h~19.--1.j5w-6.1-c-5-4.25a1',
   ]) {
     const { profession, stored } = fromLink(link)!
     assert.equal(toLink(profession, restore(professions[ids.indexOf(profession)], gear, stored)), link)

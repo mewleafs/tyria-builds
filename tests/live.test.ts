@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { emptyBuild, setSkill, setSpec, setWeapon, toProfession, viewOf, weaponOptions, weaponSkills } from '../src/game.ts'
-import { boonSources, damage, liveFacts, NO_WEAPON } from '../src/live.ts'
+import { boonSources } from '../src/boons.ts'
+import { damage, liveFacts, NO_WEAPON } from '../src/live.ts'
 import { inUse, mechanics } from '../src/mechanics.ts'
 import { boon as boonName, BOON_IDS, describeFact } from '../src/words.ts'
 
@@ -48,7 +49,7 @@ test('knows which boons a build gives, and who gives them', () => {
   const p = get('Warrior')
   const build = setSkill(emptyBuild(), 1, 14404)
   const sources = boonSources(p, build, [], mechanics(p, build, 'Fire'))
-  assert.deepEqual(sources.get('Might'), ['Sello de poder'])
+  assert.deepEqual(sources.get('Might')?.map((s) => s.name), ['Sello de poder'])
   assert.equal(boonSources(p, emptyBuild(), [], { keys: [], sets: [], notes: [] }).size, 0)
   const seen = new Set(professions.flatMap((q) => [...q.skills.values()].flatMap((s) => (s.facts ?? []).map((f) => f.status))))
   for (const id of BOON_IDS) assert.ok(seen.has(boonName(id)), id)

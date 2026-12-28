@@ -3,16 +3,18 @@
 A TyriaBuilds link holds the whole build. Nothing is stored on a server, so anyone can make a link by hand or with a program, and it opens in the editor like any other.
 
 ```
-https://tyriabuilds.com/#Guardian.1.3.16-hm-i5-hp-1a-hd-gy-h0-r-1j3-1ez-1ib.4--a-3-70u-729-nfg-70c-n4d-----izr-j6s-izr-j6s..4h-4h-4h-4h-4h-4h-4h-4h-4h-4h-4h-4h--4h---4h-4h.j5w-6.25a1
+https://tyriabuilds.com/#Guardian.1.3.16-hm-i5-hp-1a-hd-gy-h0-r-1j3-1ez-1ib.4--a-3-70u-729-nfg-70c-n4d-----izr-j6s-izr-j6s..4h-4h-4h-4h-4h-4h-4h-4h-4h-4h-4h-4h--4h---4h-4h..j5w-6.1-i.25a1
 ```
+
+A link opens in Spanish, or in the language that the visitor chose before. To open it in English, put `?lang=en` before the `#`: `https://tyriabuilds.com/?lang=en#Thief.1`. `?lang=es` always opens in Spanish.
 
 ## Format
 
 ```
-#<Profession>.1.<race>.<specializations>.<land>.<water>.<stats>.<runes>.<relic>.<morphs>.<familiar>.<mode>.<pvp>
+#<Profession>.1.<race>.<specializations>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>
 ```
 
-- `1` is the version of the format. Links of a version keep working for good.
+- `1` is the version of the format. TyriaBuilds is in alpha, so the format can still change and leave old links behind. This page always describes the current one.
 - Dots separate sections, and dashes separate the values of a section.
 - Numbers are in **base 36**, in lower case: `161` is `4h`.
 - An empty value means that nothing is chosen. Empty values at the end of a section can be left out, and so can empty sections at the end of the link: `#Thief.1` is a thief with nothing chosen.
@@ -27,12 +29,14 @@ https://tyriabuilds.com/#Guardian.1.3.16-hm-i5-hp-1a-hd-gy-h0-r-1j3-1ez-1ib.4--a
 | Land | 17 values, see [Loadouts](#loadouts) |
 | Water | The same 17 values, for underwater |
 | Stats | The stat combination of each piece, in the order of [Gear places](#gear-places) |
+| Exotic | `1` for each exotic piece, in the same order as the stats. The rest are ascended, or legendary, which gives the same |
 | Runes | Rune ID and how many, once for each different rune. Six in all |
+| Infusions | A number from [Infusions](#infusions) and how many, once for each different attribute. 18 in all, and only ascended pieces have room for them |
 | Relic | Relic ID |
 | Morphs | Only for the engineer's Amalgam: the IDs of the skills in F2, F3 and F4 |
 | Familiar | Only for the elementalist's Evoker: `1` fire, `2` water, `3` air, `4` earth |
 | Mode | Empty for PvE, `1` PvP, `2` WvW |
-| PvP | The gear that PvP uses: amulet ID, rune ID, relic ID and four sigils, two for each weapon set. Stats, runes, relic and the sigils of the loadouts only count in PvE and WvW |
+| PvP | The gear that PvP uses: amulet ID, rune ID, relic ID and four sigils, two for each weapon set. Stats, exotic, runes, infusions, relic and the sigils of the loadouts only count in PvE and WvW |
 
 ### Loadouts
 
@@ -51,6 +55,12 @@ https://tyriabuilds.com/#Guardian.1.3.16-hm-i5-hp-1a-hd-gy-h0-r-1j3-1ez-1ib.4--a
 ### Weapons
 
 `1` Axe, `2` Dagger, `3` Focus, `4` Greatsword, `5` Hammer, `6` Longbow, `7` Mace, `8` Pistol, `9` Rifle, `a` Scepter, `b` Shield, `c` Shortbow, `d` Spear, `e` Speargun, `f` Staff, `g` Sword, `h` Torch, `i` Trident, `j` Warhorn
+
+### Infusions
+
+`1` Power, `2` Precision, `3` Toughness, `4` Vitality, `5` ConditionDamage, `6` ConditionDuration, `7` BoonDuration, `8` Healing
+
+Each one adds 5. `ConditionDuration` is expertise and `BoonDuration` is concentration.
 
 ### Gear places
 
@@ -119,7 +129,9 @@ const link = 'https://tyriabuilds.com/#' + [
     berserker, 0, 0, // Greatsword
     berserker, berserker, 0, // Scepter and focus
   ]),
+  '', // Nothing exotic
   section([24836, 6]), // Six runes of the Scholar
+  section([1, 18]), // 18 power infusions
   section([100153]), // Relic of Fractal
 ].join('.')
 ```

@@ -4,7 +4,7 @@ import {
   emptyBuild, setRace, setSpec, skillOptions, toggleTrait, viewOf, fromView, setSkill, weaponOptions, setWeapon,
   legendOptions, setLegend, isTwoHanded, type Build, type Profession,
 } from './game.ts'
-import { addRune, PLACES, setRuneCount, setSigil } from './gear.ts'
+import { addCount, addRune, INFUSION_LIMIT, INFUSIONS, PLACES, setCount, setExotic, setInfusions, setRuneCount, setSigil } from './gear.ts'
 import { setPvp, setPvpSigil, type AllGear } from './pvp.ts'
 import { choiceOptions, petOptions, setChoice, setPet } from './mechanics.ts'
 
@@ -83,8 +83,14 @@ export function restore(profession: Profession, gear: AllGear, stored: unknown):
     .filter(([place, id]) => PLACES.includes(place) && gear.stats.some((s) => s.id === id)))
   const relic = gear.relics.some((r) => r.id === old.gear?.relic) ? old.gear.relic : null
   build = { ...build, gear: { ...build.gear, stats, relic } }
-  for (const { id, count } of list(old.gear?.runes)) {
+  for (const { id, count } of list(old.gear?.runes).filter(Boolean)) {
     if (gear.runes.some((r) => r.id === id)) build = setRuneCount(addRune(build, id), id, Number(count) || 1)
+  }
+
+  build = setExotic(build, list(old.gear?.exotic), true)
+  for (const { id, count } of list(old.gear?.infusions).filter(Boolean)) {
+    if (!INFUSIONS.includes(id)) continue
+    build = setInfusions(build, setCount(addCount(build.gear.infusions, id, INFUSION_LIMIT), id, Number(count) || 1, INFUSION_LIMIT))
   }
 
   const valid = (options: { id: number }[] | undefined, id: unknown) => options?.find((o) => o.id === id)?.id ?? null

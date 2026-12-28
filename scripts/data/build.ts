@@ -37,7 +37,7 @@ const WEAPON_NAMES: Record<string, string> = {
 /** The items worth keeping from the full scan. */
 export function isUseful(item: ApiItem): boolean {
   if (item.type === 'Relic') return item.rarity === 'Exotic'
-  if (item.type === 'UpgradeComponent') return isSuperior(item, 'Rune') || isSuperior(item, 'Sigil')
+  if (item.type === 'UpgradeComponent') return isSuperior(item, 'Rune') || isSuperior(item, 'Sigil') || isJewel(item)
   return (
     GEAR_TYPES.includes(item.type) &&
     item.level === 80 &&
@@ -50,6 +50,10 @@ export function isUseful(item: ApiItem): boolean {
 function isSuperior(item: ApiItem, type: string): boolean {
   return item.details?.type === type && item.rarity === 'Exotic' && item.level === 60
 }
+
+/** What an exotic trinket holds, such as the Exquisite Ruby Jewel. */
+const isJewel = (item: ApiItem): boolean =>
+  item.type === 'UpgradeComponent' && item.rarity === 'Exotic' && item.level === 80 && Boolean(item.details?.infix_upgrade?.attributes.length)
 
 export function buildOutput(raw: Raw, lang: Lang): Output {
   const professions = Object.fromEntries(raw.professions.map((p) => [p.id, buildProfession(raw, p.id, OFFICIAL_LABELS[lang])]))
@@ -143,7 +147,7 @@ function cleanFact(fact: Fact, labels: Labels): Fact {
 export function buildGear(items: ApiItem[], stats: ApiStat[]): GearFile {
   const gear = items.filter((i) => GEAR_TYPES.includes(i.type))
   return {
-    stats: buildStats(gear, stats),
+    stats: buildStats(gear, stats, items.filter(isJewel)),
     slots: buildSlots(gear),
     runes: buildUpgrades(items.filter((i) => isSuperior(i, 'Rune'))),
     sigils: buildUpgrades(items.filter((i) => isSuperior(i, 'Sigil'))),
@@ -160,7 +164,7 @@ function slotOf(item: ApiItem): string {
  * The API repeats a combination under several IDs: one for armour and weapons, one or two for
  * trinkets. They become a single stat, with the kinds of gear that can have it.
  */
-function buildStats(gear: ApiItem[], stats: ApiStat[]): Stat[] {
+function buildStats(gear: ApiItem[], stats: ApiStat[], jewels: ApiItem[]): Stat[] {
   const kinds = new Map<number, Set<string>>()
   for (const item of gear) {
     if (item.rarity === 'Exotic') continue // Old combinations that current gear can't have.
@@ -176,6 +180,7 @@ function buildStats(gear: ApiItem[], stats: ApiStat[]): Stat[] {
   return [...groups.values()].map((group) => {
     group.sort(byId)
     const trinket = group.find((s) => s.attributes.some((a) => a.value > 0))
+    const jewel = jewelFor(group[0], jewels)
     return {
       id: group[0].id,
       // "Serafín" and "de serafín" are the same one; the lower-case form fits after an item's name.
@@ -184,10 +189,24 @@ function buildStats(gear: ApiItem[], stats: ApiStat[]): Stat[] {
         attribute,
         multiplier,
         trinketValue: trinket?.attributes.find((a) => a.attribute === attribute)?.value ?? 0,
+        ...(jewel[attribute] && { jewel: jewel[attribute] }),
       })),
       slots: GEAR_TYPES.filter((kind) => group.some((s) => kinds.get(s.id)!.has(kind))),
     }
   }).sort(byId)
+}
+
+/** The points of the best jewel with these attributes and the same main ones. The celestial one lacks two of the nine. */
+function jewelFor(stat: ApiStat, jewels: ApiItem[]): Record<string, number> {
+  const mains = (list: [string, number][]) => list.filter(([, n]) => n === Math.max(...list.map(([, m]) => m))).map(([a]) => a)
+  const own = stat.attributes.map((a): [string, number] => [a.attribute, a.multiplier])
+  const fits = jewels.map((j) => j.details!.infix_upgrade!.attributes.map((a): [string, number] => [a.attribute, a.modifier])).filter((points) => {
+    const even = mains(points).length === points.length && mains(own).length === own.length
+    return (even || points.length === own.length) && points.every(([a]) => own.some(([b]) => b === a))
+      && (even || mains(points).sort().join() === mains(own).sort().join())
+  })
+  const total = (points: [string, number][]) => points.reduce((sum, [, n]) => sum + n, 0)
+  return Object.fromEntries(fits.sort((a, b) => total(b) - total(a))[0] ?? [])
 }
 
 function buildSlots(gear: ApiItem[]): Slot[] {

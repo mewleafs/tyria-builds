@@ -1,7 +1,7 @@
 // Gear of a build and the attributes that come out of it, at level 80. No interface code here.
 
 import type { GearFile, Slot, Stat, Upgrade } from '../scripts/data/types.ts'
-import { isTwoHanded, type Build, type Profession, type SigilPair } from './game.ts'
+import { isTwoHanded, viewOf, type Build, type Profession, type SigilPair } from './game.ts'
 import type { Pair } from './i18n.ts'
 import { BOON_POINTS_IN, CONDITIONAL_IN, LEGENDS_IN, PVP_RARITY, statIn, TRAITS_IN, type Mode } from './modes.ts'
 import type { AllGear } from './pvp.ts'
@@ -12,10 +12,15 @@ export type Attribute =
   | 'CritDamage' | 'ConditionDamage' | 'ConditionDuration' | 'BoonDuration' | 'Healing'
 export type Points = Partial<Record<Attribute, number>>
 
-/** Every number assumes ascended gear, which has the same points as legendary gear. */
-const RARITY = 'Ascended'
-export const rarityIn = (mode: Mode) => (mode === 'pvp' ? PVP_RARITY : RARITY)
-const RUNES = 6
+export const RUNES = 6
+/** What each infusion adds. The +5 and +9 Agony ones and WvW's give the same (English wiki, Infusion). */
+export const INFUSION_POINTS = 5
+/** With every piece ascended: 6 on armour, 10 on trinkets and 2 on weapons. */
+export const INFUSION_LIMIT = 18
+/** The attributes that infusions come in. */
+export const INFUSIONS: Attribute[] = [
+  'Power', 'Precision', 'Toughness', 'Vitality', 'ConditionDamage', 'ConditionDuration', 'BoonDuration', 'Healing',
+]
 
 /** A piece of gear: its place in the build, the kind of item that goes there and its name on each language's wiki. */
 export interface Piece {
@@ -46,6 +51,7 @@ export const TRINKETS: Piece[] = [
 export const BREATHER: Piece = { place: 'HelmAquatic', slot: 'HelmAquatic', name: ['Respirador', 'Breather'] }
 
 const PIECES = [...ARMOUR, ...TRINKETS]
+const wornPieces = (view: Build) => (view.underwater ? PIECES.map((p) => (p.slot === 'Helm' ? BREATHER : p)) : PIECES)
 /** Every underwater weapon needs both hands. */
 const weaponPlace = (set: number, hand: 'main' | 'off', underwater = false) => `${underwater ? 'water' : hand}${set + 1}`
 const WEAPON_PLACES = [0, 1].flatMap((set) =>
@@ -82,6 +88,15 @@ export function setStat(build: Build, place: string, stat: number | null): Build
   return withGear(build, { stats: stat === null ? stats : { ...stats, [place]: stat } })
 }
 
+export const isExotic = (build: Build, place: string) => build.gear.exotic.includes(place)
+
+/** Legendary pieces have the same points as ascended ones. PvP dresses everybody the same. */
+export const rarityOf = (build: Build, place: string) =>
+  (build.mode === 'pvp' ? PVP_RARITY : isExotic(build, place) ? 'Exotic' : 'Ascended')
+
+export const setExotic = (build: Build, places: string[], exotic: boolean): Build =>
+  withGear(build, { exotic: PLACES.filter((p) => (places.includes(p) ? exotic : isExotic(build, p))) })
+
 /** Weapons too, even before they are chosen. */
 export function setAllStats(build: Build, stat: number): Build {
   return withGear(build, { stats: Object.fromEntries(PLACES.map((place) => [place, stat])) })
@@ -93,27 +108,60 @@ export const statOptions = (gear: GearFile, slot: string) => {
   return gear.stats.filter((s) => s.slots.includes(kind))
 }
 
-export const freeRunes = (build: Build) => RUNES - build.gear.runes.reduce((sum, r) => sum + r.count, 0)
+/** The rune on a piece of armour: the build only keeps how many there are of each, in order. */
+export const runeAt = (build: Build, index: number): number | undefined =>
+  build.gear.runes.flatMap(({ id, count }) => Array<number>(count).fill(id))[index]
 
-/** The new rune takes every free place, because most builds use six of the same. */
-export function addRune(build: Build, id: number): Build {
-  const count = freeRunes(build)
-  if (!count || build.gear.runes.some((r) => r.id === id)) return build
-  return withGear(build, { runes: [...build.gear.runes, { id, count }] })
+/** The three parts of the gear that the game lets you change at once. */
+export type GearPart = 'armour' | 'trinkets' | 'weapons'
+
+export const partOf = (place: string): GearPart =>
+  (WEAPON_PLACES.includes(place) ? 'weapons' : TRINKETS.some((p) => p.place === place) ? 'trinkets' : 'armour')
+
+/**
+ * Puts what one piece has on every other of its part: its rarity, its combination, and its rune or the sigils of its set. What the
+ * piece doesn't have stays as it is on the others. `set` is the weapon set that the piece belongs to.
+ */
+export function copyToPart(build: Build, place: string, { set = 0, underwater = false } = {}): Build {
+  const part = partOf(place)
+  const stat = build.gear.stats[place]
+  const places = part === 'weapons' ? WEAPON_PLACES : part === 'trinkets' ? TRINKETS.map((p) => p.place) : [...ARMOUR.map((p) => p.place), BREATHER.place]
+  const same = setExotic(build, places, isExotic(build, place))
+  const next = stat === undefined ? same
+    : withGear(same, { stats: { ...build.gear.stats, ...Object.fromEntries(places.map((p) => [p, stat])) } })
+  if (part === 'armour') {
+    const rune = runeAt(build, ARMOUR.findIndex((p) => p.place === place))
+    return rune === undefined ? next : withGear(next, { runes: [{ id: rune, count: RUNES }] })
+  }
+  if (part === 'trinkets') return next
+  const own = (underwater ? build.water.sigils : build.gear.sigils)[set]
+  const fill = (sets: Build['gear']['sigils']) => sets.map((pair) => pair.map((sigil, i) => own[i] ?? sigil)) as Build['gear']['sigils']
+  return { ...withGear(next, { sigils: fill(next.gear.sigils) }), water: { ...next.water, sigils: fill(next.water.sigils) } }
 }
 
-export const replaceRune = (build: Build, from: number, id: number): Build =>
-  withGear(build, { runes: build.gear.runes.map((r) => (r.id === from ? { ...r, id } : r)) })
+// Runes and infusions go by how many there are of each, up to a limit in all.
 
-export const removeRune = (build: Build, id: number): Build =>
-  withGear(build, { runes: build.gear.runes.filter((r) => r.id !== id) })
+export interface Count<Id> { id: Id; count: number }
+export const countOf = (list: Count<unknown>[]) => list.reduce((sum, x) => sum + x.count, 0)
 
-/** `count` can't take the places of the other runes. */
-export function setRuneCount(build: Build, id: number, count: number): Build {
-  const others = build.gear.runes.reduce((sum, r) => sum + (r.id === id ? 0 : r.count), 0)
-  const fits = Math.max(1, Math.min(count, RUNES - others))
-  return withGear(build, { runes: build.gear.runes.map((r) => (r.id === id ? { id, count: fits } : r)) })
+/** The new one takes all the free room, because most builds use the same everywhere. */
+export const addCount = <Id,>(list: Count<Id>[], id: Id, limit: number): Count<Id>[] => {
+  const count = limit - countOf(list)
+  return count <= 0 || list.some((x) => x.id === id) ? list : [...list, { id, count }]
 }
+
+export const replaceCount = <Id,>(list: Count<Id>[], from: Id, id: Id) => list.map((x) => (x.id === from ? { ...x, id } : x))
+
+/** `count` can't take the room of the others. */
+export const setCount = <Id,>(list: Count<Id>[], id: Id, count: number, limit: number): Count<Id>[] => {
+  const others = countOf(list.filter((x) => x.id !== id))
+  return list.map((x) => (x.id === id ? { id, count: Math.max(1, Math.min(count, limit - others)) } : x))
+}
+
+export const setRunes = (build: Build, runes: Build['gear']['runes']): Build =>
+  (runes === build.gear.runes ? build : withGear(build, { runes }))
+export const addRune = (build: Build, id: number): Build => setRunes(build, addCount(build.gear.runes, id, RUNES))
+export const setRuneCount = (build: Build, id: number, count: number): Build => setRunes(build, setCount(build.gear.runes, id, count, RUNES))
 
 export function setSigil(build: Build, set: number, index: number, id: number | null): Build {
   const sigils = build.gear.sigils.map((pair, s) =>
@@ -134,12 +182,46 @@ export function weaponPieces(profession: Profession, build: Build, set: number) 
 
 export const findSlot = (gear: GearFile, id: string): Slot => gear.slots.find((s) => s.id === id)!
 
-/** What a combination gives on a piece, as the game shows it on the item. */
-export function pointsOf(stat: Stat, slot: Slot): Points {
-  const trinket = slot.kind === 'Trinket' || slot.kind === 'Back'
-  return Object.fromEntries(stat.attributes.map(({ attribute, multiplier, trinketValue }) =>
-    [attribute, Math.round(multiplier * slot.adjustment[RARITY] + (trinket ? trinketValue : 0))]))
+export const isTrinket = ({ kind }: Slot) => kind === 'Trinket' || kind === 'Back'
+
+/** What a combination gives on a piece, as the game shows it on the item. An exotic trinket goes with its jewel. */
+export function pointsOf(stat: Stat, slot: Slot, rarity = 'Ascended'): Points {
+  const more = (a: Stat['attributes'][number]) => (!isTrinket(slot) ? 0 : rarity === 'Ascended' ? a.trinketValue : a.jewel ?? 0)
+  return Object.fromEntries(stat.attributes.map((a) => [a.attribute, Math.round(a.multiplier * slot.adjustment[rarity] + more(a))]))
 }
+
+// Infusions. Only ascended and legendary pieces have room for them, and the amulet doesn't (English wiki, Equipment
+// and Ascended equipment, read on 2026-12-28). A ring has three places once attuned and infused, and a back two.
+
+const ROOM: Record<string, number> = { Back: 2, Ring1: 3, Ring2: 3, Amulet: 0 }
+
+/** The room of what is worn with a weapon set. A hand without a weapon counts as if it had one. */
+export function infusionRoom(profession: Profession, view: Build, set: number): number {
+  const both = view.underwater || Boolean(view.weapons[set].main && isTwoHanded(profession, view.weapons[set].main))
+  const hands: [string, number][] = both
+    ? [[weaponPlace(set, 'main', view.underwater), 2]]
+    : [[weaponPlace(set, 'main'), 1], [weaponPlace(set, 'off'), 1]]
+  return [...wornPieces(view).map(({ place }): [string, number] => [place, ROOM[place] ?? 1]), ...hands]
+    .reduce((sum, [place, room]) => sum + (isExotic(view, place) ? 0 : room), 0)
+}
+
+/** The most that the build can use, which is what its land set with more room takes. */
+export const infusionLimit = (profession: Profession, build: Build): number => {
+  const land = viewOf(build, false)
+  return Math.max(infusionRoom(profession, land, 0), infusionRoom(profession, land, 1))
+}
+
+/** The infusions that fit. The build keeps the rest, for when a piece goes back to ascended. */
+export function fitting(infusions: Build['gear']['infusions'], room: number) {
+  let left = room
+  return infusions.flatMap(({ id, count }) => {
+    const fits = Math.min(count, left)
+    left -= fits
+    return fits ? [{ id, count: fits }] : []
+  })
+}
+
+export const setInfusions = (build: Build, infusions: Build['gear']['infusions']): Build => withGear(build, { infusions })
 
 // Bonuses of runes and sigils. The API only gives them as text, which is read here in both languages.
 
@@ -528,18 +610,18 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
 
   const weapons = weaponPieces(profession, build, set)
   const { mode } = build
-  const rarity = rarityIn(mode)
   let defense = 0
-  const worn = build.underwater ? PIECES.map((p) => (p.slot === 'Helm' ? BREATHER : p)) : PIECES
-  for (const { place, slot: id } of [...worn, ...weapons]) {
+  for (const { place, slot: id } of [...wornPieces(build), ...weapons]) {
+    const rarity = rarityOf(build, place)
     const slot = findSlot(gear, id)
     const stat = mode === 'pvp' ? undefined : gear.stats.find((s) => s.id === build.gear.stats[place])
-    if (stat) add(pointsOf(statIn(mode, stat), slot))
+    if (stat) add(pointsOf(statIn(mode, stat), slot, rarity))
     // An armour piece without a combination isn't worn yet; a shield is, once it's the weapon. PvP dresses everybody.
     if (slot.kind === 'Armor' && (stat || mode === 'pvp')) defense += slot.defense![`${rarity}/${WEIGHTS[profession.id]}`]
     if (slot.kind === 'Weapon') defense += slot.defense?.[rarity] ?? 0
   }
   if (mode === 'pvp') add(gear.pvp?.amulets.find((a) => a.id === build.pvp.amulet)?.attributes)
+  else for (const { id, count } of fitting(build.gear.infusions, infusionRoom(profession, build, set))) add({ [id]: count * INFUSION_POINTS })
 
   const [runes, upgrades, sigilsOf] = mode === 'pvp'
     ? [[{ id: build.pvp.rune, count: RUNES }], gear.pvp, build.pvp.sigils] as const

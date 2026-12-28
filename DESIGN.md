@@ -99,7 +99,7 @@ The page is always dark, because it is used next to the open game and in videos.
 
 **Key Characteristics:**
 - One active state: one weapon set, one legend, one pet, land or water.
-- Every chosen specialization is a strip of its official painting, with the chosen traits lit along a path.
+- Every chosen specialization is a strip of its official painting, with the chosen traits lit along a path that runs through their names to the next tier.
 - Names are always written on traits, skills and gear pieces, so a video viewer can read them.
 - Gold is chosen, green raises a number, dim is not in use.
 
@@ -116,7 +116,7 @@ Warm charcoal and cream, with a few colours that each have one job.
 
 ### Tertiary
 - **Brick red** (`red`): only the brush stroke under the open tab. The health orb has its own red gradient.
-- **Ascended pink** (`ascended`): only the frame of ascended gear. A relic has none.
+- **Ascended pink** (`ascended`): only the frame of ascended gear. A relic and an exotic piece have none, and an exotic piece also says so in words.
 - **Profession colour** (`--prof`): `oklch(0.84 0.115 var(--h))`, with the hue set by `data-profession`. It lights the path and frame of chosen traits, and the border of a hovered profession on the first screen.
 
 ### Neutral

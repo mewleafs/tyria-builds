@@ -1,6 +1,6 @@
 // Reads and writes the saved data of one language, in public/data/<language>.
 
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { ModesFile, PvpFile } from '../../src/modes.ts'
 import type { GearFile, Output, ProfessionFile } from './types.ts'
@@ -43,7 +43,7 @@ export async function save(dir: string, { professions, gear }: Output, updated: 
     await mkdir(dirname(path), { recursive: true })
     await writeFile(`${path}.tmp`, toText(content))
   }
-  for (const [file] of files) await rename(join(dir, `${file}.tmp`), join(dir, file))
+  for (const [file] of files) await put(join(dir, file))
 }
 
 /** What the other modes change. The same in every language. */
@@ -65,7 +65,21 @@ export async function saveCompetitive(dir: string, { modes, pvp }: Competitive):
   const text = `{\n"skills":${byId(skills)},\n"traits":${byId(traits)},\n"relics":${byId(relics)},\n"protos":${byId(protos)},\n"partial":${JSON.stringify(partial)}\n}\n`
   const files = [['modes.json', text], ['pvp.json', toText(pvp)]]
   for (const [file, content] of files) await writeFile(join(dir, `${file}.tmp`), content)
-  for (const [file] of files) await rename(join(dir, `${file}.tmp`), join(dir, file))
+  for (const [file] of files) await put(join(dir, file))
+}
+
+/**
+ * Windows doesn't let a file be replaced while a program has it open, and the dev server keeps one open after a page
+ * load that was cut short. It does let its content be changed.
+ */
+async function put(path: string): Promise<void> {
+  try {
+    await rename(`${path}.tmp`, path)
+  } catch (error) {
+    if (!['EPERM', 'EBUSY', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error
+    await copyFile(`${path}.tmp`, path)
+    await rm(`${path}.tmp`)
+  }
 }
 
 /** JSON with one record per line, so that Git shows which skills a patch touched. */

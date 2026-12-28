@@ -139,8 +139,11 @@ export interface ProfessionFile {
 export interface Stat {
   id: number
   name: string
-  /** Points on a piece = multiplier * the slot's `adjustment`, plus `trinketValue` on trinkets and backs. */
-  attributes: { attribute: string; multiplier: number; trinketValue: number }[]
+  /**
+   * Points on a piece = multiplier * the slot's `adjustment`, plus `trinketValue` on ascended trinkets and backs.
+   * Exotic ones hold a jewel instead: `jewel` is what the best one for this combination gives, if there is one.
+   */
+  attributes: { attribute: string; multiplier: number; trinketValue: number; jewel?: number }[]
   slots: string[]
 }
 

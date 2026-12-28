@@ -1,10 +1,10 @@
 // A whole build in the part of the address after the "#", so that reloading or sharing it keeps the build.
 //
-//   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<runes>.<relic>.<morphs>.<familiar>.<mode>.<pvp>
+//   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>
 //
 // The 1 is the version. Sections go between dots and their values between dashes, in base 36; nothing means not chosen.
-// Links must keep working for years: only add to the end of these lists and of each section. For any other
-// change, use a new version and keep reading the old one.
+// While the site is in alpha the format can change freely. From the open beta on, links must keep working: only add to
+// the end of these lists and of each section, and for any other change use a new version and keep reading the old one.
 
 import type { Build } from './game.ts'
 import type { Mode } from './modes.ts'
@@ -20,6 +20,9 @@ const WEAPONS = [
 const PLACES = [
   'Helm', 'Shoulders', 'Coat', 'Gloves', 'Leggings', 'Boots', 'Back', 'Accessory1', 'Accessory2', 'Amulet', 'Ring1', 'Ring2',
   'HelmAquatic', 'main1', 'off1', 'water1', 'main2', 'off2', 'water2',
+]
+const INFUSIONS = [
+  'Power', 'Precision', 'Toughness', 'Vitality', 'ConditionDamage', 'ConditionDuration', 'BoonDuration', 'Healing',
 ]
 const LEGEND = 'Legend'
 /** PvE goes without a number. */
@@ -73,7 +76,9 @@ export function toLink(profession: string, build: Build): string {
     loadout(build, gear.sigils),
     loadout(water, water.sigils),
     write(PLACES.map((place) => gear.stats[place])),
+    write(PLACES.map((place) => (gear.exotic.includes(place) ? 1 : null))),
     write(gear.runes.flatMap(({ id, count }) => [id, count])),
+    write(gear.infusions.flatMap(({ id, count }) => [code(INFUSIONS, id), count])),
     write([gear.relic]),
     write(build.morphs),
     write([code(ELEMENTS, build.familiar)]),
@@ -87,7 +92,7 @@ export function fromLink(hash: string): { profession: string; stored: unknown } 
   // Some apps escape the "~" when a link is sent.
   const [profession, version, ...sections] = hash.replace(/^#/, '').replace(/%7e/gi, '~').split('.')
   if (!/^[A-Za-z]+$/.test(profession) || version !== VERSION) return undefined
-  const [race, specs, land, water, stats, runes, relic, morphs, familiar, mode, pvp] = Array.from({ length: 11 }, (_, i) => read(sections[i]))
+  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp] = Array.from({ length: 13 }, (_, i) => read(sections[i]))
   const loadout = (v: Value[]) => ({
     weapons: [0, 2].map((i) => ({ main: name(WEAPONS, v[i]), off: name(WEAPONS, v[i + 1]) })),
     skills: v.slice(4, 9),
@@ -105,7 +110,9 @@ export function fromLink(hash: string): { profession: string; stored: unknown } 
       water: loadout(water),
       gear: {
         stats: Object.fromEntries(PLACES.flatMap((place, i) => (stats[i] ? [[place, stats[i]]] : []))),
+        exotic: PLACES.filter((_, i) => exotic[i]),
         runes: chunks(runes, 2).map(([id, count]) => ({ id, count })),
+        infusions: chunks(infusions, 2).map(([id, count]) => ({ id: name(INFUSIONS, id), count })),
         sigils,
         relic: relic[0],
       },

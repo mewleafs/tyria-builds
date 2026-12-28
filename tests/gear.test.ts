@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { Fact, GearFile } from '../scripts/data/types.ts'
 import {
-  activeTraits, addRune, ARMOUR, boonsThatCount, byWeight, CONDITIONAL, freeRunes, parseRuneBonus, parseSigil, removeRune, replaceRune, setAllStats,
+  activeTraits, addRune, copyToPart, ARMOUR, boonsThatCount, byWeight, CONDITIONAL, countOf, fitting, infusionLimit,
+  infusionRoom, parseRuneBonus, parseSigil, replaceCount, setAllStats, setExotic, setInfusions,
   setRelic, setRuneCount, setSigil, setStat, SIGNETS, SITUATIONAL, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
 } from '../src/gear.ts'
 import {
@@ -124,8 +125,8 @@ test('the first rune fills the six places, and others take what is left', () => 
   build = addRune(setRuneCount(build, scholar, 4), eagle)
   assert.deepEqual(build.gear.runes.map((r) => r.count), [4, 2])
   assert.equal(setRuneCount(build, eagle, 6).gear.runes[1].count, 2)
-  assert.equal(freeRunes(removeRune(build, scholar)), 4)
-  assert.deepEqual(replaceRune(build, eagle, rune('de Lyssa')).gear.runes[1], { id: rune('de Lyssa'), count: 2 })
+  assert.equal(countOf(build.gear.runes), 6)
+  assert.deepEqual(replaceCount(build.gear.runes, eagle, rune('de Lyssa'))[1], { id: rune('de Lyssa'), count: 2 })
 })
 
 test('runes give the bonuses of as many as there are', () => {
@@ -333,4 +334,77 @@ test('traits that change what a boon gives', () => {
   assert.equal(now('Elementalist', { ...evoker, familiar: 'Air' }).critChance, 45)
   assert.equal(now('Elementalist', { ...evoker, familiar: 'Air' }).attributes.CritDamage, 75)
   assert.equal(now('Elementalist', { ...evoker, familiar: 'Water' }).critChance, 30)
+})
+
+test('a piece goes on the rest of its part, with its rune or sigils, and on nothing else', () => {
+  const [viper, zerk] = [stat('de víbora'), stat('de berserker')]
+  const [rune, other] = gear.runes.map((r) => r.id)
+  let build = setStat(setAllStats(emptyBuild(), zerk), 'Coat', viper)
+  build = setRuneCount(addRune(build, other), other, 2)
+  build = addRune(build, rune) // On the third piece, the coat, and the rest.
+  const armour = copyToPart(build, 'Coat')
+  assert.deepEqual(armour.gear.runes, [{ id: rune, count: 6 }])
+  assert.deepEqual([armour.gear.stats.Helm, armour.gear.stats.HelmAquatic, armour.gear.stats.Ring1, armour.gear.stats.main1], [viper, viper, zerk, zerk])
+
+  const trinkets = copyToPart(setStat(build, 'Back', viper), 'Back')
+  assert.deepEqual([trinkets.gear.stats.Amulet, trinkets.gear.stats.Helm, trinkets.gear.stats.main1], [viper, zerk, zerk])
+
+  const [first, second] = gear.sigils.map((s) => s.id)
+  const armed = setSigil(setSigil(setStat(build, 'main2', viper), 1, 0, first), 0, 1, second)
+  const weapons = copyToPart(armed, 'main2', { set: 1 })
+  assert.deepEqual([weapons.gear.stats.off1, weapons.gear.stats.water1, weapons.gear.stats.Helm], [viper, viper, zerk])
+  assert.deepEqual(weapons.gear.sigils, [[first, second], [first, null]], 'an empty place does not empty the others')
+  assert.deepEqual(weapons.water.sigils, [[first, null], [first, null]])
+})
+
+test('exotic pieces give their own points, armour and jewels', () => {
+  const p = get('Warrior')
+  const zerk = stat('de berserker')
+  const none = { ...emptyBuild(), weapons: [{ main: 'Greatsword', off: null }, { main: null, off: null }] } as Build
+  /** What one exotic piece gives, by the numbers of the English wiki's "Attribute combinations" and jewels. */
+  const of = (place: string) => totals(p, setExotic(setStat(none, place, zerk), [place], true), gear, 0).attributes
+  const cases: [string, number, number][] = [
+    ['Coat', 134, 96], ['Helm', 60, 43], ['main1', 239, 171], ['Amulet', 120 + 25, 85 + 15], ['Ring1', 90 + 25, 64 + 15], ['Accessory2', 75 + 25, 53 + 15],
+  ]
+  for (const [place, power, precision] of cases) assert.deepEqual([of(place).Power - 1000, of(place).Precision - 1000], [power, precision], place)
+  const armor = (exotic: boolean) => totals(p, setExotic(setAllStats(none, zerk), ['Coat'], exotic), gear, 0).armor
+  assert.ok(armor(true) < armor(false))
+})
+
+test('a combination without a jewel of its own gives none', () => {
+  const soldier = gear.stats.find((s) => s.name === 'de soldado')!
+  assert.ok(soldier.attributes.every((a) => !a.jewel))
+  const four = gear.stats.find((s) => s.id === 1130)!
+  assert.deepEqual(four.attributes.map((a) => a.jewel), [20, 10, 20, 10])
+  const all = gear.stats.find((s) => s.attributes.length === 9)!
+  assert.deepEqual(all.attributes.filter((a) => !a.jewel).map((a) => a.attribute).sort(), ['BoonDuration', 'ConditionDuration'])
+})
+
+test('infusions have room on ascended pieces only', () => {
+  const p = get('Warrior')
+  const build = { ...emptyBuild(), weapons: [{ main: 'Greatsword', off: null }, { main: 'Axe', off: 'Mace' }] } as Build
+  assert.equal(infusionRoom(p, build, 0), 18)
+  assert.equal(infusionRoom(p, build, 1), 18)
+  assert.equal(infusionRoom(p, viewOf(build, true), 0), 18)
+  const less = (...places: string[]) => infusionRoom(p, setExotic(build, places, true), 0)
+  assert.deepEqual([less('Helm'), less('Back'), less('Accessory1'), less('Ring2'), less('Amulet'), less('main1'), less('off1')], [17, 16, 17, 15, 18, 16, 18])
+  assert.equal(infusionRoom(p, setExotic(build, ['main2'], true), 1), 17)
+  // The other set still takes them all.
+  assert.equal(infusionLimit(p, setExotic(build, ['main1'], true)), 18)
+  assert.deepEqual(fitting([{ id: 'Power', count: 10 }, { id: 'Healing', count: 8 }], 12), [{ id: 'Power', count: 10 }, { id: 'Healing', count: 2 }])
+
+  const full = setInfusions(build, [{ id: 'Power', count: 18 }])
+  const power = (b: Build, set = 0) => totals(p, b, gear, set).attributes.Power
+  assert.equal(power(full), 1090)
+  assert.equal(power(setExotic(full, ['main1'], true)), 1080)
+  assert.equal(power(setExotic(full, ['main1'], true), 1), 1090)
+  assert.equal(power({ ...full, mode: 'wvw' }), 1090)
+  assert.equal(power({ ...full, mode: 'pvp' }), 1000)
+})
+
+test('copying a piece to its part takes the rarity too', () => {
+  const build = setExotic(emptyBuild(), ['Ring1', 'Helm'], true)
+  const copied = copyToPart(build, 'Ring1')
+  assert.deepEqual(copied.gear.exotic, ['Helm', ...TRINKETS.map((x) => x.place)])
+  assert.deepEqual(copyToPart(copied, 'Coat').gear.exotic, TRINKETS.map((x) => x.place))
 })

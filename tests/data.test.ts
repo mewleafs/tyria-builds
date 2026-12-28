@@ -44,6 +44,22 @@ test('ascended gear gives the same points as in the game', () => {
   assert.equal(points('de berserker', 'Back', 'Power'), 63)
 })
 
+test('a combination takes the best jewel with its attributes, and the celestial one the jewel that lacks two', () => {
+  const item = (id: number, type: string, points: Record<string, number>, more: object = {}) => ({
+    id, name: `I${id}`, type, rarity: 'Exotic', level: 80,
+    details: { type: 'Default', infix_upgrade: { id, attributes: Object.entries(points).map(([attribute, modifier]) => ({ attribute, modifier })) }, ...more },
+  }) as ApiItem
+  const gem = (id: number, points: Record<string, number>) => item(id, 'UpgradeComponent', points)
+  const statOf = (id: number, multipliers: Record<string, number>) =>
+    ({ id, name: `S${id}`, attributes: Object.entries(multipliers).map(([attribute, multiplier]) => ({ attribute, multiplier, value: 0 })) })
+  const coat = { ...item(1, 'Armor', {}, { type: 'Coat', stat_choices: [161, 162, 559], attribute_adjustment: 100 }), rarity: 'Ascended' }
+  const jewels = [gem(2, { Power: 14, Precision: 9 }), gem(3, { Precision: 15, Power: 25 }), gem(4, { Power: 15, Precision: 25 }), gem(5, { Power: 12, Precision: 12 })]
+  const { stats } = buildGear([coat, ...jewels], [
+    statOf(161, { Power: 0.35, Precision: 0.25 }), statOf(162, { Power: 0.35, Vitality: 0.25 }), statOf(559, { Power: 0.1, Precision: 0.1, Vitality: 0.1 }),
+  ])
+  assert.deepEqual(stats.map((s) => s.attributes.map((a) => a.jewel)), [[25, 15], [undefined, undefined], [12, 12, undefined]])
+})
+
 test('each stat combination appears once', () => {
   const names = saved.gear.stats.map((s) => s.name)
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [])

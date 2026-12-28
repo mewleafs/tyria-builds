@@ -112,8 +112,12 @@ export const EVOKER = 80
 export interface Gear {
   /** The stat combination of each piece, by its place in `PIECES` or `WEAPON_PLACES` (src/gear.ts). */
   stats: Record<string, number>
+  /** The places with an exotic piece, in the order of `PLACES`. The rest are ascended, or legendary, which is the same. */
+  exotic: string[]
   /** Up to six in all. Which piece holds each rune makes no difference. */
   runes: { id: number; count: number }[]
+  /** The attribute that each one raises. As with runes, which piece holds each makes no difference. */
+  infusions: { id: string; count: number }[]
   /** Two per weapon set: a two-handed weapon holds both, and one-handed weapons hold one each. */
   sigils: [SigilPair, SigilPair]
   relic: number | null
@@ -144,7 +148,7 @@ const { sigils: NO_SIGILS, ...EMPTY_LAND } = emptyLoadout()
 export const emptyBuild = (): Build => ({
   specs: [null, null, null],
   ...EMPTY_LAND,
-  gear: { stats: {}, runes: [], sigils: NO_SIGILS, relic: null },
+  gear: { stats: {}, exotic: [], runes: [], infusions: [], sigils: NO_SIGILS, relic: null },
   mode: 'pve',
   pvp: { amulet: null, rune: null, sigils: NO_SIGILS, relic: null },
   water: emptyLoadout(),

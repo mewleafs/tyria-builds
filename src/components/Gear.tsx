@@ -2,14 +2,16 @@ import { useState, type ReactNode } from 'react'
 import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import { viewOf, type Build, type Profession } from '../game.ts'
 import {
-  addRune, ARMOUR, BREATHER, findSlot, freeRunes, removeRune, replaceRune, setAllStats, setRelic, setRuneCount, setSigil,
-  setStat, statOptions, TRINKETS, weaponPieces, WEIGHTS, type Piece,
+  addCount, ARMOUR, BREATHER, copyToPart, countOf, findSlot, fitting, INFUSION_POINTS, infusionLimit, INFUSIONS, isExotic, isTrinket, partOf, PLACES,
+  replaceCount, runeAt, RUNES, setAllStats, setCount, setExotic, setInfusions, setRelic, setRunes, setSigil, setStat, statOptions, TRINKETS, weaponPieces,
+  WEIGHTS, type Count, type Piece,
 } from '../gear.ts'
 import { say, t } from '../i18n.ts'
+import { ATTRIBUTE_ICONS } from '../icons.ts'
 import type { Mode } from '../modes.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
-import { attribute, ATTRIBUTE_IDS, byName, capital, listed, statName as nameOfStat, sumUp, upgradeName, weapon as weaponName } from '../words.ts'
+import { attribute, ATTRIBUTE_IDS, byName, capital, gainText, listed, statName as nameOfStat, sumUp, upgradeName, weapon as weaponName } from '../words.ts'
 import { WeaponOptions } from './Hud.tsx'
 import { Icon, Options, Minus, Plus } from './Options.tsx'
 import { moveWithArrows, Sheet, useNarrow } from './Popover.tsx'
@@ -33,7 +35,7 @@ type Selection =
   | { kind: 'all' }
   | { kind: 'piece'; piece: Piece }
   | { kind: 'weapon'; underwater: boolean; set: number; place?: string }
-  | { kind: 'rune'; index: number }
+  | { kind: 'rune' | 'infusion'; index: number }
   | { kind: 'sigil'; underwater: boolean; set: number; index: number }
   | { kind: 'relic' }
 
@@ -49,6 +51,12 @@ function statText({ attributes }: Stat): string {
 
 export const sigilText = (names: string[]) =>
   (names.length ? `${names.length > 1 ? t('Sellos', 'Sigils') : t('Sello', 'Sigil')}: ${names.join(', ')}` : undefined)
+
+/** "Potencia ×18": what the infusions raise, of those that fit in the gear. */
+export const infusionText = (profession: Profession, build: Build) =>
+  fitting(build.gear.infusions, infusionLimit(profession, build)).map(({ id, count }) => `${attribute(id)} ×${count}`).join(', ')
+
+export const exoticText = () => t('exótico', 'exotic')
 
 export const setName = (underwater: boolean, set: number) =>
   (underwater ? t(`Set acuático ${set + 1}`, `Aquatic set ${set + 1}`) : t(`Set ${set + 1}`, `Set ${set + 1}`))
@@ -78,6 +86,7 @@ export function Gear(props: Props) {
       icon={findSlot(gear, p.slot).icon[WEIGHTS[profession.id]] ?? findSlot(gear, p.slot).icon.any}
       name={say(p.name)}
       stat={gear.stats.find((s) => s.id === build.gear.stats[p.place])}
+      exotic={isExotic(build, p.place)}
       on={same({ kind: 'piece', piece: p })}
       dim={dim}
       onClick={() => select({ kind: 'piece', piece: p })}
@@ -99,6 +108,7 @@ export function Gear(props: Props) {
               icon={findSlot(gear, slot).icon.any}
               name={weaponName(slot)}
               stat={gear.stats.find((s) => s.id === build.gear.stats[place])}
+              exotic={isExotic(build, place)}
               on={same({ kind: 'weapon', underwater, set, place })}
               dim={!used}
               extra={sigilText(sigils.flatMap((index) => nameOf(gear.sigils, view.gear.sigils[set][index])))}
@@ -163,6 +173,14 @@ export function Gear(props: Props) {
           {TRINKETS.slice(0, RELIC_AT).map((p) => piece(p))}
           <Item name={relic?.name ?? t('Reliquia', 'Relic')} icon={relic?.icon} plain on={same({ kind: 'relic' })} label={relic && t('Reliquia', 'Relic')} onClick={() => select({ kind: 'relic' })} />
           {TRINKETS.slice(RELIC_AT).map((p) => piece(p))}
+          <Item
+            name={t('Infusiones', 'Infusions')}
+            icon={ATTRIBUTE_ICONS[build.gear.infusions[0]?.id]}
+            plain
+            label={infusionText(profession, build) || undefined}
+            on={same({ kind: 'infusion', index: 0 })}
+            onClick={() => select({ kind: 'infusion', index: 0 })}
+          />
         </section>
         <section>
           <h2>{t('Bajo el agua', 'Underwater')}</h2>
@@ -180,13 +198,14 @@ const titleOf = (s: Selection): string => {
     case 'piece': return say(s.piece.name)
     case 'weapon': return s.underwater ? setName(true, s.set) : t(`Set de armas ${s.set + 1}`, `Weapon set ${s.set + 1}`)
     case 'rune': return t('Runas', 'Runes')
+    case 'infusion': return t('Infusiones', 'Infusions')
     case 'sigil': return t(`Sello ${s.index + 1} del ${setName(s.underwater, s.set).toLowerCase()}`, `Sigil ${s.index + 1} of ${setName(s.underwater, s.set).toLowerCase()}`)
     case 'relic': return t('Reliquia', 'Relic')
   }
 }
 
 /** A piece with its combination; the runes and sigils on it are their own buttons. */
-export function Item({ icon, name, stat, label, extra, on, dim, plain, onClick, children }: {
+export function Item({ icon, name, stat, label, extra, on, dim, plain, exotic, onClick, children }: {
   icon?: string
   name: string
   stat?: Stat
@@ -198,14 +217,15 @@ export function Item({ icon, name, stat, label, extra, on, dim, plain, onClick, 
   dim?: boolean
   /** Not an ascended piece, so it goes without the pink frame. */
   plain?: boolean
+  exotic?: boolean
   onClick: () => void
   children?: ReactNode
 }) {
   return (
     <div className="item" data-dim={dim || undefined}>
       <button type="button" aria-pressed={on} onClick={onClick}>
-        {icon ? <img src={icon} alt="" className={plain ? 'plain' : undefined} /> : <span className="hole"><Plus /></span>}
-        <span><b>{name}</b><small>{label ?? (stat ? statName(stat) : icon ? t('Sin atributos', 'No attributes') : t('Sin elegir', 'Not chosen'))}</small>{extra && <small>{extra}</small>}</span>
+        {icon ? <img src={icon} alt="" className={plain || exotic ? 'plain' : undefined} /> : <span className="hole"><Plus /></span>}
+        <span><b>{name}</b><small>{label ?? (stat ? statName(stat) : icon ? t('Sin atributos', 'No attributes') : t('Sin elegir', 'Not chosen'))}{exotic && ` · ${exoticText()}`}</small>{extra && <small>{extra}</small>}</span>
       </button>
       {children}
     </div>
@@ -236,17 +256,23 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
     case 'all': {
       const chosen = new Set(Object.values(build.gear.stats))
       const [only] = chosen
+      const { exotic } = build.gear
       return (
-        <Stats
-          key="all"
-          hint={t(
-            'La combinación que elijas va a todas las piezas y armas. Después puedes cambiar cada una.',
-            'The combination you choose goes on every piece and weapon. You can change each one afterwards.',
-          )}
-          stats={gear.stats.filter((s) => s.slots.length === 4)}
-          value={chosen.size === 1 ? only : null}
-          onPick={(id) => onChange(setAllStats(build, id))}
-        />
+        <>
+          <p className="hint">{t(
+            'La rareza y la combinación que elijas van a todas las piezas y armas. Después puedes cambiar cada una.',
+            'The rarity and the combination you choose go on every piece and weapon. You can change each one afterwards.',
+          )}</p>
+          <div className="piece-actions">
+            <Rarity exotic={exotic.length === PLACES.length ? true : exotic.length ? null : false} onPick={(to) => onChange(setExotic(build, PLACES, to))} />
+          </div>
+          <Stats
+            key="all"
+            stats={gear.stats.filter((s) => s.slots.length === 4)}
+            value={chosen.size === 1 ? only : null}
+            onPick={(id) => onChange(setAllStats(build, id))}
+          />
+        </>
       )
     }
     case 'piece':
@@ -261,7 +287,7 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
           {piece && (
             <>
               <h3>{t('Atributos', 'Attributes')}: {weaponName(piece.slot).toLowerCase()}</h3>
-              <PieceStats key={piece.place} {...props} place={piece.place} slot={piece.slot} />
+              <PieceStats key={piece.place} {...props} place={piece.place} slot={piece.slot} set={selection.set} underwater={selection.underwater} />
             </>
           )}
         </>
@@ -269,6 +295,8 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
     }
     case 'rune':
       return <Runes key="rune" {...props} index={selection.index} />
+    case 'infusion':
+      return <Infusions key="infusion" {...props} index={selection.index} />
     case 'sigil': {
       const { set, index } = selection
       const view = viewOf(build, selection.underwater)
@@ -287,36 +315,70 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
   }
 }
 
-function PieceStats({ build, gear, onChange, place, slot }: Props & { place: string; slot: string }) {
+/** Nothing is pressed when the pieces are of both. */
+function Rarity({ exotic, onPick }: { exotic: boolean | null; onPick: (exotic: boolean) => void }) {
   return (
-    <Stats
-      stats={statOptions(gear, slot)}
-      value={build.gear.stats[place] ?? null}
-      onPick={(id) => onChange(setStat(build, place, id))}
-      onClear={() => onChange(setStat(build, place, null))}
-    />
+    <div className="segments" role="group" aria-label={t('Rareza', 'Rarity')}>
+      <button type="button" aria-pressed={exotic === false} onClick={() => onPick(false)}>{t('Ascendido', 'Ascended')}</button>
+      <button type="button" aria-pressed={exotic === true} onClick={() => onPick(true)}>{t('Exótico', 'Exotic')}</button>
+    </div>
   )
 }
 
-function Stats({ stats, value, hint, onPick, onClear }: {
+/** Puts what this piece has on the rest of its part, as in the game. */
+function CopyToPart({ build, onChange, place, set, underwater }: Pick<Props, 'build' | 'onChange'> & { place: string; set?: number; underwater?: boolean }) {
+  const next = copyToPart(build, place, { set, underwater })
+  const part = partOf(place)
+  const rune = part === 'armour' && runeAt(build, ARMOUR.findIndex((p) => p.place === place)) !== undefined
+  const sigils = part === 'weapons' && (underwater ? build.water.sigils : build.gear.sigils)[set ?? 0].some((id) => id !== null)
+  const label = {
+    armour: rune ? t('Copiar rareza, atributos y runa a toda la armadura', 'Copy rarity, attributes and rune to all armor') : t('Copiar rareza y atributos a toda la armadura', 'Copy rarity and attributes to all armor'),
+    trinkets: t('Copiar rareza y atributos a la espalda y todos los abalorios', 'Copy rarity and attributes to the back and all trinkets'),
+    weapons: sigils ? t('Copiar rareza, atributos y sellos a todas las armas', 'Copy rarity, attributes and sigils to all weapons') : t('Copiar rareza y atributos a todas las armas', 'Copy rarity and attributes to all weapons'),
+  }[part]
+  return (
+    <button type="button" className="button" disabled={JSON.stringify(next) === JSON.stringify(build)} onClick={() => onChange(next)}>{label}</button>
+  )
+}
+
+function PieceStats({ build, gear, onChange, place, slot, set, underwater }: Props & { place: string; slot: string; set?: number; underwater?: boolean }) {
+  return (
+    <>
+      <div className="piece-actions">
+        <Rarity exotic={isExotic(build, place)} onPick={(to) => onChange(setExotic(build, [place], to))} />
+        <CopyToPart build={build} onChange={onChange} place={place} set={set} underwater={underwater} />
+      </div>
+      {isExotic(build, place) && isTrinket(findSlot(gear, slot)) && (
+        <p className="hint">{t(
+          'Los abalorios y espaldas exóticos cuentan con la joya exótica de los mismos atributos, si existe.',
+          'Exotic trinkets and back items count with the exotic jewel of the same attributes, if there is one.',
+        )}</p>
+      )}
+      <Stats
+        stats={statOptions(gear, slot)}
+        value={build.gear.stats[place] ?? null}
+        onPick={(id) => onChange(setStat(build, place, id))}
+        onClear={() => onChange(setStat(build, place, null))}
+      />
+    </>
+  )
+}
+
+function Stats({ stats, value, onPick, onClear }: {
   stats: Stat[]
   value: number | null
-  hint?: string
   onPick: (id: number) => void
   onClear?: () => void
 }) {
   return (
-    <>
-      {hint && <p className="hint">{hint}</p>}
-      <Options
-        search={t('Buscar por nombre o atributo', 'Search by name or attribute')}
-        columns={2}
-        groups={[{ options: [...stats].sort(byName(statName)).map((s) => ({ value: s.id, name: statName(s), sub: statText(s) })) }]}
-        value={value}
-        onPick={(id) => onPick(id as number)}
-        onClear={onClear}
-      />
-    </>
+    <Options
+      search={t('Buscar por nombre o atributo', 'Search by name or attribute')}
+      columns={2}
+      groups={[{ options: [...stats].sort(byName(statName)).map((s) => ({ value: s.id, name: statName(s), sub: statText(s) })) }]}
+      value={value}
+      onPick={(id) => onPick(id as number)}
+      onClear={onClear}
+    />
   )
 }
 
@@ -357,52 +419,132 @@ export function Upgrades({ kind, single = kind !== 'rune', options, value, note,
   )
 }
 
-/** Up to six runes in all, of one kind or several. The later bonuses of each need more of them. */
-function Runes({ build, gear, onChange, onSelect, index }: Props & { index: number; onSelect: (s: Selection) => void }) {
-  const { runes } = build.gear
-  const free = freeRunes(build)
-  const current = runes[index]
-  const target = current ?? (free ? null : runes[0])
-  const pick = (id: number) => {
-    if (target) return onChange(replaceRune(build, target.id, id))
-    onChange(addRune(build, id))
-    onSelect({ kind: 'rune', index: runes.length })
+/** What goes by how many there are of each, up to a limit in all: runes and infusions. */
+function Counted<Id extends number | string>({ list, limit, index, info, add, choose, onList, onIndex, children }: {
+  list: Count<Id>[]
+  limit: number
+  /** The one being changed. After the last one, a new one. */
+  index: number
+  info: (id: Id, count: number) => { name: string; icon: string; details: ReactNode }
+  add: (free: number) => string
+  choose: (free: number) => string
+  onList: (list: Count<Id>[]) => void
+  onIndex: (index: number) => void
+  /** The list to choose from. */
+  children: (target: Id | null, pick: (id: Id) => void) => ReactNode
+}) {
+  const free = limit - countOf(list)
+  const target = list[index] ?? (free ? null : list[0])
+  const pick = (id: Id) => {
+    if (target) return onList(replaceCount(list, target.id, id))
+    onList(addCount(list, id, limit))
+    onIndex(list.length)
   }
   return (
     <>
       <div className="runes">
-        {runes.map(({ id, count }, i) => {
-          const rune = gear.runes.find((r) => r.id === id)!
+        {list.map(({ id, count }, i) => {
+          const { name, icon, details } = info(id, count)
           return (
             <div key={id} className="rune" data-on={target?.id === id}>
-              <button type="button" aria-pressed={target?.id === id} onClick={() => onSelect({ kind: 'rune', index: i })}>
-                <Icon src={rune.icon!} /><b>{rune.name}</b>
+              <button type="button" aria-pressed={target?.id === id} onClick={() => onIndex(i)}>
+                <Icon src={icon} /><b>{name}</b>
               </button>
-              <div className="stepper" role="group" aria-label={t(`Cantidad de ${rune.name}`, `Number of ${rune.name}`)}>
-                <button type="button" aria-label={t('Una menos', 'One less')} disabled={count === 1} onClick={() => onChange(setRuneCount(build, id, count - 1))}><Minus /></button>
-                <output>{t(`${count} de 6`, `${count} of 6`)}</output>
-                <button type="button" aria-label={t('Una más', 'One more')} disabled={!free} onClick={() => onChange(setRuneCount(build, id, count + 1))}><Plus /></button>
+              <div className="stepper" role="group" aria-label={t(`Cantidad de ${name}`, `Number of ${name}`)}>
+                <button type="button" aria-label={t('Una menos', 'One less')} disabled={count === 1} onClick={() => onList(setCount(list, id, count - 1, limit))}><Minus /></button>
+                <output>{t(`${count} de ${limit}`, `${count} of ${limit}`)}</output>
+                <button type="button" aria-label={t('Una más', 'One more')} disabled={!free} onClick={() => onList(setCount(list, id, count + 1, limit))}><Plus /></button>
               </div>
-              <button type="button" className="button" onClick={() => { onChange(removeRune(build, id)); onSelect({ kind: 'rune', index: 0 }) }}>
-                {t('Quitar', 'Remove')}<span className="sr-only"> {rune.name}</span>
+              <button type="button" className="button" onClick={() => { onList(list.filter((x) => x.id !== id)); onIndex(0) }}>
+                {t('Quitar', 'Remove')}<span className="sr-only"> {name}</span>
               </button>
-              <ol>{rune.bonuses?.map((text, n) => <li key={n} data-missing={n >= count || undefined}>{text}</li>)}</ol>
+              {details}
             </div>
           )
         })}
       </div>
-      {free > 0 && runes.length > 0 && (target
-        ? <button type="button" className="button" onClick={() => onSelect({ kind: 'rune', index: runes.length })}>{t(`Añadir otra runa (${free} ${free === 1 ? 'hueco' : 'huecos'})`, `Add another rune (${free} ${free === 1 ? 'slot' : 'slots'})`)}</button>
-        : <p className="hint">{t(
-          `Elige otra runa para ${free === 1 ? 'el hueco que queda' : `los ${free} huecos que quedan`}.`,
-          `Choose another rune for the ${free === 1 ? 'slot that is left' : `${free} slots that are left`}.`,
-        )}</p>)}
-      <Upgrades
-        kind="rune"
-        options={gear.runes.filter((r) => r.id === target?.id || !runes.some((x) => x.id === r.id))}
-        value={target?.id ?? null}
-        onPick={(id) => { if (id !== null) pick(id) }}
-      />
+      {free > 0 && list.length > 0 && (target
+        ? <button type="button" className="button" onClick={() => onIndex(list.length)}>{add(free)}</button>
+        : <p className="hint">{choose(free)}</p>)}
+      {children(target?.id ?? null, pick)}
+    </>
+  )
+}
+
+type CountedProps = Props & { index: number; onSelect: (s: Selection) => void }
+
+/** The later bonuses of each rune need more of them. */
+function Runes({ build, gear, onChange, onSelect, index }: CountedProps) {
+  const { runes } = build.gear
+  return (
+    <Counted
+      list={runes}
+      limit={RUNES}
+      index={index}
+      info={(id, count) => {
+        const rune = gear.runes.find((r) => r.id === id)!
+        return {
+          name: rune.name,
+          icon: rune.icon!,
+          details: <ol>{rune.bonuses?.map((text, n) => <li key={n} data-missing={n >= count || undefined}>{text}</li>)}</ol>,
+        }
+      }}
+      add={(free) => t(`Añadir otra runa (${free} ${free === 1 ? 'hueco' : 'huecos'})`, `Add another rune (${free} ${free === 1 ? 'slot' : 'slots'})`)}
+      choose={(free) => t(
+        `Elige otra runa para ${free === 1 ? 'el hueco que queda' : `los ${free} huecos que quedan`}.`,
+        `Choose another rune for the ${free === 1 ? 'slot that is left' : `${free} slots that are left`}.`,
+      )}
+      onList={(list) => onChange(setRunes(build, list))}
+      onIndex={(i) => onSelect({ kind: 'rune', index: i })}
+    >
+      {(target, pick) => (
+        <Upgrades
+          kind="rune"
+          options={gear.runes.filter((r) => r.id === target || !runes.some((x) => x.id === r.id))}
+          value={target}
+          onPick={(id) => { if (id !== null) pick(id) }}
+        />
+      )}
+    </Counted>
+  )
+}
+
+function Infusions({ profession, build, onChange, onSelect, index }: CountedProps) {
+  const limit = infusionLimit(profession, build)
+  const list = fitting(build.gear.infusions, limit)
+  if (!limit) return <p className="hint">{t('Las piezas exóticas no llevan infusiones.', "Exotic pieces don't take infusions.")}</p>
+  return (
+    <>
+      <p className="hint">{t(
+        `Tu equipo tiene ${limit} huecos: uno por pieza de armadura y accesorio, dos en la espalda, tres por anillo y dos en las armas. Las piezas exóticas no tienen.`,
+        `Your gear has ${limit} slots: one for each armor piece and accessory, two on the back item, three on each ring and two on the weapons. Exotic pieces have none.`,
+      )}</p>
+      <Counted
+        list={list}
+        limit={limit}
+        index={index}
+        info={(id, count) => ({ name: attribute(id), icon: ATTRIBUTE_ICONS[id], details: <p>{gainText({ [id]: count * INFUSION_POINTS })}</p> })}
+        add={(free) => t(`Añadir otro atributo (${free} ${free === 1 ? 'hueco' : 'huecos'})`, `Add another attribute (${free} ${free === 1 ? 'slot' : 'slots'})`)}
+        choose={(free) => t(
+          `Elige otro atributo para ${free === 1 ? 'el hueco que queda' : `los ${free} huecos que quedan`}.`,
+          `Choose another attribute for the ${free === 1 ? 'slot that is left' : `${free} slots that are left`}.`,
+        )}
+        onList={(next) => onChange(setInfusions(build, next))}
+        onIndex={(i) => onSelect({ kind: 'infusion', index: i })}
+      >
+        {(target, pick) => (
+          <Options
+            stay
+            columns={2}
+            groups={[{
+              options: INFUSIONS.filter((a) => a === target || !list.some((x) => x.id === a))
+                .map((a) => ({ value: a, name: attribute(a), icon: ATTRIBUTE_ICONS[a], sub: t(`+${INFUSION_POINTS} cada una`, `+${INFUSION_POINTS} each`) })),
+            }]}
+            value={target}
+            onPick={(id) => pick(id as string)}
+          />
+        )}
+      </Counted>
     </>
   )
 }

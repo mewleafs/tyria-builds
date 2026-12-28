@@ -1,13 +1,10 @@
-// What the rest of the build does to a skill or trait: facts that a trait changes, damage with the
-// current power, and which boons the build gives. No interface code here.
+// What the rest of the build does to a skill or trait: facts that a trait changes, and damage with
+// the current power. No interface code here.
 
 import type { Fact } from '../scripts/data/types.ts'
-import type { Build, Profession, Skill, Trait } from './game.ts'
-import { activeTraits } from './gear.ts'
-import type { Mechanics } from './mechanics.ts'
+import type { Profession, Skill, Trait } from './game.ts'
 import { factsIn, isPartial, type Mode, type ModesFile } from './modes.ts'
 import { lang } from './i18n.ts'
-import { boonId } from './words.ts'
 
 /** The profession with every skill and trait as it is in a mode. `partial` marks those with some number still from PvE. */
 export function inMode(profession: Profession, mode: Mode, modes: ModesFile): Profession {
@@ -44,32 +41,3 @@ export const NO_WEAPON = 690.5
 
 export const damage = (fact: Fact, power: number, strength: number) =>
   Math.round((strength * power * Number(fact.dmg_multiplier) * Number(fact.hit_count ?? 1)) / FOE_ARMOUR)
-
-const boonsIn = (facts: Fact[]) => facts.flatMap((f) =>
-  (['Buff', 'PrefixedBuff'].includes(f.type!) && Number(f.duration) > 0 ? boonId(f.status) ?? [] : []))
-
-/** Each boon that the build can give, with the names of the skills and traits that do. */
-export function boonSources(profession: Profession, build: Build, weaponSkills: (Skill | null)[], { keys, sets }: Mechanics) {
-  const traits = activeTraits(profession, build)
-  const active = new Set(traits)
-  const all: (Skill | Trait | null | undefined)[] = [
-    ...weaponSkills,
-    ...build.skills.map((id) => (id === null ? null : profession.skills.get(id))),
-    ...build.legends.flatMap((id) => {
-      const legend = profession.legends.find((l) => l.id === id)
-      return legend ? [legend.heal, ...legend.utilities, legend.elite].map((s) => profession.skills.get(s)) : []
-    }),
-    ...keys.map((k) => k.skill),
-    ...sets.flatMap((s) => s.rows.flatMap((r) => r.skills)),
-    ...traits.map((id) => profession.traits.get(id)),
-  ]
-  const sources = new Map<string, string[]>()
-  for (const record of all) {
-    if (!record) continue
-    for (const boon of new Set(boonsIn(liveFacts(record, active)))) {
-      const names = sources.get(boon) ?? []
-      if (!names.includes(record.name)) sources.set(boon, [...names, record.name])
-    }
-  }
-  return sources
-}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { toProfession, type Build } from '../src/game.ts'
-import { PLACES } from '../src/gear.ts'
+import { INFUSIONS, PLACES } from '../src/gear.ts'
 import { fromLink, toLink } from '../src/link.ts'
 import { restore } from '../src/state.ts'
 
@@ -19,16 +19,19 @@ test('the lists are the ones in the code', () => {
   for (const [, code, race] of coded('Races')) assert.equal(stored(`#Thief.1.${code}`).race, race)
   assert.equal(coded('Weapons').length, 19)
   for (const [, code, weapon] of coded('Weapons')) assert.equal(stored(`#Thief.1...${code}`).weapons[0].main, weapon)
+  assert.equal(coded('Infusions').length, INFUSIONS.length)
+  for (const [, code, id] of coded('Infusions')) assert.deepEqual(stored(`#Thief.1.${'.'.repeat(7)}${code}-2`).gear.infusions, [{ id, count: 2 }])
   const places = [...section('Gear places').matchAll(/^\d+\. (\w+)$/gm)].map(([, place]) => place)
   assert.deepEqual([...places].sort(), [...PLACES].sort())
   places.forEach((place, i) => assert.deepEqual(stored(`#Thief.1.....${'-'.repeat(i)}4h`).gear.stats, { [place]: 161 }))
+  places.forEach((place, i) => assert.deepEqual(stored(`#Thief.1......${'-'.repeat(i)}1`).gear.exotic, [place]))
 })
 
 test('the mode and the PvP gear are where it says', () => {
-  const build = stored('#Thief.1..........1.a-b-c-d-e-f-g')
+  const build = stored('#Thief.1............1.a-b-c-d-e-f-g')
   assert.equal(build.mode, 'pvp')
   assert.deepEqual(build.pvp, { amulet: 10, rune: 11, relic: 12, sigils: [[13, 14], [15, 16]] })
-  assert.equal(stored('#Thief.1..........2').mode, 'wvw')
+  assert.equal(stored('#Thief.1............2').mode, 'wvw')
 })
 
 test('the example makes the link at the top, and everything in it exists', async () => {

@@ -9,6 +9,9 @@ import { t } from './i18n.ts'
 import { wikiSkills } from './wiki-skills.ts'
 import { attunement as elementName, byName, petName, weapon as weaponName } from './words.ts'
 
+/** The skills that attune, with their element. */
+export const ATTUNE_SKILLS: Record<number, string> = { 5492: 'Fire', 5493: 'Water', 5494: 'Air', 5495: 'Earth' }
+
 /** A skill on one of the profession's own keys. */
 export interface KeySkill {
   key: string

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { emptyBuild, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, toProfession, weaponOptions, type Build } from '../src/game.ts'
-import { WEIGHTS } from '../src/gear.ts'
+import { setExotic, WEIGHTS } from '../src/gear.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../src/icons.ts'
 import { attune, isDry, now, strengthOf, swapTo, takeUnderwater, toggleForm } from '../src/now.ts'
 import { newPlay, type Play } from '../src/state.ts'
@@ -41,6 +41,14 @@ test('attuning changes the bar; a tempest overloads and a weaver keeps the old o
   const tempest = now(p, setSpec(p, staff, 2, 48), water, gear)
   assert.deepEqual(names(tempest.keys), ['Sintonía con el fuego', 'Sobrecargar agua', 'Sintonía con el aire', 'Sintonía con la tierra'])
   assert.deepEqual(now(p, setSpec(p, staff, 2, 56), water, gear).attunements, ['Water', 'Fire'])
+})
+
+test('the boons that a build gives are the same in every attunement', () => {
+  const p = get('Elementalist')
+  const build = setSpec(p, setWeapon(p, emptyBuild(), 0, 'main', 'Hammer'), 2, 67)
+  const of = (element: string) => [...now(p, build, attune(newPlay(), element), gear).gives].map(([boon, list]) => [boon, list.length]).sort()
+  for (const element of ['Water', 'Air', 'Earth']) assert.deepEqual(of(element), of('Fire'))
+  for (const boon of ['Might', 'Resolution', 'Quickness', 'Protection']) assert.ok(of('Fire').some(([b]) => b === boon), boon)
 })
 
 test('forms change the keys, the slots or the first skill, as each one does', () => {
@@ -88,9 +96,18 @@ test('takes underwater only what works there', () => {
 })
 
 test('weapon strength for the damage of a skill, only when it is known', () => {
-  assert.equal(strengthOf(gear, 'pve', { slot: 'Heal', weapon_type: 'None' }), 690.5)
-  assert.equal(strengthOf(gear, 'pve', { slot: 'Weapon_1', weapon_type: 'Greatsword' }), 1100)
-  assert.equal(strengthOf(gear, 'pve', { slot: 'Weapon_1', weapon_type: 'None' }), undefined)
+  const p = get('Guardian')
+  const build = setWeapon(p, setWeapon(p, emptyBuild(), 0, 'main', 'Greatsword'), 1, 'main', 'Greatsword')
+  const greatsword = { slot: 'Weapon_1', weapon_type: 'Greatsword' }
+  const of = (b: typeof build, skill: object, set = 0) => strengthOf(p, b, gear, set, skill)
+  assert.equal(of(build, { slot: 'Heal', weapon_type: 'None' }), 690.5)
+  assert.equal(of(build, greatsword), 1100)
+  assert.equal(of(build, { slot: 'Weapon_1', weapon_type: 'None' }), undefined)
+  // The rarity is the one of the set in use.
+  const exotic = setExotic(build, ['main2'], true)
+  assert.equal(of(exotic, greatsword), 1100)
+  assert.equal(of(exotic, greatsword, 1), of({ ...build, mode: 'pvp' }, greatsword))
+  assert.ok(of(exotic, greatsword, 1)! < 1100)
 })
 
 test('names and icons that the interface writes by hand match the data', () => {

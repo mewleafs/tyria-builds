@@ -23,18 +23,18 @@ export function Traits(props: Props) {
   )
 }
 
-/** `all` adds the ones in other lines, which change places with this one. */
-const groupsFor = (profession: Profession, build: Build, line: number, all?: boolean): Group[] => {
+/** The ones in other lines are here too, dimmed: they move to this one. */
+const groupsFor = (profession: Profession, build: Build, line: number): Group[] => {
   const free = specOptions(profession, build, line)
   const lineOf = (id: number) => build.specs.findIndex((s, i) => i !== line && s?.id === id)
-  const options = [...profession.specializations.values()].filter((s) => free.includes(s) || (all && !s.elite && lineOf(s.id) >= 0))
+  const options = [...profession.specializations.values()].filter((s) => free.includes(s) || (!s.elite && lineOf(s.id) >= 0))
   return [
     { title: t('Básicas', 'Core'), options: options.filter((s) => !s.elite) },
     { title: t('De élite', 'Elite'), options: options.filter((s) => s.elite) },
   ].filter((g) => g.options.length).map((g) => ({
     title: line === 2 ? g.title : undefined,
     options: g.options.map(({ id, name, icon }) => ({
-      value: id, name, icon, sub: lineOf(id) >= 0 ? t(`Pasa aquí desde la ${lineName(lineOf(id))} línea`, `Moves here from the ${lineName(lineOf(id))} line`) : undefined,
+      value: id, name, icon, dim: lineOf(id) >= 0, sub: lineOf(id) >= 0 ? t(`Pasa aquí desde la ${lineName(lineOf(id))} línea`, `Moves here from the ${lineName(lineOf(id))} line`) : undefined,
     })),
   }))
 }
@@ -69,7 +69,7 @@ function Painted({ profession, build, onChange, line, spec }: Props & { line: nu
         )}
       >
         <Options
-          groups={groupsFor(profession, build, line, true)}
+          groups={groupsFor(profession, build, line)}
           value={spec.id}
           onPick={(id) => onChange(setSpec(profession, build, line, id as number))}
           onClear={() => onChange(setSpec(profession, build, line, null))}
@@ -122,9 +122,15 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
                 >
                   <img src={major.icon} alt="" />
                   <span><Words>{major.name}</Words></span>
+                  {major.id === picked && tier < 2 && <i className="on" />}
                 </button>
               ))}
             </div>
+            {tier < 2 && (
+              <svg className="path" viewBox="0 0 24 144" preserveAspectRatio="none" aria-hidden="true">
+                {row >= 0 && <path d={`M0 ${24 + row * 48}L24 72`} vectorEffect="non-scaling-stroke" />}
+              </svg>
+            )}
           </div>
         )
       })}

@@ -5,6 +5,7 @@ import {
 import { createPortal } from 'react-dom'
 import type { Fact } from '../../scripts/data/types.ts'
 import { t } from '../i18n.ts'
+import type { Source } from '../boons.ts'
 import { damage, liveFacts } from '../live.ts'
 import { signetPoints } from '../gear.ts'
 import { boon as boonName, BOON_IDS, describeFact, gainText, listed, parseText } from '../words.ts'
@@ -17,16 +18,32 @@ export interface Info {
   traited_facts?: Fact[]
   /** Some of its numbers in the build's mode aren't known. */
   partial?: boolean
+  /** Who gives it, for a boon. */
+  sources?: Source[]
 }
 
 /** Who gives a boon. The negative numbers don't clash with the game's. */
-export const boonInfo = (boon: string, sources?: string[]): Info => ({
+export const boonInfo = (boon: string, sources?: Source[]): Info => ({
   id: -1 - BOON_IDS.indexOf(boon),
   name: boonName(boon),
-  description: sources
-    ? t(`La build la da con ${listed(sources)}.`, `This build gives it with ${listed(sources)}.`)
-    : t('Esta build no la da, pero la puede dar tu grupo.', "This build doesn't give it, but your group can."),
+  description: sources ? undefined : t('Esta build no la da, pero la puede dar tu grupo.', "This build doesn't give it, but your group can."),
+  sources,
 })
+
+/** A trait can have a long list of skills that trigger it. */
+const MOST_NAMES = 3
+
+const some = (names: string[]) => {
+  const more = names.length - MOST_NAMES
+  return listed(more > 1 ? [...names.slice(0, MOST_NAMES), t(`${more} más`, `${more} more`)] : names)
+}
+
+/** What a trait needs to give the boon. */
+function triggerText({ skills, boons, combo }: Source): string | undefined {
+  if (combo) return t(`al combinar ${some(combo.fields)} (campo) con ${some(combo.finishers)} (remate)`, `when combining ${some(combo.fields)} (field) with ${some(combo.finishers)} (finisher)`)
+  if (boons) return t(`cuando tienes ${listed(boons.map(boonName))}`, `when you have ${listed(boons.map(boonName))}`)
+  return skills?.length ? t(`con ${some(skills)}`, `with ${some(skills)}`) : undefined
+}
 
 /** What the rest of the build does to the details. */
 export interface Live {
@@ -153,6 +170,16 @@ export function Description({ info }: { info: Info }) {
             <li key={i} className={changed ? 'up' : undefined}>
               {icon && <img src={icon} alt="" width="24" height="24" />}{text}
               {changed && <span className="sr-only"> {t('(por un rasgo)', '(from a trait)')}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {info.sources && (
+        <ul>
+          {info.sources.map((source) => (
+            <li key={source.id}>
+              {source.icon && <img src={source.icon} alt="" width="24" height="24" />}
+              <span>{source.name}{triggerText(source) && <small>{triggerText(source)}</small>}</span>
             </li>
           ))}
         </ul>

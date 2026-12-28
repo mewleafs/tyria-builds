@@ -81,6 +81,14 @@ const FINISHERS: Record<string, Pair> = {
   Leap: ['salto', 'Leap'], Blast: ['descarga', 'Blast'], Projectile: ['proyectil físico', 'Physical Projectile'], Whirl: ['rotación', 'Whirl'],
 }
 
+/** A combo, by its field. */
+export const comboName = (field: string) => t(`Combo de ${FIELDS[field][0]}`, `${FIELDS[field][1]} combo`) // own translation
+
+/** Whether a fact says that conditions are removed or turned into boons: its icon is the same as many others'. */
+export const removesConditions = (text = '') =>
+  /^((Initial |Self |Chain Reaction |Damaging |Passive |Active )*Conditions? (Removed|Removal|Converted|to Boons))/i.test(text)
+  || /^(Autoeliminación de condiciones|Condiciones .*(eliminadas|convertidas)|De condiciones a bendiciones)/.test(text)
+
 const number = (value: unknown) => Number(value).toLocaleString(lang(), { maximumFractionDigits: 2 })
 
 /** Attributes, with the thousands apart even below 10 000. */

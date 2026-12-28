@@ -5,6 +5,14 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 ## 2026-12-28
 
 ### The editor
+- Each piece can be ascended or exotic, one by one or all at once. Attributes, armour and weapon damage follow, and exotic trinkets count with the exotic jewel of the same attributes.
+- Infusions: an attribute and how many, up to the 18 that ascended gear has room for. Exotic pieces lower the limit.
+- The first screen also asks for the game mode, with PvE chosen, and the races have their icons.
+- Chosen traits are joined by one path along the whole specialization, as in the game.
+- Empty specialization lines also show the ones already in use, dimmed, as the "Change" menu does. Picking one moves it.
+- The address says when the page is in English (`?lang=en`), so a shared link opens in the language it was shared in.
+- Copy a piece's rarity and attributes to all the armour, all the trinkets or all the weapons, with its rune or sigils.
+- Each boon that the build gives says which skills and traits give it, and what triggers each trait. A trait that needs a kind of skill, a weapon, a combo, a condition or another boon (`NEEDS` in `src/boons.ts`) only counts when the build has it by itself. A combo takes a field and the right finisher, from two of its skills. Combos also count for the boons they give themselves (might, swiftness and regeneration), and their auras and other effects trigger the traits about them.
 - PvE, PvP and WvW: a selector next to the race changes the numbers of skills, traits and attributes, and PvP has its own gear (amulet, rune, sigils and relic). The link keeps the mode.
 - Clean view: the whole build in one picture with nothing to press, for videos and screenshots. It fills any window from 1100 pixels wide and its exit button hides while the mouse rests.
 - Share menu: copy the link, copy the game's build code, or paste one. The first screen takes a code too.

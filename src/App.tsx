@@ -14,9 +14,9 @@ import { TooltipProvider, type Live } from './components/Tooltip.tsx'
 import { Traits } from './components/Traits.tsx'
 import { emptyBuild, fetchJson, fromView, setRace, toProfession, type Build, type Profession, type ProfessionSummary } from './game.ts'
 import { activeTraits } from './gear.ts'
-import { lang, setLang, t, type Lang, type Pair, say } from './i18n.ts'
+import { addressIn, lang, rememberLang, setLang, t, type Lang, type Pair, say } from './i18n.ts'
 import { inMode } from './live.ts'
-import type { ModesFile, PvpFile } from './modes.ts'
+import type { Mode, ModesFile, PvpFile } from './modes.ts'
 import { now as nowOf, strengthOf, swapTo, type Now } from './now.ts'
 import { setMode, withPvp, type AllGear } from './pvp.ts'
 import { fromLink, toLink } from './link.ts'
@@ -58,6 +58,8 @@ export function App() {
   const [language, setLanguage] = useState(lang)
   const [chosen, setChosen] = useState(opened?.profession ?? null)
   const [race, setRaceChoice] = useState<string | null>(null)
+  /** The one chosen on the first screen, for new builds. */
+  const [firstMode, setFirstMode] = useState<Mode>('pve')
   const [builds, setBuilds] = useState<Record<string, Build>>({})
   const [past, setPast] = useState<{ id: string; build: Build }[]>([])
   const [chosenPlay, setPlay] = useState<Play>(newPlay)
@@ -78,6 +80,7 @@ export function App() {
     waiting.current = undefined
     setChosen(null)
     setRaceChoice(null)
+    setFirstMode('pve')
     setBuilds({})
     setPast([])
     setPlay(newPlay())
@@ -116,12 +119,12 @@ export function App() {
 
   const { index, gear, modes } = data ?? {}
   const base = chosen ? data?.professions[chosen] : undefined
-  const mode = (chosen && builds[chosen]?.mode) || 'pve'
+  const mode = (chosen && builds[chosen]?.mode) || firstMode
   const profession = useMemo(() => base && modes && inMode(base, mode, modes), [base, mode, modes])
   // The race belongs to the character, so it stays when the profession changes.
   const build = useMemo(
-    () => (profession ? setRace(profession, builds[profession.id] ?? emptyBuild(), race) : undefined),
-    [profession, builds, race],
+    () => (profession ? setRace(profession, builds[profession.id] ?? { ...emptyBuild(), mode }, race) : undefined),
+    [profession, builds, race, mode],
   )
   /** PvP maps have no underwater combat. */
   const play = useMemo(() => (mode === 'pvp' ? { ...chosenPlay, underwater: false } : chosenPlay), [chosenPlay, mode])
@@ -133,6 +136,12 @@ export function App() {
     const link = toLink(chosen!, build)
     if (link !== location.hash) history.replaceState(null, '', link)
   }, [chosen, build])
+
+  // It also says the language, on the first screen too.
+  useEffect(() => {
+    const address = addressIn(language, location)
+    if (address !== location.pathname + location.search + location.hash) history.replaceState(null, '', address)
+  })
 
   // Back and Forward, or a link pasted into this same tab.
   useEffect(() => {
@@ -211,8 +220,8 @@ export function App() {
   const live = useMemo<Live | null>(() => (profession && now && gear ? {
     traits: new Set(activeTraits(profession, now.view)),
     power: now.totals.attributes.Power,
-    strength: (info) => strengthOf(gear, mode, info as { slot?: unknown }),
-  } : null), [profession, now, gear, mode])
+    strength: (info) => strengthOf(profession, now.view, gear, play.set, info as { slot?: unknown }),
+  } : null), [profession, now, gear, play.set])
 
   const shownView: View = phone || view === 'gear' ? view : 'traits'
 
@@ -249,7 +258,7 @@ export function App() {
               </div>
             </>
           )}
-          <Languages chosen={language} onChoose={setLanguage} />
+          <Languages chosen={language} onChoose={(next) => { rememberLang(next); setLanguage(next) }} />
         </header>
 
         {failed ? (
@@ -258,7 +267,10 @@ export function App() {
             <button type="button" className="button" onClick={() => setAttempt(attempt + 1)}>{t('Reintentar', 'Try again')}</button>
           </main>
         ) : !chosen && index ? (
-          <Create professions={index.professions} race={race} onCode={openCode} onRace={setRaceChoice} onProfession={pickProfession} />
+          <Create
+            professions={index.professions} mode={firstMode} race={race}
+            onCode={openCode} onMode={setFirstMode} onRace={setRaceChoice} onProfession={pickProfession}
+          />
         ) : profession && build && now && gear ? (
           <Editor
             key={profession.id}
@@ -281,6 +293,7 @@ export function App() {
             'TyriaBuilds is an unofficial fansite, not affiliated with ArenaNet or NCSOFT.',
           )}
           {' '}{t('Números de PvP y WvW', 'PvP and WvW numbers')}: <a href="https://wiki.guildwars2.com/" target="_blank" rel="noopener">Guild Wars 2 Wiki</a>.
+          {' '}{t('Iconos de razas', 'Race icons')}: <a href="https://wiki.guildwars2.com/wiki/User:Aspectacle" target="_blank" rel="noopener">Aspectacle</a> (<a href="https://www.gnu.org/licenses/fdl-1.3.html" target="_blank" rel="noopener license">GFDL</a>).
           {index && ` ${t('Datos del juego', 'Game data')}: ${new Date(`${index.updated}T12:00`).toLocaleDateString(lang(), { dateStyle: 'long' })}.`}
         </p>
         <p lang="en">

@@ -9,6 +9,8 @@ export interface Option {
   icon?: string
   /** For pictures with a wide empty margin, as the pets have. */
   zoom?: boolean
+  /** It's in use somewhere else. */
+  dim?: boolean
   /** A second line that is always there. */
   sub?: string
   /** What to show in the tooltip. */
@@ -92,13 +94,13 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
   )
 }
 
-function Choice({ option: { name, icon, zoom, sub, info }, chosen, onPick }: { option: Option; chosen: boolean; onPick: () => void }) {
+function Choice({ option: { name, icon, zoom, dim, sub, info }, chosen, onPick }: { option: Option; chosen: boolean; onPick: () => void }) {
   const details = useDetails(false)
   const phone = usePhone()
   // Without a mouse there is no tooltip to read before choosing.
   const description = phone && !sub && info?.description
   return (
-    <button type="button" aria-pressed={chosen} onClick={onPick} {...(phone ? {} : details(info))}>
+    <button type="button" aria-pressed={chosen} data-dim={dim || undefined} onClick={onPick} {...(phone ? {} : details(info))}>
       {icon && <Icon src={icon} zoom={zoom} />}
       <span>
         <b>{name}</b>

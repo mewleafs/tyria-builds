@@ -1,15 +1,16 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import type { Build, Profession } from '../game.ts'
-import { ARMOUR, BREATHER, findSlot, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
+import { ARMOUR, BREATHER, findSlot, isExotic, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
 import { say, t } from '../i18n.ts'
+import { ATTRIBUTE_ICONS } from '../icons.ts'
 import { now as nowOf, type Cell, type Now } from '../now.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
 import { petName, race, weapon } from '../words.ts'
 import { Attributes } from './Attributes.tsx'
 import { MODES } from './Character.tsx'
-import { RELIC_AT, shortName, statName } from './Gear.tsx'
+import { exoticText, infusionText, RELIC_AT, shortName, statName } from './Gear.tsx'
 import { Plain, weaponName } from './Hud.tsx'
 import { Logo } from './Logo.tsx'
 import { amuletName } from './PvpGear.tsx'
@@ -99,13 +100,13 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
   const find = (list: Upgrade[], id: number | null) => list.find((u) => u.id === id)
   const piece = ({ place, slot, name }: (typeof ARMOUR)[number]) => {
     const icons = findSlot(gear, slot).icon
-    return <Line key={place} icon={icons[WEIGHTS[profession.id]] ?? icons.any} name={say(name)} stat={statOf(place)} />
+    return <Line key={place} icon={icons[WEIGHTS[profession.id]] ?? icons.any} name={say(name)} exotic={isExotic(view, place)} stat={statOf(place)} />
   }
   const { pvp } = view
   const weapons = (sigils: Upgrade[], chosen: Build['gear']['sigils']) => [0, 1].map((set) => (
     <ul key={set}>
       {weaponPieces(profession, view, set).map(({ place, slot, sigils: places }) => (
-        <Line key={place} plain={view.mode === 'pvp'} icon={findSlot(gear, slot).icon.any} name={weapon(slot)} {...(view.mode === 'pvp' ? { text: weapon(slot) } : { stat: statOf(place) })}>
+        <Line key={place} plain={view.mode === 'pvp'} icon={findSlot(gear, slot).icon.any} name={weapon(slot)} {...(view.mode === 'pvp' ? { text: weapon(slot) } : { stat: statOf(place), exotic: isExotic(view, place) })}>
           {places.flatMap((i) => find(sigils, chosen[set][i]) ?? []).map((sigil, i) => (
             <span key={i} className="clean-sigil"><img src={sigil.icon} alt="" />{shortName(sigil)}</span>
           ))}
@@ -128,6 +129,7 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
     )
   }
   const relic = find(gear.relics, view.gear.relic)
+  const infusions = infusionText(profession, view)
   const runes = view.gear.runes.flatMap(({ id, count }) => {
     const rune = find(gear.runes, id)
     return rune ? [{ rune, count }] : []
@@ -142,25 +144,27 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
         {TRINKETS.slice(0, RELIC_AT).map(piece)}
         {relic && <Line icon={relic.icon} plain name={t('Reliquia', 'Relic')} text={shortName(relic)} />}
         {TRINKETS.slice(RELIC_AT).map(piece)}
+        {infusions && <Line icon={ATTRIBUTE_ICONS[view.gear.infusions[0].id]} plain name={t('Infusiones', 'Infusions')} text={infusions} />}
       </ul>
       {weapons(gear.sigils, view.gear.sigils)}
     </section>
   )
 }
 
-function Line({ icon, name, stat, text, plain, children }: {
+function Line({ icon, name, stat, text, plain, exotic, children }: {
   icon?: string
   /** Under the main text, unless they say the same. */
   name: string
   stat?: Stat
   text?: string
   plain?: boolean
+  exotic?: boolean
   children?: ReactNode
 }) {
   return (
     <li>
-      <img src={icon} alt="" className={plain ? 'plain' : undefined} />
-      <span><b>{text ?? (stat ? statName(stat) : t('Sin atributos', 'No stats'))}</b>{text !== name && <small>{name}</small>}{children}</span>
+      <img src={icon} alt="" className={plain || exotic ? 'plain' : undefined} />
+      <span><b>{text ?? (stat ? statName(stat) : t('Sin atributos', 'No stats'))}</b>{text !== name && <small>{name}{exotic && ` · ${exoticText()}`}</small>}{children}</span>
     </li>
   )
 }
