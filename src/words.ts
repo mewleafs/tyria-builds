@@ -1,53 +1,109 @@
-// Interface words for things the API only gives as codes. Weapons and attributes use the names
-// that the game's own items and texts use in Spanish.
+// Words for things the API only gives as codes, and how a fact reads. Weapons and attributes use the names
+// that the game's own items and texts use in each language.
 
 import type { Fact } from '../scripts/data/types.ts'
+import { lang, say, t, type Pair } from './i18n.ts'
 
-export const WEAPONS: Record<string, string> = {
-  Axe: 'Hacha', Dagger: 'Daga', Focus: 'Foco', Greatsword: 'Mandoble', Hammer: 'Martillo',
-  Longbow: 'Arco largo', Mace: 'Maza', Pistol: 'Pistola', Rifle: 'Rifle', Scepter: 'Cetro',
-  Shield: 'Escudo', Shortbow: 'Arco corto', Spear: 'Lanza', Staff: 'Báculo', Sword: 'Espada',
-  Speargun: 'Cañón de arpón', Torch: 'Antorcha', Trident: 'Tridente', Warhorn: 'Cuerno de guerra',
+const WEAPONS: Record<string, Pair> = {
+  Axe: ['Hacha', 'Axe'], Dagger: ['Daga', 'Dagger'], Focus: ['Foco', 'Focus'], Greatsword: ['Mandoble', 'Greatsword'],
+  Hammer: ['Martillo', 'Hammer'], Longbow: ['Arco largo', 'Longbow'], Mace: ['Maza', 'Mace'], Pistol: ['Pistola', 'Pistol'],
+  Rifle: ['Rifle', 'Rifle'], Scepter: ['Cetro', 'Scepter'], Shield: ['Escudo', 'Shield'], Shortbow: ['Arco corto', 'Shortbow'],
+  Spear: ['Lanza', 'Spear'], Staff: ['Báculo', 'Staff'], Sword: ['Espada', 'Sword'], Speargun: ['Cañón de arpón', 'Harpoon Gun'],
+  Torch: ['Antorcha', 'Torch'], Trident: ['Tridente', 'Trident'], Warhorn: ['Cuerno de guerra', 'Warhorn'],
 }
+export const WEAPON_IDS = Object.keys(WEAPONS)
+export const weapon = (id: string) => say(WEAPONS[id])
 
 /** Needed before the profession's data, which has the same names, is there. */
-export const RACES: Record<string, string> = { Asura: 'Asura', Charr: 'Charr', Human: 'Humano', Norn: 'Norn', Sylvari: 'Sylvari' }
-
-export const ATTUNEMENTS: Record<string, string> = { Fire: 'Fuego', Water: 'Agua', Air: 'Aire', Earth: 'Tierra' }
-
-export const ATTRIBUTES: Record<string, string> = {
-  Power: 'Potencia', Precision: 'Precisión', Toughness: 'Dureza', Vitality: 'Vitalidad',
-  CritDamage: 'Ferocidad', ConditionDamage: 'Daño de condición', ConditionDuration: 'Pericia',
-  BoonDuration: 'Concentración', Healing: 'Poder de curación',
+const RACES: Record<string, Pair> = {
+  Asura: ['Asura', 'Asura'], Charr: ['Charr', 'Charr'], Human: ['Humano', 'Human'], Norn: ['Norn', 'Norn'], Sylvari: ['Sylvari', 'Sylvari'],
 }
+export const RACE_IDS = Object.keys(RACES)
+export const race = (id: string) => say(RACES[id])
 
-// The API gives combos only as codes. Wording from its own texts ("Campo de combo: relámpago",
+const ATTUNEMENTS: Record<string, Pair> = {
+  Fire: ['Fuego', 'Fire'], Water: ['Agua', 'Water'], Air: ['Aire', 'Air'], Earth: ['Tierra', 'Earth'],
+}
+export const ELEMENTS = Object.keys(ATTUNEMENTS)
+export const attunement = (id: string) => say(ATTUNEMENTS[id])
+
+const ATTRIBUTES: Record<string, Pair> = {
+  Power: ['Potencia', 'Power'], Precision: ['Precisión', 'Precision'], Toughness: ['Dureza', 'Toughness'],
+  Vitality: ['Vitalidad', 'Vitality'], CritDamage: ['Ferocidad', 'Ferocity'], ConditionDamage: ['Daño de condición', 'Condition Damage'],
+  ConditionDuration: ['Pericia', 'Expertise'], BoonDuration: ['Concentración', 'Concentration'],
+  Healing: ['Poder de curación', 'Healing Power'],
+}
+export const ATTRIBUTE_IDS = Object.keys(ATTRIBUTES)
+export const attribute = (id: string) => say(ATTRIBUTES[id])
+
+/** Boons by their English name, which is their ID in the code, with the name that the data has in each language. */
+const BOONS: Record<string, Pair> = {
+  Might: ['Poder', 'Might'], Fury: ['Furia', 'Fury'], Swiftness: ['Celeridad', 'Swiftness'], Quickness: ['Rapidez', 'Quickness'],
+  Protection: ['Protección', 'Protection'], Regeneration: ['Regeneración', 'Regeneration'], Vigor: ['Vigor', 'Vigor'],
+  Aegis: ['Égida', 'Aegis'], Stability: ['Estabilidad', 'Stability'], Resistance: ['Resistencia', 'Resistance'],
+  Resolution: ['Resolución', 'Resolution'], Alacrity: ['Alacridad', 'Alacrity'],
+}
+export const BOON_IDS = Object.keys(BOONS)
+export const boon = (id: string) => say(BOONS[id])
+
+/** Finds an ID by its name in either language. */
+const finder = (words: Record<string, Pair>) => {
+  const ids = new Map(Object.entries(words).flatMap(([id, names]) => names.map((name) => [name.toLowerCase(), id] as const)))
+  return (name: unknown) => ids.get(String(name).toLowerCase())
+}
+/** The boon that a fact's `status` names, if it's one. */
+export const boonId = finder(BOONS)
+
+/** What runes and sigils make last longer, as their texts call it. */
+const LASTING: Record<string, Pair> = {
+  Condition: ['condición', 'condition'], Boon: ['bendición', 'boon'],
+  Bleeding: ['hemorragia', 'bleeding'], Burning: ['quemadura', 'burning'], Poison: ['veneno', 'poison'], Torment: ['tormento', 'torment'],
+  Confusion: ['confusión', 'confusion'], Chill: ['congelación', 'chill'], Cripple: ['incapacitación', 'cripple'],
+  Weakness: ['debilidad', 'weakness'], Vulnerability: ['vulnerabilidad', 'vulnerability'], Fear: ['miedo', 'fear'],
+  Might: ['poder', 'might'], Fury: ['furia', 'fury'], Swiftness: ['celeridad', 'swiftness'], Quickness: ['rapidez', 'quickness'],
+  Protection: ['protección', 'protection'], Regeneration: ['regeneración', 'regeneration'],
+  Daze: ['atontamiento', 'daze'], Stun: ['aturdimiento', 'stun'],
+}
+export const lastingId = finder(LASTING)
+
+export const durationOf = (id: string) => t(`Duración de ${LASTING[id][0]}`, `${capital(LASTING[id][1])} Duration`)
+
+export const capital = (text: string) => text.replace(/^./, (c) => c.toUpperCase())
+
+// The API gives combos only as codes. In Spanish, wording from its own texts ("Campo de combo: relámpago",
 // "remates de rotación") and, for the rest, from the Spanish wiki's skill tooltips.
-const FIELDS: Record<string, string> = {
-  Fire: 'fuego', Ice: 'hielo', Light: 'luz', Lightning: 'relámpago', Water: 'agua', Smoke: 'humo',
-  Dark: 'oscuridad', Poison: 'veneno', Ethereal: 'etéreo',
+const FIELDS: Record<string, Pair> = {
+  Fire: ['fuego', 'Fire'], Ice: ['hielo', 'Ice'], Light: ['luz', 'Light'], Lightning: ['relámpago', 'Lightning'], Water: ['agua', 'Water'],
+  Smoke: ['humo', 'Smoke'], Dark: ['oscuridad', 'Dark'], Poison: ['veneno', 'Poison'], Ethereal: ['etéreo', 'Ethereal'],
 }
 
-const FINISHERS: Record<string, string> = {
-  Leap: 'salto', Blast: 'descarga', Projectile: 'proyectil físico', Whirl: 'rotación',
+const FINISHERS: Record<string, Pair> = {
+  Leap: ['salto', 'Leap'], Blast: ['descarga', 'Blast'], Projectile: ['proyectil físico', 'Physical Projectile'], Whirl: ['rotación', 'Whirl'],
 }
 
-const number = (value: unknown) => Number(value).toLocaleString('es', { maximumFractionDigits: 2 })
+const number = (value: unknown) => Number(value).toLocaleString(lang(), { maximumFractionDigits: 2 })
 
 /** Attributes, with the thousands apart even below 10 000. */
-export const points = (n: number) => n.toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions)
+export const points = (n: number) => n.toLocaleString(lang(), { useGrouping: 'always' } as Intl.NumberFormatOptions)
 
-export const percent = (n: number) => `${n.toLocaleString('es', { maximumFractionDigits: 2 })} %`
+/** Spanish leaves a space before the sign. */
+export const percent = (n: unknown) => `${number(n)}${t(' ', '')}%`
 
-const list = new Intl.ListFormat('es')
+/** "A, B y C" */
+export const listed = (names: string[]) => new Intl.ListFormat(lang()).format(names)
+
+/** Puts names in alphabetical order. */
+export const byName = <T,>(name: (item: T) => string) => (a: T, b: T) => name(a).localeCompare(name(b), lang())
 
 /** "+750 de potencia y daño de condición" */
 export function gainText(gained: Partial<Record<string, number>>, critChance = 0): string {
   const byValue = new Map<number, string[]>()
-  for (const [a, value] of Object.entries(gained)) byValue.set(value!, [...(byValue.get(value!) ?? []), ATTRIBUTES[a].toLowerCase()])
-  return list.format([
-    ...[...byValue].map(([value, names]) => `${value < 0 ? '' : '+'}${points(value)} de ${list.format(names)}`),
-    ...(critChance ? [`+${percent(critChance)} de prob. de crítico`] : []),
+  for (const [a, value] of Object.entries(gained)) {
+    byValue.set(value!, [...(byValue.get(value!) ?? []), t(attribute(a).toLowerCase(), attribute(a))])
+  }
+  return listed([
+    ...[...byValue].map(([value, names]) => `${value < 0 ? '' : '+'}${points(value)} ${t('de ', '')}${listed(names)}`),
+    ...(critChance ? [`+${percent(critChance)} ${t('de prob. de crítico', 'Critical Chance')}`] : []),
   ])
 }
 
@@ -56,36 +112,40 @@ export function gainText(gained: Partial<Record<string, number>>, critChance = 0
  * `damage` is what a damage fact does right now, if it can be told.
  */
 export function describeFact(fact: Fact, damage?: number): string | null {
-  const label = fact.text ?? (fact.target ? ATTRIBUTES[fact.target as string] : undefined)
+  const label = fact.text ?? (fact.target ? attribute(fact.target as string) : undefined)
   const withValue = (value: string) => (label ? `${label}: ${value}` : value)
+  const seconds = (value: unknown) => `${number(value)}${t(' ', '')}s`
+  const word = (words: Record<string, Pair>, id: unknown) => (words[id as string] ? say(words[id as string]) : '')
   switch (fact.type) {
     case 'Buff':
     case 'PrefixedBuff': {
       if (!fact.status) return null
       const stacks = Number(fact.apply_count) > 1 ? ` ×${fact.apply_count}` : ''
-      const time = fact.duration ? ` (${number(fact.duration)} s)` : ''
+      const time = fact.duration ? ` (${seconds(fact.duration)})` : ''
       return `${fact.status}${stacks}${time}`
     }
     case 'Damage': {
       const hits = Number(fact.hit_count) > 1 ? `${fact.hit_count} × ` : ''
-      if (damage !== undefined) return withValue(`${number(damage)}${hits && ` (${fact.hit_count} golpes)`}`)
+      if (damage !== undefined) return withValue(`${number(damage)}${hits && ` (${fact.hit_count} ${t('golpes', 'hits')})`}`)
       return withValue(`${hits}${number(fact.dmg_multiplier)}`)
     }
     case 'AttributeAdjust':
       return fact.value === undefined ? label ?? null : withValue(`${Number(fact.value) > 0 ? '+' : ''}${number(fact.value)}`)
-    case 'BuffConversion':
-      return `${number(fact.percent)} % de ${ATTRIBUTES[fact.source as string]} pasa a ${ATTRIBUTES[fact.target as string]}`
+    case 'BuffConversion': {
+      const [from, to] = [attribute(fact.source as string), attribute(fact.target as string)]
+      return t(`${percent(fact.percent)} de ${from} pasa a ${to}`, `Gain ${to} Based on a Percentage of ${from}: ${percent(fact.percent)}`)
+    }
     case 'ComboField':
-      return withValue(FIELDS[fact.field_type as string] ?? '')
+      return withValue(word(FIELDS, fact.field_type))
     case 'ComboFinisher': {
-      const chance = Number(fact.percent) < 100 ? ` (${number(fact.percent)} %)` : ''
-      return withValue(`${FINISHERS[fact.finisher_type as string] ?? ''}${chance}`)
+      const chance = Number(fact.percent) < 100 ? ` (${percent(fact.percent)})` : ''
+      return withValue(`${word(FINISHERS, fact.finisher_type)}${chance}`)
     }
     case 'Recharge':
-      return withValue(`${number(fact.value)} s`)
+      return withValue(seconds(fact.value))
     case 'Time':
     case 'Duration':
-      return withValue(`${number(fact.duration)} s`)
+      return withValue(seconds(fact.duration))
     case 'Range':
     case 'Number':
       return withValue(number(fact.value))
@@ -93,11 +153,45 @@ export function describeFact(fact: Fact, damage?: number): string | null {
     case 'Radius':
       return withValue(number(fact.distance))
   }
-  return fact.percent === undefined ? label ?? null : withValue(`${number(fact.percent)} %`)
+  return fact.percent === undefined ? label ?? null : withValue(percent(fact.percent))
 }
+
+// Shorter names, for lists where every one starts or ends the same
+
+/** Every pet is "adolescente" or "juvenil". */
+export const petName = (name: string) => name.replace(/ (adolescente|juvenil)|^Juvenile /, '')
+
+/** "Postura de asesino legendario" and "Legendary Assassin Stance". */
+export const legendName = (name: string) => capital(name.replace(/^Postura de |^Legendary | Stance$/g, ''))
+
+/** "de berserker" → "Berserker", so that lists can be sorted and searched by the word that matters. */
+export const statName = (name: string) => capital(name.replace(/^de /i, ''))
+
+/** What is left of "Runa superior del erudito", "Superior Sigil of Force" or "Relic of the Thief". */
+export const upgradeName = (name: string) => capital(
+  name.replace(/^(Runa|Sello|Reliquia) (superior )?(del? (la |las |los |el )?)?|^(Superior )?(Rune|Sigil|Relic) of (the )?/i, '') || name)
+
+/** Adds up what six runes repeat: "+25 de potencia" and "+50 de potencia" read as "+75 de potencia". */
+export function sumUp(bonuses: string[]): string[] {
+  const sums = new Map<string, number>()
+  for (const text of bonuses) {
+    const [, amount, rest] = /^([+-]\s*\d+)\s*(%? ?.+?)\.?$/.exec(text) ?? [, '', text]
+    sums.set(rest!, (sums.get(rest!) ?? 0) + Number(amount!.replace(/\s/g, '')))
+  }
+  return [...sums].map(([rest, sum]) => (sum ? `${sum > 0 ? '+' : ''}${sum}${rest.startsWith('%') ? t(' ', '') : ' '}${rest}` : rest))
+}
+
+/** English doesn't break by syllables that a rule can find, so only after these beginnings and before these endings. */
+const ENGLISH_BREAKS = new RegExp([
+  '(?<=^(?:over|under|super|counter|inter|hydro|photo|electro|techno|neuro|spear|smoke|soul|spine|bristle|thunder|after|blood|other|day|shatter|trans|heart|earth|arche))(?=.{3})',
+  '(?<=^(?:con|com|dis|ex|ef|di(?=men)|re(?=gen|juv|pl|con|cup|in|l|sis)|un(?!der)|en(?=[^aeiou])|in(?!ter)(?=[^aeiou])|im(?=m|p)))(?=.{4})',
+  '(?<=.{3})(?=(?:storm|strike|thrower|step|fall|squall|spike|stinger|hunter|keeper|digger|crush|razor|guard|lands|shooter|bender|trail)$)',
+  '(?<=.{3})(?=(?:[st]ion|ment|ity|(?<!(.)\\1)ing)s?$)',
+].join('|'), 'giu')
 
 /** Lets long words break at a syllable: "Encantamiento" doesn't fit under an icon. */
 export function hyphenate(name: string): string {
+  if (lang() === 'en') return name.replace(/\p{L}{10,}/gu, (word) => word.replace(ENGLISH_BREAKS, '\u00AD'))
   // Between a vowel and "consonant + vowel" (ta-mien), or after n, r, l or s (can-ta).
   const syllable = /(?<=\p{L}[aeiouáéíóú]|[aeiouáéíóú][nrls])(?=[bcdfgjlmnñpqrstvz][aeiouáéíóú]\p{L})/giu
   return name.replace(/\p{L}{10,}/gu, (word) => word.replace(syllable, '\u00AD'))

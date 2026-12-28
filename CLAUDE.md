@@ -6,7 +6,7 @@ Guild Wars 2 build editor in Spanish, also in English, made to replace gw2skills
 - **Static site on GitHub Pages.** No server, accounts or database. A build is stored in its share link, after the `#`, with a format version number so old links keep working.
 - **Spanish first, English as the second language.** Everything on the site exists in both, and it opens in Spanish until the visitor switches. English is also the quick way to check a translation. Code, docs and commits are in English; the README is in Spanish.
 - **Follow the game's own patterns** (order, layout, names) wherever the game has one. Example: professions go in three rows by armour, heavy, medium and light.
-- **Saved data, never live API calls.** `npm run data` (about a minute) saves the data in `public/data`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
+- **Saved data, never live API calls.** `npm run data` (about two minutes) saves the data of both languages in `public/data/es` and `public/data/en`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
 - **Repository and address:** `mewleafs/tyria-builds`, published from the `publish` branch by `.github/workflows/publish.yml`. GitHub Pages redirects to the custom domain `tyriabuilds.com`. Paths are relative (`base: './'`), so the site works at the domain and at `mewleafs.github.io/tyria-builds`.
 - **PvE, PvP and WvW.** The PvP and WvW numbers come from the English wiki, which the owner accepts as the source of truth.
 - **Own code and design.** Don't copy code, layout or assets from gw2skills.net.
@@ -41,7 +41,7 @@ The wikis are also fine for facts and numbers the API lacks. Note in the code wh
 ## Data facts
 Checked against `https://api.guildwars2.com/v2` with `lang=es` on 2026-12-28.
 - All 36 elite specializations are present in Spanish. 999 traits, 4772 skills, 191 stat combinations, 67 pets.
-- Some fact labels come back in English, such as `Recharge`. The API has the official Spanish wording on other skills, so `OFFICIAL_LABELS` in `scripts/data/build.ts` swaps them. The script lists any new ones. `Apply Buff/Condition` is dropped: show the fact's `status` instead.
+- Some fact labels of the Spanish data come back in English, such as `Recharge`, and one of the English data as a code, `StunBreak`. The API has the official wording on other skills, so `OFFICIAL_LABELS` in `scripts/data/build.ts` swaps them, per language. The script lists any new ones. `Apply Buff/Condition` is dropped: show the fact's `status` instead.
 - Requests time out at times, so the script retries them. Items can't be searched by type, so it reads all 74,814.
 - Points on a piece of gear = multiplier × the slot's `adjustment`, plus `trinketValue` on trinkets and backs. Example: Berserker's ascended amulet, 0.35 × 358.512 + 32 = 157 Power.
 - The API doesn't say which value of a trait is for PvE, nor what a bonus depends on. `TRAITS` and `SITUATIONAL` in `src/gear.ts` were checked against the English wiki, and tests report any that the data no longer matches.
@@ -51,5 +51,6 @@ Checked against `https://api.guildwars2.com/v2` with `lang=es` on 2026-12-28.
 - The API has no PvP/WvW values where checked: Fireball (5491) returns only the PvE damage multiplier 1.4, while the English wiki lists 0.666 for PvP/WvW.
 - The API doesn't give what a signet's passive or a boon adds to the attributes, nor which traits need a boon, form or weapon. Those numbers (`SIGNETS`, `BOON_POINTS`, `CONDITIONAL` in `src/gear.ts`) come from the Spanish wiki and gw2skills.net, read on 2026-12-28, and `npm run data` won't refresh them.
 - Damage in tooltips = weapon strength × power × the fact's `dmg_multiplier` × hits / 2597 (standard armour). Skills without a weapon use a strength of 690.5.
+- Both languages have the same records in the same order, and `npm run data` checks it. Logic never depends on the language: boons and conditions are known in the code by their English name, `src/words.ts` holds the names, and `src/i18n.ts` the language in use.
 - `traited_facts` on skills and traits hold the values a chosen trait changes; `src/live.ts` applies them.
 - A build has two loadouts, land and water: weapons, skills, legends and pets are separate, traits and most gear are shared. The breather replaces the helmet underwater.

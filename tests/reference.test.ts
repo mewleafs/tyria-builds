@@ -5,7 +5,7 @@ import type { GearFile } from '../scripts/data/types.ts'
 import { addRune, setAllStats, setRuneCount, setSigil, setStat, totals, type Active } from '../src/gear.ts'
 import { emptyBuild, setLegend, setSkill, setSpec, setWeapon, toggleTrait, toProfession, viewOf, fromView, type Build } from '../src/game.ts'
 
-const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const gear: GearFile = await read('gear.json')
 
 interface Worn {
@@ -70,12 +70,12 @@ test('Warrior: Berserker and Assassin, with conversions', () =>
   check(warrior, [2467, 2050, 1000, 1247, 1678, 296, 144, 0, 0, 21682, 2271, 67, 261.8, 9.6, 0]))
 
 test('Warrior: signets, might and fury feed no conversion', () =>
-  check({ ...warrior, skills: [14404, 14410], active: { boons: { Poder: 25, Furia: 1 } } },
+  check({ ...warrior, skills: [14404, 14410], active: { boons: { Might: 25, Fury: 1 } } },
     [3647, 2230, 1000, 1247, 1678, 1226, 144, 0, 0, 21682, 2271, 100, 261.8, 9.6, 0]))
 
 test('Guardian: Marauder, sword and shield, two kinds of rune', () => check({
   profession: 'Guardian', specs: [[16, [1, 1, 3]], [13, [1, 2, 1]], [27, [1, 1, 1]]], weapons: ['Sword', 'Shield'],
-  stat: 1111, runes: [[24836, 4], [24723, 2]], sigils: [24615, 24618], skills: [9093], active: { boons: { Resolución: 1 } },
+  stat: 1111, runes: [[24836, 4], [24723, 2]], sigils: [24615, 24618], skills: [9093], active: { boons: { Resolution: 1 } },
 }, [2428, 2198, 1000, 1813, 918, 0, 0, 0, 0, 19775, 2335, 94.04, 211.2, 0, 0]))
 
 test('Revenant: Diviner, with more boon duration than the limit', () => check({
@@ -85,12 +85,12 @@ test('Revenant: Diviner, with more boon duration than the limit', () => check({
 
 test('Engineer: Celestial with a shield and might', () => check({
   profession: 'Engineer', specs: [[6, [1, 3, 1]], [38, [1, 1, 1]], [43, [1, 1, 2]]], weapons: ['Mace', 'Shield'],
-  stat: 559, runes: [[24732, 6]], active: { boons: { Poder: 25 } },
+  stat: 559, runes: [[24732, 6]], active: { boons: { Might: 25 } },
 }, [2467, 1717, 1717, 1889, 717, 1587, 717, 940, 717, 24812, 2899, 39.14, 197.8, 47.8, 62.66]))
 
 test('Ranger: Viper, two kinds of rune, a signet and fury', () => check({
   profession: 'Ranger', specs: [[30, [1, 2, 3]], [33, [3, 1, 1]], [72, [1, 1, 1]]], weapons: ['Dagger', 'Torch'],
-  stat: 1130, runes: [[24687, 2], [24691, 4]], sigils: [44950], skills: [12491], active: { boons: { Furia: 1 } },
+  stat: 1130, runes: [[24687, 2], [24691, 4]], sigils: [44950], skills: [12491], active: { boons: { Fury: 1 } },
 }, [2313, 1653, 1020, 1260, 450, 1458, 803, 20, 20, 18522, 2138, 76.09, 180, 63.53, 16.33]))
 
 // gw2skills.net adds 5 % more, which only counts above half health and which the game's panel leaves
@@ -102,14 +102,14 @@ test('Thief: Valkyrie and Assassin, with a signet', () => check({
 
 test('Elementalist: Grieving, underwater', () => check({
   profession: 'Elementalist', specs: [[17, [1, 1, 1]], [41, [1, 1, 2]], [48, [1, 1, 1]]], weapons: ['Trident'],
-  stat: 1329, runes: [[24691, 6]], underwater: true, active: { boons: { Furia: 1 } },
+  stat: 1329, runes: [[24691, 6]], underwater: true, active: { boons: { Fury: 1 } },
 }, [2208, 1669, 1036, 1036, 819, 1208, 36, 276, 36, 12005, 2003, 66.85, 204.6, 2.4, 33.4]))
 
 // gw2skills.net adds 15 % of critical damage for Superiority Complex, but it multiplies the damage of the
 // hit instead of raising the attribute (English wiki).
 test('Mesmer: Ritualist, two signets, fury and regeneration', () => check({
   profession: 'Mesmer', specs: [[1, [1, 1, 1]], [45, [1, 1, 1]], [66, [1, 2, 1]]], weapons: ['Dagger', 'Sword'],
-  stat: 1686, runes: [[24687, 6]], sigils: [44950, 24624], skills: [10232, 10234], active: { boons: { Furia: 1, Regeneración: 1 } },
+  stat: 1686, runes: [[24687, 6]], sigils: [44950, 24624], skills: [10232, 10234], active: { boons: { Fury: 1, Regeneration: 1 } },
 }, [1000, 1000, 1000, 2173, 217, 1528, 913, 883, 0, 27652, 1967, 45, 164.4, 80.86, 58.86]))
 
 const necromancer: Worn = {
@@ -118,10 +118,10 @@ const necromancer: Worn = {
 }
 
 test('Necromancer: Dragon, with a signet and might', () =>
-  check({ ...necromancer, active: { boons: { Poder: 25 } } },
+  check({ ...necromancer, active: { boons: { Might: 25 } } },
     [3527, 1813, 1000, 1868, 1397, 1186, 0, 0, 0, 27892, 1967, 43.71, 243.1, 0, 0]))
 
 // By hand: the same, plus the 300 ferocity that the English wiki gives for Reaper's Onslaught.
 test("Necromancer: in the reaper's shroud", () =>
-  check({ ...necromancer, active: { boons: { Poder: 25 }, form: '30792' } },
+  check({ ...necromancer, active: { boons: { Might: 25 }, form: '30792' } },
     [3527, 1813, 1000, 1868, 1697, 1186, 0, 0, 0, 27892, 1967, 43.71, 263.1, 0, 0]))

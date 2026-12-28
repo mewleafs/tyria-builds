@@ -3,7 +3,6 @@
 Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 
 ## Now
-- [ ] English as a second language
 - [ ] PvP and WvW: their values from the wiki, a mode selector that changes the numbers, PvP amulets and runes
 - [ ] Import and export the game's build codes (they carry no gear, so say so)
 - [ ] Clean view of a build for videos and screenshots

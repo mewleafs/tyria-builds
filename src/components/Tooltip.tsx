@@ -4,9 +4,10 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import type { Fact } from '../../scripts/data/types.ts'
-import { BOONS, damage, liveFacts } from '../live.ts'
+import { t } from '../i18n.ts'
+import { damage, liveFacts } from '../live.ts'
 import { signetPoints } from '../gear.ts'
-import { describeFact, gainText, parseText } from '../words.ts'
+import { boon as boonName, BOON_IDS, describeFact, gainText, listed, parseText } from '../words.ts'
 
 export interface Info {
   id: number
@@ -16,13 +17,13 @@ export interface Info {
   traited_facts?: Fact[]
 }
 
-const list = new Intl.ListFormat('es')
-
 /** Who gives a boon. The negative numbers don't clash with the game's. */
 export const boonInfo = (boon: string, sources?: string[]): Info => ({
-  id: -1 - BOONS.indexOf(boon),
-  name: boon,
-  description: sources ? `La build la da con ${list.format(sources)}.` : 'Esta build no la da, pero la puede dar tu grupo.',
+  id: -1 - BOON_IDS.indexOf(boon),
+  name: boonName(boon),
+  description: sources
+    ? t(`La build la da con ${listed(sources)}.`, `This build gives it with ${listed(sources)}.`)
+    : t('Esta build no la da, pero la puede dar tu grupo.', "This build doesn't give it, but your group can."),
 })
 
 /** What the rest of the build does to the details. */
@@ -137,7 +138,7 @@ export function Description({ info }: { info: Info }) {
   const facts = (live ? liveFacts(info, live.traits) : info.facts ?? []).flatMap((fact) => {
     const real = fact.type === 'Damage' && strength ? damage(fact, live!.power, strength) : undefined
     // For a signet's passive the data only repeats the signet's name.
-    const text = passive && fact.status === info.name ? `Pasivo: ${gainText(passive)}` : describeFact(fact, real)
+    const text = passive && fact.status === info.name ? `${t('Pasivo', 'Passive')}: ${gainText(passive)}` : describeFact(fact, real)
     return text ? [{ text, icon: fact.icon as string | undefined, changed: 'changed' in fact }] : []
   })
   return (
@@ -149,7 +150,7 @@ export function Description({ info }: { info: Info }) {
           {facts.map(({ text, icon, changed }, i) => (
             <li key={i} className={changed ? 'up' : undefined}>
               {icon && <img src={icon} alt="" width="24" height="24" />}{text}
-              {changed && <span className="sr-only"> (por un rasgo)</span>}
+              {changed && <span className="sr-only"> {t('(por un rasgo)', '(from a trait)')}</span>}
             </li>
           ))}
         </ul>

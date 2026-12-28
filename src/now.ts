@@ -9,7 +9,8 @@ import { boonsThatCount, findSlot, totals, type Totals } from './gear.ts'
 import { boonSources, NO_WEAPON } from './live.ts'
 import { inUse, mechanics, petOptions, setPet, WEAVER, type KeySkill, type SetRow } from './mechanics.ts'
 import type { Play } from './state.ts'
-import { ATTUNEMENTS } from './words.ts'
+import { t } from './i18n.ts'
+import { ELEMENTS } from './words.ts'
 
 export interface Cell {
   key: string
@@ -45,7 +46,6 @@ export interface Now {
   totals: Totals
 }
 
-const ELEMENTS = Object.keys(ATTUNEMENTS)
 const ATTUNE_SKILLS: Record<number, string> = { 5492: 'Fire', 5493: 'Water', 5494: 'Air', 5495: 'Earth' }
 /** Sets that open with a skill whose ID isn't the set's own. */
 const OPENERS: Record<string, number> = { 'true-nature': 29371 }
@@ -79,7 +79,7 @@ export function now(profession: Profession, build: Build, play: Play, gear: Gear
     : view.skills
   let slots: Cell[] = slotSkills.map((id, i) => {
     const skill = id === null ? null : profession.skills.get(id)!
-    return { key: String((i + 6) % 10), skill, empty: SLOTS[i], opens: opens(skill) }
+    return { key: String((i + 6) % 10), skill, empty: emptySlot(i), opens: opens(skill) }
   })
   let bar: Cell[] = skillsOf(play.set).map((skill, i) => ({ key: String(i + 1), skill }))
   let keys: KeyCell[] = active.keys.map((k) => ({
@@ -136,7 +136,7 @@ export function now(profession: Profession, build: Build, play: Play, gear: Gear
   }
 }
 
-const SLOTS = ['Curación', 'Utilidad', 'Utilidad', 'Utilidad', 'Élite']
+const emptySlot = (slot: number) => (slot === 0 ? t('Curación', 'Healing') : slot === 4 ? t('Élite', 'Elite') : t('Utilidad', 'Utility'))
 const rank = (key: string) => (key.startsWith('F') ? Number(key.slice(1)) : 99)
 
 /** Opens a set of skills, or closes it when it was open. */

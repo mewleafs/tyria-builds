@@ -11,7 +11,7 @@ const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), 
 const doc = (await read('docs/links.md')).replace(/\r/g, '')
 const section = (title: string) => doc.split(`### ${title}\n`)[1].split('\n#')[0]
 const stored = (link: string) => fromLink(link)!.stored as Build
-const data = async (name: string) => JSON.parse(await read(`public/data/${name}.json`))
+const data = async (name: string) => JSON.parse(await read(`public/data/es/${name}.json`))
 
 test('the lists are the ones in the code', () => {
   const coded = (title: string) => [...section(title).matchAll(/`(\w)` (\w+)/g)]

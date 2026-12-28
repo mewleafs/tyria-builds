@@ -5,6 +5,8 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 ## 2026-12-28
 
 ### The editor
+- English as a second language, with a switch in the header. The game's texts are the official ones in both, and switching keeps the build.
+- The relic goes between the accessories and the amulet, as in the game.
 - Professions go in three rows by armour (heavy, medium, light), as in the game.
 - One character, as in the game: traits and gear are two tabs over a skill bar that never leaves the screen, with one active state (weapon set, legend, pet, attunement, form, land or underwater).
 - Live attributes with the active set, signets, boons and the traits that depend on them, saying where each bonus comes from. Tooltips change with the chosen traits and the current power.
@@ -17,7 +19,7 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 
 ### Site and data
 - The link format is documented in `docs/links.md`, so anyone can make a link to a build.
-- One command downloads the game's data in Spanish, checks it and saves only what the site needs. It never replaces good data with an incomplete download.
+- One command downloads the game's data in Spanish and English, checks it and saves only what the site needs. It never replaces good data with an incomplete download.
 - TyriaBuilds logo and look (`DESIGN.md`), fansite title, legal notice and data date.
 - Publishes to tyriabuilds.com from the `publish` branch.
 - MIT licence for the code. ArenaNet's content terms (version of 2025-10-28) checked again: nothing new.

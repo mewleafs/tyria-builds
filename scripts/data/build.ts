@@ -1,21 +1,26 @@
 // Turns API records into the files the site loads. Pure functions: no network, no disk.
 
+import type { Lang } from './api.ts'
 import type {
   ApiItem, ApiSkill, ApiStat, Fact, GearFile, Output, ProfessionFile, Raw, Slot, Stat, Upgrade,
 } from './types.ts'
 import { UNLINKED } from './unlinked.ts'
 
+type Labels = Record<string, string>
 /**
- * Labels the Spanish API leaves in English, with the wording the same API uses in Spanish on
- * other skills. Never put a translation of our own here: ArenaNet's rules forbid it.
+ * Labels the API leaves in English in Spanish, or as a code in English, with the wording the same API uses
+ * in that language on other skills. Never put a translation of our own here: ArenaNet's rules forbid it.
  */
-export const OFFICIAL_LABELS: Record<string, string> = {
-  Range: 'Alcance',
-  Recharge: 'Tiempo de recarga',
-  'Combo Finisher': 'Remate de combo',
-  'Combo Field': 'Campo de combo',
-  Unblockable: 'Imbloqueable',
-  StunBreak: 'Rompe el Aturdimiento',
+export const OFFICIAL_LABELS: Record<Lang, Labels> = {
+  es: {
+    Range: 'Alcance',
+    Recharge: 'Tiempo de recarga',
+    'Combo Finisher': 'Remate de combo',
+    'Combo Field': 'Campo de combo',
+    Unblockable: 'Imbloqueable',
+    StunBreak: 'Rompe el Aturdimiento',
+  },
+  en: { StunBreak: 'Breaks Stun' },
 }
 /** Never shown: these facts are labelled with their `status`, such as "Furia". */
 const HIDDEN_LABEL = 'Apply Buff/Condition'
@@ -46,12 +51,12 @@ function isSuperior(item: ApiItem, type: string): boolean {
   return item.details?.type === type && item.rarity === 'Exotic' && item.level === 60
 }
 
-export function buildOutput(raw: Raw): Output {
-  const professions = Object.fromEntries(raw.professions.map((p) => [p.id, buildProfession(raw, p.id)]))
+export function buildOutput(raw: Raw, lang: Lang): Output {
+  const professions = Object.fromEntries(raw.professions.map((p) => [p.id, buildProfession(raw, p.id, OFFICIAL_LABELS[lang])]))
   return { professions, gear: buildGear(raw.items, raw.stats) }
 }
 
-function buildProfession(raw: Raw, id: string): ProfessionFile {
+function buildProfession(raw: Raw, id: string, labels: Labels): ProfessionFile {
   const { skills_by_palette, specializations: _, ...profession } = raw.professions.find((p) => p.id === id)!
   const specializations = raw.specializations.filter((s) => s.profession === id).sort(byId)
   const traitIds = new Set(specializations.flatMap((s) => [...s.minor_traits, ...s.major_traits]))
@@ -60,6 +65,7 @@ function buildProfession(raw: Raw, id: string): ProfessionFile {
 
   const races = id === 'Revenant' ? undefined : raw.races
   const traits = raw.traits.filter((t) => traitIds.has(t.id)).sort(byId)
+  const cleaned = (skill: ApiSkill) => cleanSkill(skill, labels)
 
   const roots = [
     ...Object.values(profession.weapons).flatMap((w) => w.skills.map((s) => s.id)),
@@ -76,10 +82,10 @@ function buildProfession(raw: Raw, id: string): ProfessionFile {
     palette: skills_by_palette,
     specializations,
     traits: traits.map((trait) => ({
-      ...cleanFacts(trait),
-      ...(trait.skills && { skills: trait.skills.map(cleanSkill) }),
+      ...cleanFacts(trait, labels),
+      ...(trait.skills && { skills: trait.skills.map(cleaned) }),
     })),
-    skills: reachable(raw.skills, roots).map(cleanSkill),
+    skills: reachable(raw.skills, roots).map(cleaned),
     ...(legends && { legends }),
     ...(pets && { pets }),
     ...(races && { races }),
@@ -109,27 +115,28 @@ function reachable(skills: ApiSkill[], roots: number[]): ApiSkill[] {
   return [...found.values()].sort(byId)
 }
 
-function cleanSkill(skill: ApiSkill): ApiSkill {
+function cleanSkill(skill: ApiSkill, labels: Labels): ApiSkill {
   // Both can be worked out from the rest of the file.
   const { chat_link: _, professions: __, ...rest } = skill
-  return cleanFacts(rest as ApiSkill)
+  return cleanFacts(rest as ApiSkill, labels)
 }
 
-function cleanFacts<T extends { facts?: Fact[]; traited_facts?: Fact[] }>(record: T): T {
+function cleanFacts<T extends { facts?: Fact[]; traited_facts?: Fact[] }>(record: T, labels: Labels): T {
+  const clean = (fact: Fact) => cleanFact(fact, labels)
   return {
     ...record,
-    ...(record.facts && { facts: record.facts.map(cleanFact) }),
-    ...(record.traited_facts && { traited_facts: record.traited_facts.map(cleanFact) }),
+    ...(record.facts && { facts: record.facts.map(clean) }),
+    ...(record.traited_facts && { traited_facts: record.traited_facts.map(clean) }),
   }
 }
 
-function cleanFact(fact: Fact): Fact {
+function cleanFact(fact: Fact, labels: Labels): Fact {
   const { text, ...rest } = fact
   const prefix = fact.prefix as Fact | undefined
   return {
-    ...(text !== undefined && text !== HIDDEN_LABEL && { text: OFFICIAL_LABELS[text] ?? text }),
+    ...(text !== undefined && text !== HIDDEN_LABEL && { text: labels[text] ?? text }),
     ...rest,
-    ...(prefix && { prefix: cleanFact(prefix) }),
+    ...(prefix && { prefix: cleanFact(prefix, labels) }),
   }
 }
 

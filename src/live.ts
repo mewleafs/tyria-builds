@@ -5,6 +5,7 @@ import type { Fact } from '../scripts/data/types.ts'
 import type { Build, Profession, Skill, Trait } from './game.ts'
 import { activeTraits } from './gear.ts'
 import type { Mechanics } from './mechanics.ts'
+import { boonId } from './words.ts'
 
 export type LiveFact = Fact & { changed?: true }
 type WithFacts = { facts?: Fact[]; traited_facts?: Fact[] }
@@ -32,13 +33,8 @@ export const NO_WEAPON = 690.5
 export const damage = (fact: Fact, power: number, strength: number) =>
   Math.round((strength * power * Number(fact.dmg_multiplier) * Number(fact.hit_count ?? 1)) / FOE_ARMOUR)
 
-export const BOONS = [
-  'Poder', 'Furia', 'Celeridad', 'Rapidez', 'Protección', 'Regeneración', 'Vigor', 'Égida', 'Estabilidad',
-  'Resistencia', 'Resolución', 'Alacridad',
-]
-
 const boonsIn = (facts: Fact[]) => facts.flatMap((f) =>
-  (['Buff', 'PrefixedBuff'].includes(f.type!) && Number(f.duration) > 0 && BOONS.includes(f.status as string) ? [f.status as string] : []))
+  (['Buff', 'PrefixedBuff'].includes(f.type!) && Number(f.duration) > 0 ? boonId(f.status) ?? [] : []))
 
 /** Each boon that the build can give, with the names of the skills and traits that do. */
 export function boonSources(profession: Profession, build: Build, weaponSkills: (Skill | null)[], { keys, sets }: Mechanics) {

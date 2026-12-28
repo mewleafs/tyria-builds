@@ -212,7 +212,7 @@ A box on hover or keyboard focus. On touch, a bottom sheet for what isn't a choo
 
 ### Buttons, segments and tabs
 - **Button:** `panel` with an `edge` border; `raised` with a gold border on hover; 45% opacity when disabled.
-- **Segments:** joined buttons for one choice out of a few. The active one is `raised`, bold, with a gold border.
+- **Segments:** joined buttons for one choice out of a few. The active one is `raised`, bold, with a gold border. The language switch (ES/EN) is a small one at the end of the header; on phones it sits beside the build's name.
 - **Tabs:** plain bold text; the open one sits on the red brush stroke.
 - **Focus:** a 2px gold outline on everything.
 

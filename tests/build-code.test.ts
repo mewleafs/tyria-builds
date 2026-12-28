@@ -12,7 +12,7 @@ import { setAllStats } from '../src/gear.ts'
 import { petOptions, setPet } from '../src/mechanics.ts'
 import { restore } from '../src/state.ts'
 
-const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const gear: GearFile = await read('gear.json')
 const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
 const professions: Profession[] = (await Promise.all(ids.map((id) => read(`professions/${id}.json`)))).map(toProfession)
