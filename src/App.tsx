@@ -191,7 +191,7 @@ export function App() {
     history.pushState(null, '', `#${id}`)
     scrollTo(0, 0)
     setChosen(id)
-    // The mode is what you are playing, so it stays too.
+    // A new build is for the mode you were in. One that was already there keeps its own.
     setBuilds((all) => (all[id] ? all : { ...all, [id]: { ...emptyBuild(), mode } }))
     setPlay((p) => ({ ...newPlay(), underwater: p.underwater, boons: p.boons }))
   }

@@ -196,7 +196,7 @@ function parseDuration(text: string): Bonus | undefined {
 export function parseSigil(text: string): Bonus | undefined {
   const crit = /^\+(\d+)\s*% (?:de probabilidad de daño crítico|Critical Chance)$/.exec(text)
   if (crit) return { critChance: Number(crit[1]) }
-  const found = /^Aumentas? la duración del? (\S+?)(?: infligido un|:) (\d+)\s*%\.?$/.exec(text)
+  const found = /^Aumentas? la duración del? (\S+?)(?: infligid[oa] un|:)\s(\d+)\s*%\.?$/.exec(text)
     ?? /^Increase (?:the duration of )?inflicted (\S+?)(?: by| duration:) (\d+)%\.?$/i.exec(text)
   return found ? longer(found[1], found[2]) : parseDuration(text)
 }

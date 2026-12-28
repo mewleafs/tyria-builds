@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { GearFile } from '../scripts/data/types.ts'
 import { emptyBuild, setRace, setSkill, skillOptions, toProfession, type Build } from '../src/game.ts'
-import { parseRuneBonus, totals } from '../src/gear.ts'
+import { parseRuneBonus, parseSigil, totals } from '../src/gear.ts'
 import { fromLink, toLink } from '../src/link.ts'
 import type { PvpFile } from '../src/modes.ts'
 import { setMode, setPvp, setPvpSigil, withPvp } from '../src/pvp.ts'
@@ -75,4 +75,10 @@ test('a link keeps the mode and the PvP gear, and drops what does not exist', ()
   const wrong = { ...build, pvp: { amulet: 99999, rune: own.runes[0].id, relic: file.missingRelics[0], sigils: build.pvp.sigils } }
   assert.deepEqual({ ...back(toLink('Guardian', wrong)).pvp, sigils: null }, { amulet: null, rune: null, relic: null, sigils: null })
   assert.ok(amulets.length && runes.length)
+})
+
+test('every PvP sigil with a fixed bonus counts in both languages', () => {
+  for (const { name, description, gives } of file.sigils) {
+    for (const lang of ['es', 'en'] as const) assert.deepEqual(parseSigil(description![lang]), gives, `${name[lang]}: ${description![lang]}`)
+  }
 })

@@ -148,8 +148,8 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .top { display: flex; align-items: center; gap: 0 clamp(1rem, 2.2vw, 2rem); padding: 0.625rem var(--side) 0; }
 .brand { display: flex; align-items: center; gap: 0.625rem; color: inherit; text-decoration: none; }
 .logo { stroke: none; }
-.gem { fill: oklch(0.6 0.19 28); transition: fill 0.3s; }
-[data-profession] .gem { fill: oklch(0.66 0.15 var(--h)); }
+.logo .gem { fill: oklch(0.6 0.19 28); transition: fill 0.3s; }
+[data-profession] .logo .gem { fill: oklch(0.66 0.15 var(--h)); }
 .brand .logo { height: 3rem; }
 .brand h1, .brand b { display: block; font: 700 1.5rem/1 var(--serif); }
 .brand p { margin-top: 0.2rem; font-size: 0.875rem; line-height: 1; color: var(--soft); white-space: nowrap; }
