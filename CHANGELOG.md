@@ -12,7 +12,8 @@ Open beta: the editor is published at tyriabuilds.com. From here on, links keep 
 - Skill names of four lines no longer make the traits page a little taller than the window.
 - Closer to the game on a phone, after feedback that it wasn't clear there:
   - Skills 1 to 0 are always in sight, in a slim row over the tabs of traits and gear. A tap opens the whole bar.
-  - Each specialization is a strip as in the game, with the line that joins the chosen traits, and the three take about one screen instead of two. Only the chosen traits show their name; a tap says the others'. From 40rem wide every name shows, as on a computer.
+  - A line joins the chosen traits from left to right, as in the game. It goes between the columns, so it crosses no name. Each specialization is also about a quarter shorter, with its name and "Cambiar" in one row.
+  - From 40rem wide, such as a tablet or a phone held sideways, traits are strips as on a computer.
   - The skills view follows the game's order: weapon sets side by side, then legends or pets, boons, the profession's keys and the ten skills together. Land and water go last. The way out of a form takes the row over the tabs, so nothing moves.
   - The header is about half as high: who it is and "Compartir". Undo, new build, mode, race, profession and language are in "Menú".
 - Links are about half as long, and after the profession they only have letters and numbers. The ones from before still open, and turn into short ones. `docs/links.md` explains both formats: the long one is still the one to make links by hand.

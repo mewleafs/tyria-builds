@@ -163,7 +163,7 @@ On a wide screen: a slim top row (logo, character, tabs, actions), then the open
 | Under 67rem | The line under the wordmark goes. |
 | Under 60rem | Gear in two columns; its options open as a sheet. |
 | Under 56rem | Phone: four views (Rasgos, Equipo, Habilidades, Atributos) in a bar at the bottom, with the ten skills in a slim row over it in Rasgos and Equipo; a tap on it opens Habilidades. Header of two rows (brand, "Compartir" and "Menú"; then who it is), choosers as sheets, no orb. |
-| 40 to 56rem | The phone's views with two or three columns inside, and every trait with its name. |
+| 40 to 56rem | The phone's views with two or three columns inside, and the traits as strips. |
 
 Gaps are small, mostly 0.25 to 1rem. The side margin is `clamp(0.75rem, 1.8vw, 1.75rem)`, or what centers the page on a wide screen (`--side`). Over 1600 × 960 pixels the root font size grows with the window, up to 125%, and with it everything else; the clean view has its own scale. Under 56rem, main controls grow to 2.5 to 3rem high.
 
@@ -188,7 +188,7 @@ Names over a painting have a dark text shadow (`0 1px 5px #000, 0 1px 2px #000`)
 ## Components
 
 ### Painted strip (signature)
-The specialization's painting fills the strip, with its name and "Cambiar" at the lower left. The chosen trait has a 2px frame in the profession colour around its icon and name, full colour and bold text; the fixed trait has a rim of the same colour. The frame stops at 15rem and the lines take the rest of the width. A 2px line joins them from tier to tier, curved when the row changes, and never crosses a name. A name of three lines makes its frame grow without moving the rows. The other traits are grey and dim, and light up on hover. An empty strip lists every specialization that fits, one click away. Under 56rem the name and "Cambiar" go in a row on top. Under 40rem only the chosen traits show their name, under their column, and a tap opens the details of any other; the line stays.
+The specialization's painting fills the strip, with its name and "Cambiar" at the lower left. The chosen trait has a 2px frame in the profession colour around its icon and name, full colour and bold text; the fixed trait has a rim of the same colour. The frame stops at 15rem and the lines take the rest of the width. A 2px line joins them from tier to tier, curved when the row changes, and never crosses a name. A name of three lines makes its frame grow without moving the rows. The other traits are grey and dim, and light up on hover. An empty strip lists every specialization that fits, one click away. Under 56rem the name and "Cambiar" go in a row on top. Under 40rem the painting becomes a banner over three columns: the fixed trait on top, then the three to choose, each with its name below. There the line joins only the chosen traits, and changes rows between the columns, where it crosses no name.
 
 ### Plates
 For what comes in twos: weapon sets, legends and pets. A click puts it in use; a click on the one in use, or its arrow, opens its chooser. In use: `raised` with a gold border. The other: `soft` text and grey icons. A form such as a shroud adds a green-bordered plate with "Salir", over the weapon sets on a wide screen, under them on a smaller one, and over the tabs on a phone, where the row of skills goes in the other views. Except on phones, builds that have a form keep its room empty until then, so that opening it leaves the bar as it was (only names of four lines still push it). A switch between two halves of skills 6 to 0, such as the vindicator's, adds none: its key is lit and goes back.
@@ -250,7 +250,7 @@ Short and only to explain: a chooser rises (0.18s), a sheet slides up (0.28s), w
 - **Do** show the source's icon beside any number that is raised.
 - **Do** open every new choice with the existing chooser, so it becomes a sheet on phones by itself.
 - **Do** put the arrow on every skill that can be changed, and only on those.
-- **Do** write the name of every trait, skill and piece on the page, not only on hover. The exceptions, for lack of room, are the traits that aren't chosen under 40rem and the slim row of skills.
+- **Do** write the name of every trait, skill and piece on the page, not only on hover. The only exception, for lack of room, is the slim row of skills on phones.
 
 ### Don't:
 - **Don't** add a light theme.

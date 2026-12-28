@@ -97,17 +97,29 @@ const MIDDLE = rowAt(1)
 /** It leaves and arrives level, so that it goes into each trait's frame without a corner. */
 const curve = (from: number, to: number) => `M0 ${from}C14 ${from} 10 ${to} 24 ${to}`
 
+/**
+ * On a phone, from a chosen trait to the next one, in 24 × 96 units between the first row of icons and the last. It
+ * changes rows between the columns, where it crosses no name.
+ */
+const elbow = (from: number, to: number) => {
+  if (from === to) return `M0 ${from}H24`
+  const bend = to > from ? 5 : -5
+  return `M0 ${from}H9Q12 ${from} 12 ${from + bend}V${to - bend}Q12 ${to} 15 ${to}H24`
+}
+
 function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: SpecLine; onTrait?: (tier: number, id: number) => void }) {
   const details = useDetails()
   const data = profession.specializations.get(spec.id)!
   const trait = (id: number) => profession.traits.get(id)!
+  /** Where the chosen one of a tier is, from the top. None is -1. */
+  const rowOf = (tier: number) => data.major_traits.slice(tier * 3, tier * 3 + 3).findIndex((id) => id === spec.traits[tier])
   return (
     <>
       {[0, 1, 2].map((tier) => {
         const minor = trait(data.minor_traits[tier])
         const majors = data.major_traits.slice(tier * 3, tier * 3 + 3).map(trait)
         const picked = spec.traits[tier]
-        const row = majors.findIndex((m) => m.id === picked)
+        const row = rowOf(tier)
         return (
           <div key={tier} className="tier">
             <button type="button" className="minor" aria-label={t(`${minor.name}, rasgo fijo`, `${minor.name}, minor trait`)} {...details(minor)}>
@@ -130,14 +142,17 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
                   <span><Words>{major.name}</Words></span>
                 </button>
               ))}
+              {row >= 0 && rowOf(tier + 1) >= 0 && (
+                <svg className="step" viewBox="0 0 24 96" preserveAspectRatio="none" aria-hidden="true">
+                  <path d={elbow(row * 48, rowOf(tier + 1) * 48)} vectorEffect="non-scaling-stroke" />
+                </svg>
+              )}
             </div>
             {tier < 2 && (
               <svg className="path" viewBox="0 0 24 144" preserveAspectRatio="none" aria-hidden="true">
                 {row >= 0 && <path d={curve(rowAt(row), MIDDLE)} vectorEffect="non-scaling-stroke" />}
               </svg>
             )}
-            {/* On a phone only the chosen one has room for its name, under its column. */}
-            <p className="picked" aria-hidden="true">{row >= 0 && <Words>{majors[row].name}</Words>}</p>
           </div>
         )
       })}
