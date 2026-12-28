@@ -7,3 +7,5 @@
 - The slim row of skills on phones has no names.
 - Everything in `DESIGN.md` under "Don't" and every "Decision" of `CLAUDE.md`: always dark, no visitor tracking, no explanations of how the game works, no confirmation dialogs, game wording as ArenaNet or the wiki writes it.
 - Food, utility items and each relic's numbers per mode are missing features, already in `BACKLOG.md`.
+- Known and waiting for the owner or in `BACKLOG.md`: the clean view doesn't say which attunement it shows; what about a dozen traits add to skills shows the numbers of every mode.
+- On a phone the field for a game code goes after the professions.

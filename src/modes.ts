@@ -117,6 +117,51 @@ export function factsIn<T extends WithFacts>(mode: Mode, kind: 'skills' | 'trait
   }
 }
 
+/** What a trait gives for each point of initiative: the skill's own cost says which number is this mode's. */
+const PER_INITIATIVE: Record<number, Record<Mode, number>> = {
+  1238: { pve: 151.2, pvp: 151.2, wvw: 151.2 },
+  1884: { pve: 2, pvp: 1, wvw: 2 },
+}
+/** Its numbers on other skills don't go the same way as its own. */
+const NOT_ALIKE = [2055]
+
+/**
+ * What a trait adds to a skill comes from the API with the numbers of every mode, one after another. The trait's own facts,
+ * already sorted by mode, say which one counts here. Where they don't, all of them stay.
+ */
+export function addedIn<T extends WithFacts>(mode: Mode, record: T, traits: Map<number, WithFacts>, file: ModesFile): T {
+  const { traited_facts } = record
+  if (!traited_facts) return record
+  const groups = new Map<string, Fact[]>()
+  for (const fact of traited_facts) {
+    if (fact.overrides !== undefined) continue
+    const key = JSON.stringify([fact.requires_trait, fact.type, fact.text, fact.status, (fact.prefix as Fact | undefined)?.status])
+    groups.set(key, [...(groups.get(key) ?? []), fact])
+  }
+  const out = new Set<Fact>()
+  for (const group of groups.values()) {
+    if (group.length === 1) continue
+    const id = group[0].requires_trait as number
+    const amount = (f: Fact) => JSON.stringify([f.value, f.duration, f.percent, f.apply_count])
+    let stay = group.filter((f, i) => group.findIndex((other) => amount(other) === amount(f)) === i)
+    const each = PER_INITIATIVE[id]?.[mode]
+    const patch = file.traits[id]?.[mode]?.facts
+    if (each && typeof record.initiative === 'number') {
+      const far = (f: Fact) => Math.abs(Number(f.value) - each * (record.initiative as number))
+      stay = [stay.reduce((a, b) => (far(b) < far(a) ? b : a))]
+    } else if (patch && !NOT_ALIKE.includes(id)) {
+      const own = (traits.get(id)?.facts ?? []).map((f, i) => ({ f, here: patch[i] !== null })).filter(({ f }) => (f.status ? f.status === group[0].status : f.type === group[0].type && f.text === group[0].text))
+      const is = (here: boolean) => (f: Fact) => own.some((o) => o.here === here && amount(o.f) === amount(f))
+      const known = stay.filter(is(true))
+      const rest = stay.filter((f) => !is(false)(f))
+      if (known.length) stay = known
+      else if (rest.length) stay = rest
+    }
+    for (const fact of group) if (!stay.includes(fact)) out.add(fact)
+  }
+  return out.size ? { ...record, traited_facts: traited_facts.filter((f) => !out.has(f)) } : record
+}
+
 /** Some of its numbers in this mode aren't known, and what shows is PvE's. */
 export const isPartial = (mode: Mode, kind: 'skills' | 'traits', id: number, { partial }: ModesFile) =>
   mode !== 'pve' && partial[kind].includes(id)

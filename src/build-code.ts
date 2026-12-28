@@ -36,9 +36,9 @@ export interface BuildCode {
   versions: number[]
 }
 
-/** Nothing if the text isn't a build code. */
+/** Nothing if there is no build code in the text. In brackets it can have anything around, as in a video's description. */
 export function readCode(text: string): BuildCode | undefined {
-  const [, code] = /^\s*\[?&?([A-Za-z0-9+/]+=*)\]?\s*$/.exec(text) ?? []
+  const [, code] = /\[&(DQ[A-Za-z0-9+/]+=*)\]/.exec(text) ?? /^\s*\[?&?([A-Za-z0-9+/]+=*)\]?\s*$/.exec(text) ?? []
   if (!code) return undefined
   let bytes: Uint8Array
   try {

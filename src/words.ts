@@ -210,7 +210,7 @@ export function sumUp(bonuses: string[]): string[] {
 
 /** English doesn't break by syllables that a rule can find, so only after these beginnings and before these endings. */
 const ENGLISH_BREAKS = new RegExp([
-  '(?<=^(?:over|under|super|counter|inter|hydro|photo|electro|techno|neuro|spear|smoke|soul|spine|bristle|thunder|after|blood|other|day|shatter|trans|heart|earth|arche))(?=.{3})',
+  '(?<=^(?:over|under|great|ground|super|counter|inter|hydro|photo|electro|techno|neuro|spear|smoke|soul|spine|bristle|thunder|after|blood|other|day|shatter|trans|heart|earth|arche))(?=.{3})',
   '(?<=^(?:con|com|dis|ex|ef|di(?=men)|re(?=gen|juv|pl|con|cup|in|l|sis)|un(?!der)|en(?=[^aeiou])|in(?!ter)(?=[^aeiou])|im(?=m|p)))(?=.{4})',
   '(?<=.{3})(?=(?:storm|strike|thrower|step|fall|squall|spike|stinger|hunter|keeper|digger|crush|razor|guard|lands|shooter|bender|trail)$)',
   '(?<=.{3})(?=(?:[st]ion|ment|ity|(?<!\\1(.))ing)s?$)',

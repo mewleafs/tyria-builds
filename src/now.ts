@@ -34,6 +34,8 @@ export interface Cell {
 }
 
 export interface KeyCell extends Cell {
+  /** Only the place of one that a form of this build adds, so that the rest don't move then. */
+  reserved?: boolean
   from?: string
   /** Shown in place of the skill's own name. */
   name?: string
@@ -172,6 +174,8 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   const everyWeaponSkill = [0, 1].flatMap((i) => (elementalist ? pairs.flatMap((pair) => skillsOf(i, pair)) : skillsOf(i)))
   // So does what a key does in each attunement, such as the jade sphere.
   const own = mechanics(profession, view, attunements[0])
+  const added = [...new Set(own.sets.flatMap((s) => s.rows.flatMap((r) => r.keys ?? [])))].filter((key) => keys.every((k) => k.key !== key))
+  if (added.length) keys = [...added.map((key) => ({ key, skill: null, reserved: true })), ...keys].sort((a, b) => rank(a.key) - rank(b.key))
   const every = elementalist ? { ...own, keys: ELEMENTS.flatMap((e) => mechanics(profession, view, e).keys) } : own
   const forms = own.sets.filter((s) => !s.slots && s.id !== OVERLOADS && !LISTS.includes(s.id))
   const counting = [...boonsThatCount(profession, view)]

@@ -102,6 +102,7 @@ test('what a code does not say stays', () => {
 test('anything else is not a build code', () => {
   for (const text of ['', 'hola', '[&AgEAWgAA]', '[&DQk=]', 'https://tyriabuilds.com/#Mesmer.1', '[&DQkO']) assert.equal(readCode(text), undefined, text)
   assert.ok(readCode(`  ${REVENANT.slice(2, -1)} `))
+  assert.deepEqual(readCode(`Mi build: ${REVENANT} (raids)`), readCode(REVENANT), 'with text around, as in the description of a video')
 })
 
 test("the picked versions of the hammer's skills go in the code and in the link", () => {

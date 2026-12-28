@@ -6,7 +6,7 @@ import { t } from '../i18n.ts'
 import type { Mode } from '../modes.ts'
 import { race as raceName, RACE_IDS } from '../words.ts'
 import { Down, Options } from './Options.tsx'
-import { Popover, useClose } from './Popover.tsx'
+import { Popover, useClose, usePhone } from './Popover.tsx'
 import { Paste } from './Share.tsx'
 
 /** The game's Spanish says these in English too. */
@@ -229,9 +229,20 @@ export function Create({ professions, saved, mode, race, onCode, onMode, onRace,
   onRace: (id: string | null) => void
   onProfession: (id: string) => void
 }) {
+  const phone = usePhone()
+  const code = (
+    <section className="create-code">
+      <h2>{t('¿Tienes un código del juego?', 'Do you have a build code from the game?')}</h2>
+      <Paste onCode={onCode} />
+      <p className="hint">{t('No lleva equipo, ni dice en qué set va cada arma.', 'It holds no gear, nor which set each weapon goes in.')}</p>
+    </section>
+  )
   return (
     <main className="create">
-      <h1 data-title tabIndex={-1}>{t('Crea tu build', 'Create your build')}</h1>
+      <div className="create-top">
+        <h1 data-title tabIndex={-1}>{t('Crea tu build', 'Create your build')}</h1>
+        {!phone && code}
+      </div>
       <div className="create-first">
         <section>
           <h2>{t('Modo de juego', 'Game mode')}</h2>
@@ -252,10 +263,7 @@ export function Create({ professions, saved, mode, race, onCode, onMode, onRace,
           ))}
         </div>
       </section>
-      <section className="create-code">
-        <h2>{t('¿Tienes un código del juego?', 'Do you have a build code from the game?')}</h2>
-        <Paste onCode={onCode} />
-      </section>
+      {phone && code}
     </main>
   )
 }

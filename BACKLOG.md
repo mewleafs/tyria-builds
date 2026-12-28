@@ -9,6 +9,7 @@ Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 - [ ] Show it to Spanish-speaking guilds
 
 ## Later
+- [ ] What some traits add to skills still shows the numbers of every mode, because the trait's own facts don't say which is which: Enhanced Capacity Storage Unit, Overflowing Thirst, Eclipse, Over Shield, Sand Savant, Mantle of Sand, Mechanical Genius, Elevated Bond, Spectacular Sphere, Eternal Armory, Arcane Resurrection, Evocation and Speed of Synergy. Check them in the English wiki, and add them to `addedIn` in `src/modes.ts`
 - [ ] Other versions of a weapon skill, which `NOT_A_STEP` in `src/chains.ts` leaves out of the chains: what a trait replaces, such as Glacial Blow
 - [ ] `npm run data`: the API gives another slot or elite specialization for about ten skills from one download to the next (Worldly Impact lost its own on 2026-12-28), so check those before saving
 - [ ] Food and utility items

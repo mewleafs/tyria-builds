@@ -14,6 +14,13 @@ Open beta: the editor is published at tyriabuilds.com. From here on, links keep 
   - The first combination picked for the gear no longer moves the list, and in a low window the list starts higher.
   - "Usar" no longer covers the boons, nor the end of a long name on a phone.
   - With the keyboard, a list of options is one stop, with arrows inside. Choosing a specialization goes on to its traits, and a skill of the phone's slim row to the same skill in the whole bar.
+  - The way out of a shroud or another form was under the skills on most phones, and now works.
+  - A game code can be pasted with text around, and so can a link of the site. A text without a code says so. On a computer the field is at the top of the first screen, which also warns about what a code doesn't hold.
+  - What a trait adds to a skill shows the number of the game mode instead of the ones of every mode, except in a few skills.
+  - "Nueva build" stays in the same game mode.
+  - After a click, details wait for the pointer to move before opening for what the click brought under it.
+  - The untamed's keys no longer move when unleashing, and "Esquiva" no longer covers its skill's name.
+  - At 200% zoom the skill bar goes with the page. With the system's high contrast, what is chosen has an outline.
   - A new build reloads well before anything is chosen, since its address says its version.
   - Lines that had only a number now say that it's the damage to a defiance bar, and wells say "Pozo" in Spanish.
 - Ambush and stealth are states of their own, each with a button beside the profession's keys:

@@ -8,7 +8,8 @@ import { buildModes } from '../scripts/data/modes.ts'
 import { buildPvp, parseGives } from '../scripts/data/pvp.ts'
 import { templates, Wiki } from '../scripts/data/wiki.ts'
 import { CONDITIONAL, TRAITS } from '../src/gear.ts'
-import { liveFacts } from '../src/live.ts'
+import { toProfession } from '../src/game.ts'
+import { inMode, liveFacts } from '../src/live.ts'
 import { CONDITIONAL_IN, factsIn, isPartial, statIn, TRAITS_IN, type Mode, type ModesFile, type PvpFile } from '../src/modes.ts'
 
 const page = (id: number, split: string, rest: string) => ({
@@ -136,6 +137,18 @@ const MODES: Mode[] = ['pve', 'pvp', 'wvw']
 test('Fireball does less damage in PvP and WvW', () => {
   const multiplier = (mode: Mode) => factsIn(mode, 'skills', records.skills.get(5491)!, modes).facts!.find((f) => f.type === 'Damage')!.dmg_multiplier
   assert.deepEqual(MODES.map(multiplier), [1.4, 0.666, 0.666])
+})
+
+test('what a trait adds to a skill comes with one number, the one of the mode', async () => {
+  const added = async (id: string, skill: number, trait: number, mode: Mode) => {
+    const p = inMode(toProfession(JSON.parse(await readFile(new URL(`../public/data/es/professions/${id}.json`, import.meta.url), 'utf8'))), mode, modes)
+    return p.skills.get(skill)!.traited_facts!.filter((f) => f.requires_trait === trait && f.overrides === undefined).map((f) => f.duration ?? f.value)
+  }
+  // Cry of Frustration with Bountiful Disillusionment: the trait's own facts say which is which.
+  assert.deepEqual(await Promise.all((['pve', 'pvp', 'wvw'] as const).map((m) => added('Mesmer', 10190, 1687, m))), [[8], [5], [5]])
+  // Vault with Staff Master: 2 for each of 5 points of initiative in PvE, 1 for each of 6 in PvP.
+  assert.deepEqual(await added('Thief', 30597, 1884, 'pve'), [10])
+  assert.deepEqual(await added('Thief', 30597, 1884, 'pvp'), [6])
 })
 
 test('every saved change goes to a fact that exists', () => {

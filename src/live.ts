@@ -3,7 +3,7 @@
 
 import type { Fact } from '../scripts/data/types.ts'
 import type { Profession, Skill, Trait } from './game.ts'
-import { factsIn, isPartial, type Mode, type ModesFile } from './modes.ts'
+import { addedIn, factsIn, isPartial, type Mode, type ModesFile } from './modes.ts'
 import { withListed } from './effects.ts'
 import { lang } from './i18n.ts'
 
@@ -11,7 +11,7 @@ import { lang } from './i18n.ts'
 export function inMode(profession: Profession, mode: Mode, modes: ModesFile): Profession {
   const all = <T extends Skill | Trait>(kind: 'skills' | 'traits', records: Map<number, T>) =>
     new Map([...records].map(([id, record]) => {
-      const own = withListed(factsIn(mode, kind, record, modes, lang()), mode)
+      const own = withListed(addedIn(mode, factsIn(mode, kind, record, modes, lang()), profession.traits, modes), mode)
       return [id, isPartial(mode, kind, id, modes) ? { ...own, partial: true } : own]
     }))
   return { ...profession, skills: all('skills', profession.skills), traits: all('traits', profession.traits) }

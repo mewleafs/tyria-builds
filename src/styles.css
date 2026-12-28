@@ -220,6 +220,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 /* First visit */
 
 .create { width: min(76rem, 100%); margin: auto; padding: 2rem var(--margin); display: grid; gap: 2rem; }
+.create-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: inherit; }
 .create h1 { font: 700 clamp(2.25rem, 5vw, 3.25rem)/1 var(--serif); }
 .create section { display: grid; gap: 0.5rem; }
 .create h2 small { font-size: 1rem; font-weight: 400; color: var(--soft); }
@@ -638,7 +639,7 @@ button.skill:hover > img { box-shadow: 0 0 0 1px var(--soft); }
 .switch { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.625rem; }
 .switch output { min-width: 2.25rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 
-input[type='range'] { appearance: none; width: 100%; height: 1.25rem; margin: 0; background: none; cursor: pointer; }
+input[type='range'] { appearance: none; width: 100%; height: 1.5rem; margin: 0; background: none; cursor: pointer; }
 input[type='range']::-webkit-slider-runnable-track { height: 0.375rem; border-radius: var(--radius); background: linear-gradient(90deg, var(--up) var(--fill), var(--line) var(--fill)); }
 input[type='range']::-moz-range-track { height: 0.375rem; border-radius: var(--radius); background: var(--line); }
 input[type='range']::-moz-range-progress { height: 0.375rem; border-radius: var(--radius); background: var(--up); }
@@ -821,6 +822,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 }
 /* A low window: a smaller bar, to leave the three lines in sight. */
 @media (min-width: 56rem) and (max-height: 48rem) {
+  .create { padding-top: 1rem; gap: 1.25rem; }
   .hud { padding-block: 0.625rem 0.5rem; }
   .hud-left, .hud-right { row-gap: 0.5rem; }
   .hud .bar .skill > img, .hud .bar .skill > .hole, .hud .bar .skill .mark { width: min(3rem, 100% - 0.25rem); }
@@ -834,6 +836,11 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .orb b { font-size: 1.5rem; }
   .app .sheet { padding-block: 0.625rem; }
   .app .tier { --row: 2.5rem; }
+}
+/* With so little height, such as at 200% zoom, the bar goes with the page instead of covering half of it. */
+@media (min-width: 56rem) and (max-width: 79.99rem) and (max-height: 36rem) {
+  :root:root { --covered: 0.75rem; }
+  .hud.hud { position: relative; }
 }
 /* Next to the numbers a column is at its narrowest here, and the longest names need all of it. */
 @media (min-width: 80rem) and (max-width: 92rem) {
@@ -858,14 +865,14 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .app .majors { gap: 0.25rem; }
   .app .path { height: calc((var(--row) + 0.25rem) * 3); }
   .app .sheet { padding-top: 0.5rem; }
-  .keys:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .keys:not(:has(> :nth-child(4))) .skill { display: flex; align-items: center; min-height: 1.875rem; padding-left: 2.25rem; text-align: left; }
-  .keys:not(:has(> :nth-child(4))) .skill > :is(img, .hole, .mark, .steps) { position: absolute; left: 0; top: 0; width: 1.875rem; margin: 0; }
-  .keys:not(:has(> :nth-child(4))) .skill > :is(.mark, .steps) { top: 1.875rem; }
-  .keys:not(:has(> :nth-child(4))) .mark .down { bottom: 1px; }
-  .keys:not(:has(> :nth-child(4))) .steps b { margin-top: -0.625rem; }
-  .keys:not(:has(> :nth-child(4))) kbd { left: -0.375rem; }
-  .keys:not(:has(> :nth-child(4)))[data-change] .skill > span:not(.hole) { min-height: 0; }
+  .keys[data-few] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .keys[data-few] .skill { display: flex; align-items: center; min-height: 1.875rem; padding-left: 2.25rem; text-align: left; }
+  .keys[data-few] .skill > :is(img, .hole, .mark, .steps) { position: absolute; left: 0; top: 0; width: 1.875rem; margin: 0; }
+  .keys[data-few] .skill > :is(.mark, .steps) { top: 1.875rem; }
+  .keys[data-few] .mark .down { bottom: 1px; }
+  .keys[data-few] .steps b { margin-top: -0.625rem; }
+  .keys[data-few] kbd { left: -0.375rem; }
+  .keys[data-few][data-change] .skill > span:not(.hole) { min-height: 0; }
 }
 /* The narrowest of these, where a skill's name can take four lines. */
 @media (min-width: 80rem) and (max-width: 84rem) and (max-height: 44rem) {
@@ -995,7 +1002,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .professions button { min-height: 4.75rem; font-size: 1.375rem; }
   .professions [data-profession='Thief'] { --art-width: 44rem; }
   .create { gap: 1.25rem; }
-  .create-first { grid-template-columns: minmax(0, 1fr); }
+  .create-first, .create-top { grid-template-columns: minmax(0, 1fr); }
   .create .segments { flex-wrap: wrap; padding-left: 1px; }
   .create .segments button { margin-left: -1px; }
 
@@ -1049,7 +1056,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .hud-weapons, .hud-left, .hud-right, .hud-side { display: contents; }
   .hud :is(.gains, .keys, .bar, .segments, .hud-side > .button) { grid-column: 1 / -1; }
   /* The way out of a form takes the strip's place, so that opening one moves nothing. */
-  .hud .form { position: fixed; inset: auto 0 calc(var(--tabs) + env(safe-area-inset-bottom)); min-height: var(--strip); padding-inline: var(--side); border-width: 1px 0 0; border-radius: 0; }
+  .hud .form { position: fixed; z-index: 1; inset: auto 0 calc(var(--tabs) + env(safe-area-inset-bottom)); min-height: var(--strip); padding-inline: var(--side); border-width: 1px 0 0; border-radius: 0; }
   .hud .form:empty { display: none; }
   .hud-panel { display: contents; }
   .app:has(.form:not(:empty)) + .legal { padding-bottom: calc(var(--tabs) + var(--strip) + 1.5rem + env(safe-area-inset-bottom)); }
@@ -1063,6 +1070,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .plate-change { width: 2.75rem; }
   .orb { display: none; }
   /* The finger gets more room than what shows. */
+  input[type='range'] { height: 2.5rem; }
   .use { min-height: 1.75rem; }
   .use::after { content: ''; position: absolute; inset: -0.75rem -0.25rem 0; }
   .gains { --gain: 2.5rem; min-height: 0; }
@@ -1139,6 +1147,10 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .app:has(.who) .brand > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
+/* Colours of the system: what is chosen or in use can't be only a background or a shadow. */
+@media (forced-colors: active) {
+  :is([aria-pressed='true'], [aria-selected='true'], .plate[data-active='true'], .steps [data-on]) { outline: 2px solid Highlight; outline-offset: -2px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .change, .loading i { animation: none; }

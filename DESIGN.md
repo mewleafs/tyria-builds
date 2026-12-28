@@ -164,6 +164,7 @@ On a wide screen: a slim top row (logo, character, tabs, actions), then the open
 |---|---|
 | Over 110rem | The page stops growing and stays in the middle; only the background of the skill bar goes on to the edges. |
 | 80rem and up | Everything in one row, with the attributes always in sight. The plates' weapon icons show from 96rem. Up to 92rem the attributes take 17rem, the gear's side columns 14.5rem, and the traits' names are a step smaller. |
+| Under 36rem high, 56 to 80rem wide (200% zoom) | The skill bar goes with the page instead of staying at the bottom. |
 | Under 48rem high, from 56rem wide | A lower skill bar and tighter trait rows. |
 | Under 44rem high, from 80rem wide | Strips of 7.5rem, so that the three show. Up to three F keys have their names beside them. |
 | Under 80rem | The attributes go above the sheet in three columns; the plates go over the skills. |
@@ -204,7 +205,7 @@ For what comes in twos: weapon sets, legends and pets. A click puts it in use; a
 ### Skills
 The icon with its key in the upper left corner and its name below.
 - **Can be changed:** a gold arrow in the lower right corner, or a plus while empty.
-- **Changes the bar** (attunements, shrouds): no arrow; a green ring while it is on.
+- **Changes the bar** (attunements, shrouds): no arrow; a green ring while it is on. The place of a key that it adds is empty until then, so that the rest don't move.
 - **Comes with something else** (weapon skills): no arrow; it only shows its details.
 - **Has a chain:** a dot per step over the bottom of the icon, gold for the current one. A click goes to the next step, and from the last to the first. Skills 6 to 0, whose click opens the chooser, do it with the small "Usar" button, 1.5rem high, over the top of the icon and clear of the boons. Changing weapons, form or attunement goes back to the first step.
 - **Has two versions to pick:** the gold arrow of the chosen skills. A click opens a chooser with both. Only the ranger's hammer has them.
@@ -232,7 +233,7 @@ Hovering sums up what gives one; a click opens a chooser panel. A boon that chan
 **Lit:** while a boon is hovered or its panel is open, the traits and skills behind it have a green ring and glow. It doesn't move.
 
 ### Details
-A box on hover, after 150 ms (none between neighbours), or on keyboard focus. It closes with what it is about, and doesn't open over a chooser that a click has just opened. It goes beside an open chooser when there is room, and over what is in the skill bar, so that it doesn't cover its neighbours. On touch, a bottom sheet for what isn't a chooser: a tap never changes the build, and what a click would do is a button at the foot of the sheet ("Elegir", "Quitar", "Usar"). Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it, and so does the button at the foot ("Pasar a …").
+A box on hover, after 150 ms (none between neighbours), or on keyboard focus. After a click it waits for the pointer to move. It closes with what it is about, and doesn't open over a chooser that a click has just opened. It goes beside an open chooser when there is room, and over what is in the skill bar, so that it doesn't cover its neighbours. On touch, a bottom sheet for what isn't a chooser: a tap never changes the build, and what a click would do is a button at the foot of the sheet ("Elegir", "Quitar", "Usar"). Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it, and so does the button at the foot ("Pasar a …").
 
 ### Clean view
 The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere, and in a taller window it stays in the middle; under 1100 pixels wide it stacks like the phone layout. There are always three strips, and one that isn't chosen is a quiet empty panel; the rest of what isn't chosen is left out. The profession's keys go in a line under the strips, without the attunements, and "en uso" in green marks the weapon set and legend that the numbers are for. Letters are bigger than in the editor: at 1080p, about 24px for names and numbers and 21px under them (20px under the skills when there are four bars). A build that doesn't fit gets the editor's sizes (`data-dense`). The gear says each combination of attributes once, over the icons of its pieces, then runes, relic, infusions and each set's sigils. Only the chosen traits are named, and the next steps of a skill are small icons under it. Nothing in it changes the build, and the exit button fades while the mouse rests. The exit button and the key labels keep their size when the picture shrinks, and on a phone the header stays on top.
@@ -246,7 +247,7 @@ The build as one picture for videos and screenshots: painted strips on the left,
 ### Notices and undo
 - **Damaged link:** a line with a red border under the header, that names the parts that are missing, with a button to see them and "Cerrar". It goes away with the first change.
 - **Undo and redo:** two arrows in the header, words in the phone's menu. They open the view where the change is, and a screen reader hears what it was. Nothing asks for confirmation.
-- **Nueva build:** a chooser with both ways to start: from scratch, or from a game code. From scratch empties only the profession on screen, and the first screen offers to bring it back ("Recuperar").
+- **Nueva build:** a chooser with both ways to start: from scratch, in the same game mode, or from a game code. The field for a code takes it with any text around, or a link of the site; what isn't one is said under it. On the first screen it sits beside the title, and last on a phone. From scratch empties only the profession on screen, and the first screen offers to bring it back ("Recuperar").
 - **Back:** on a phone, the browser's Back closes the open sheet, and everywhere it leaves the clean view (`src/back.ts`). It never undoes a change.
 - **Saved builds:** each profession keeps its build until the page is closed or reloaded, and the text says so. A profession with a saved build says "Seguir con tu build" on the first screen.
 

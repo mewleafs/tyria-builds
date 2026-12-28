@@ -1,8 +1,8 @@
-import { useEffect, useId, useState, type ChangeEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { readCode, toCode, type BuildCode } from '../build-code.ts'
 import type { Build, Profession } from '../game.ts'
 import { t } from '../i18n.ts'
-import { toLink } from '../link.ts'
+import { fromLink, toLink } from '../link.ts'
 import { Down } from './Options.tsx'
 import { Popover, useClose, usePhone } from './Popover.tsx'
 
@@ -77,9 +77,18 @@ export function Paste({ onCode }: { onCode: (code: BuildCode) => void }) {
   const [wrong, setWrong] = useState(false)
   const close = useClose()
   const hint = useId()
+  const message = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { if (wrong) message.current?.scrollIntoView({ block: 'nearest' }) }, [wrong])
   const read = (e: ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value
     setText(next)
+    // A link of the site is as good as a code: it opens as when it's pasted in the address.
+    const [link] = /#[A-Z][a-z]+\.[\w-]{8,}/.exec(next) ?? []
+    if (link && fromLink(link)) {
+      close()
+      location.hash = link
+      return
+    }
     const code = readCode(next)
     if (!code) return setWrong(next.trim() !== '' && /^insertFrom(Paste|Drop)/.test((e.nativeEvent as InputEvent).inputType))
     close()
@@ -100,10 +109,15 @@ export function Paste({ onCode }: { onCode: (code: BuildCode) => void }) {
         onBlur={() => setWrong(text.trim() !== '')}
         onKeyDown={(e) => { if (e.key === 'Enter') setWrong(text.trim() !== '') }}
       />
-      {wrong && <p id={hint} className="wrong" role="alert">{t(
-        'El código no está completo. Cópialo entero del panel de builds del juego: empieza por [&DQ y termina en ].',
-        'The code isn’t whole. Copy all of it from the game’s build panel: it starts with [&DQ and ends with ].',
-      )}</p>}
+      {wrong && <p id={hint} ref={message} className="wrong" role="alert">{/&DQ/.test(text)
+        ? t(
+          'El código no está completo. Cópialo entero del panel de builds del juego: empieza por [&DQ y termina en ].',
+          'The code isn’t whole. Copy all of it from the game’s build panel: it starts with [&DQ and ends with ].',
+        )
+        : t(
+          'Aquí no hay ningún código de build. Se copia en el panel de builds del juego: empieza por [&DQ y termina en ].',
+          'There is no build code here. Copy it from the game’s build panel: it starts with [&DQ and ends with ].',
+        )}</p>}
     </>
   )
 }

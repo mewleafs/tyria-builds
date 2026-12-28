@@ -36,8 +36,9 @@ export function Hud(props: HudProps) {
         <FormPlate {...props} />
       </div>
       <div className="hud-left">
-        <ul className="keys" data-change={now.keysChange || undefined}>
-          {now.keys.map((k, i) => <li key={i}><Key {...props} cell={k} /></li>)}
+        {/* A key that is a word, such as "Esquiva", needs its name below. */}
+        <ul className="keys" data-change={now.keysChange || undefined} data-few={(now.keys.length < 4 && now.keys.every((k) => k.key.length < 3)) || undefined}>
+          {now.keys.map((k, i) => (k.reserved ? <li key={i} aria-hidden="true" /> : <li key={i}><Key {...props} cell={k} /></li>))}
         </ul>
         <ul className="bar">{now.bar.map((cell) => <li key={cell.key}>{cell.versions ? <Version {...props} cell={cell} versions={cell.versions} /> : <Plain cell={cell} {...props} />}</li>)}</ul>
       </div>
@@ -65,7 +66,7 @@ export function SkillStrip({ now: { bar, slots }, onOpen }: { now: Now; onOpen: 
   const open = (e: MouseEvent, at: number, info: Info | null) => {
     onOpen()
     const button = document.querySelectorAll<HTMLElement>('.hud .bar > li')[at]?.querySelector<HTMLElement>('button')
-    ;(button ?? document.querySelector<HTMLElement>('.hud'))?.focus({ preventScroll: true })
+    ;(button ?? document.querySelector<HTMLElement>('.hud button'))?.focus({ preventScroll: true })
     if (button && info && isTouch(e)) showDetails(info, button)
   }
   return (

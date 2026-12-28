@@ -143,8 +143,16 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
   const id = useId()
   const timer = useRef(0)
   const closed = useRef(-Infinity)
+  /** Where the last click was, until the pointer moves: what a click brings under it wasn't pointed at. */
+  const clicked = useRef<{ x: number; y: number }>(null)
+  const under = useRef<Shown>(null)
   const show = useCallback<Show>((next, waits) => {
     clearTimeout(timer.current)
+    under.current = null
+    if (waits && clicked.current) {
+      under.current = next
+      return
+    }
     if (waits && performance.now() - closed.current > NEIGHBOUR_MS) {
       // Not over the chooser that a quick click has just opened.
       timer.current = window.setTimeout(() => { if (next!.anchor.isConnected && next!.anchor.ariaExpanded !== 'true') setShown(next) }, HOVER_MS)
@@ -155,6 +163,21 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
       return next
     })
   }, [])
+  useEffect(() => {
+    const onDown = (e: globalThis.PointerEvent) => { clicked.current = { x: e.clientX, y: e.clientY } }
+    const onMove = (e: globalThis.PointerEvent) => {
+      if (!clicked.current || (clicked.current.x === e.clientX && clicked.current.y === e.clientY)) return
+      clicked.current = null
+      const next = under.current
+      if (next?.anchor.matches(':hover')) show(next, true)
+    }
+    addEventListener('pointerdown', onDown, true)
+    addEventListener('pointermove', onMove, true)
+    return () => {
+      removeEventListener('pointerdown', onDown, true)
+      removeEventListener('pointermove', onMove, true)
+    }
+  }, [show])
   const follow = useCallback<Shared['follow']>(
     // The sheet takes the focus away from what opened it, and stays.
     (anchor, info) => setShown((now) => (now?.anchor === anchor && now && (info || !now.sheet) ? info && { ...now, info } : now)), [],

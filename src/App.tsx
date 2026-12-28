@@ -127,7 +127,8 @@ export function App() {
     waiting.current = undefined
     setChosen(null)
     setRaceChoice(null)
-    setFirstMode('pve')
+    // Whoever starts another build is most likely after the same mode.
+    setFirstMode(mode)
     setPlay(newPlay())
     setView('traits')
     setClean(false)
