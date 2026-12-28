@@ -254,6 +254,7 @@ Short and only to explain: a chooser rises (0.18s), a sheet slides up (0.28s), w
 ### Don't:
 - **Don't** add a light theme.
 - **Don't** use the profession colour on text, panels or buttons.
+- **Don't** explain how a profession or the game works, such as what F1 does for a ranger. People come to see how a build works, so a note only says something about this build or about using the editor.
 - **Don't** put text under 15px anywhere new.
 - **Don't** use AI-generated images, the game's logos or the dragon emblem.
 - **Don't** replace the icon choosers with a page of stacked selects.

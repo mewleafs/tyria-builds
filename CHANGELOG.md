@@ -14,7 +14,7 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 - Special effects leave out what only one skill or trait does under its own name, such as Flame Wheel: its details already say it. The longest lists go from 20 to 9.
 - The icons beside a raised attribute say what they are and how much they give. "Attributes" says on hover which traits aren't counted.
 - The path between traits has no cuts: each chosen trait has one frame around its icon and name, fixed traits have a rim, and curves join them.
-- Fewer explanations: the game modes and the attributes no longer carry notes under them.
+- Fewer explanations: the game modes and the attributes no longer carry notes under them. The notes about how the game works are gone too: the ranger's pet orders, the thief's stolen skill, the infusion slots of each piece and where PvP attributes come from.
 - Boons in depth. Each one opens a panel with everything that gives it: the skill, key or event behind each trait ("With Shield of Courage (F3)", "On critical hits"), the weapon, legend, kit or form a skill comes from, who gets it when the game's text says it, and how often. Pointing at a boon lights up its traits and skills in the build.
 - Each source shows its stacks and duration, before and after what the build improves, and which trait does it. What makes the boon itself stronger (might, protection and others) goes at the top.
 - Relics and sigils count as sources of boons. Runes count in the durations.

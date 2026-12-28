@@ -50,7 +50,7 @@ test('knows which boons a build gives, and who gives them', () => {
   const build = setSkill(emptyBuild(), 1, 14404)
   const sources = boonSources(p, build, [], mechanics(p, build, 'Fire'))
   assert.deepEqual(sources.get('Might')?.map((s) => s.name), ['Sello de poder'])
-  assert.equal(boonSources(p, emptyBuild(), [], { keys: [], sets: [], notes: [] }).size, 0)
+  assert.equal(boonSources(p, emptyBuild(), [], { keys: [], sets: [] }).size, 0)
   const seen = new Set(professions.flatMap((q) => [...q.skills.values()].flatMap((s) => (s.facts ?? []).map((f) => f.status))))
   for (const id of BOON_IDS) assert.ok(seen.has(boonName(id)), id)
 })

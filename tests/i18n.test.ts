@@ -91,8 +91,8 @@ test('nothing is in Spanish in the English data nor in what the rules add to it'
     }
     for (const spec of [null, ...p.specializations.keys()]) {
       const build = setSpec(p, emptyBuild(), 2, spec)
-      const { keys, sets, notes } = mechanics(p, build, 'Fire')
-      for (const text of [...keys.flatMap((k) => [k.key, k.empty, k.from, k.skill?.name, k.skill?.description]), ...notes,
+      const { keys, sets } = mechanics(p, build, 'Fire')
+      for (const text of [...keys.flatMap((k) => [k.key, k.empty, k.from, k.skill?.name, k.skill?.description]),
         ...sets.flatMap((s) => [s.name, ...s.rows.flatMap((r) => [r.label, ...r.skills.flatMap((k) => [k?.name, k?.description])])])]) check(text)
     }
     for (const { id, name } of p.races) assert.equal(race(id), name)

@@ -515,10 +515,6 @@ function Infusions({ profession, build, onChange, onSelect, index }: CountedProp
   if (!limit) return <p className="hint">{t('Las piezas exóticas no llevan infusiones.', "Exotic pieces don't take infusions.")}</p>
   return (
     <>
-      <p className="hint">{t(
-        `Tu equipo tiene ${limit} huecos: uno por pieza de armadura y accesorio, dos en la espalda, tres por anillo y dos en las armas. Las piezas exóticas no tienen.`,
-        `Your gear has ${limit} slots: one for each armor piece and accessory, two on the back item, three on each ring and two on the weapons. Exotic pieces have none.`,
-      )}</p>
       <Counted
         list={list}
         limit={limit}

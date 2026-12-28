@@ -47,20 +47,14 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
     switch (selection.kind) {
       case 'amulet':
         return (
-          <>
-            <p className="hint">{t(
-              'En PvP los atributos no salen de tu equipo: salen del amuleto, y la runa y los sellos suman los suyos.',
-              "In PvP attributes don't come from your gear: they come from the amulet, and the rune and sigils add theirs.",
-            )}</p>
-            <Options
-              search={t('Buscar por nombre o atributo', 'Search by name or attribute')}
-              columns={2}
-              groups={[{ options: [...amulets].sort(byName(amuletName)).map((a) => ({ value: a.id, name: amuletName(a), icon: a.icon, sub: gainText(a.attributes) })) }]}
-              value={pvp.amulet}
-              onPick={(id) => onChange(setPvp(build, { amulet: id as number }))}
-              onClear={() => onChange(setPvp(build, { amulet: null }))}
-            />
-          </>
+          <Options
+            search={t('Buscar por nombre o atributo', 'Search by name or attribute')}
+            columns={2}
+            groups={[{ options: [...amulets].sort(byName(amuletName)).map((a) => ({ value: a.id, name: amuletName(a), icon: a.icon, sub: gainText(a.attributes) })) }]}
+            value={pvp.amulet}
+            onPick={(id) => onChange(setPvp(build, { amulet: id as number }))}
+            onClear={() => onChange(setPvp(build, { amulet: null }))}
+          />
         )
       case 'rune':
         return <Upgrades key="rune" kind="rune" single options={runes} value={pvp.rune} onPick={(rune) => onChange(setPvp(build, { rune }))} />

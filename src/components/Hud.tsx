@@ -38,8 +38,6 @@ export function Hud(props: HudProps) {
       <div className="hud-left">
         <ul className="keys">
           {now.keys.map((k, i) => <li key={i}><Key {...props} cell={k} /></li>)}
-          {/* In the room that the keys leave, so that it doesn't make the bar taller. */}
-          {now.notes.length > 0 && <li className="hint" style={{ gridColumn: `${(now.keys.length % 5) + 1} / -1` }}>{now.notes.join(' ')}</li>}
         </ul>
         <ul className="bar">{now.bar.map((cell) => <li key={cell.key}>{cell.versions ? <Version {...props} cell={cell} versions={cell.versions} /> : <Plain cell={cell} {...props} />}</li>)}</ul>
       </div>

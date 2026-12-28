@@ -49,7 +49,6 @@ export interface Now {
   bar: Cell[]
   slots: Cell[]
   keys: KeyCell[]
-  notes: string[]
   /** What replaces skills right now. `bars` is how many bars it has, and `bar` which one shows. */
   form: {
     id: string
@@ -181,7 +180,6 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   })
   return {
     view, attunements, bar, slots, keys, counting,
-    notes: active.notes,
     form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length, slots: set.slots } : null,
     gives,
     effects,

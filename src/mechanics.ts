@@ -44,8 +44,6 @@ export interface SetRow {
 export interface Mechanics {
   keys: KeySkill[]
   sets: SkillSet[]
-  /** What ArenaNet's data doesn't cover. */
-  notes: string[]
 }
 
 export const WEAVER = 56
@@ -135,7 +133,6 @@ const guardian: Rules = (profession, build) => {
     sets: hasSpec(build, LUMINARY)
       ? [openedBy(profession, 77073, [76982, 77339, 76708, 76924, 77197])]
       : hasSpec(build, FIREBRAND) ? virtues.map((tome) => openedInWiki(profession, tome)) : [],
-    notes: [],
   }
 }
 
@@ -157,7 +154,6 @@ const warrior: Rules = (profession, build) => {
     return {
       keys: keysFrom(profession, [62745, 62803]),
       sets: [openedInWiki(profession, 62745), openedInWiki(profession, 62803)],
-      notes: [],
     }
   }
   const weapons = mainWeapons(build)
@@ -179,7 +175,6 @@ const warrior: Rules = (profession, build) => {
         rows: weapons.map((w) => ({ label: weaponName(w), keys: ['F1'], skills: [burst(profession, w, BERSERKER, build.underwater)] })),
       }]
       : [],
-    notes: [],
   }
 }
 
@@ -207,7 +202,7 @@ const engineer: Rules = (profession, build) => {
   }
   const heal = toolbelt(0, t('Elige la curación', 'Choose a healing skill'))
   const utilities = [1, 2, 3].map((slot) => toolbelt(slot, t(`Elige la utilidad ${slot}`, `Choose utility skill ${slot}`)))
-  const done = (keys: KeySkill[], sets: SkillSet[] = []) => ({ keys, sets, notes: [] })
+  const done = (keys: KeySkill[], sets: SkillSet[] = []) => ({ keys, sets })
 
   if (hasSpec(build, MECHANIST)) {
     const commands = MECH.map((tier, i): KeySkill => {
@@ -276,7 +271,7 @@ const elementalist: Rules = (profession, build, attunement) => {
       })
     }
   }
-  return { keys, sets, notes: [] }
+  return { keys, sets }
 }
 
 const mesmer: Rules = (profession, build) => {
@@ -288,14 +283,13 @@ const mesmer: Rules = (profession, build) => {
   return {
     keys: keysFrom(profession, shatters),
     sets: ambushes.length ? [{ id: 'ambush', name: t('Emboscada', 'Ambush'), rows: ambushes }] : [],
-    notes: [],
   }
 }
 
 const necromancer: Rules = (profession, build) => {
   if (hasSpec(build, SCOURGE)) {
     const shades = [44946, 40813, 43448, 44428, hasTrait(build, 2123) ? 54870 : 44663]
-    return { keys: keysFrom(profession, shades), sets: [], notes: [] }
+    return { keys: keysFrom(profession, shades), sets: [] }
   }
   const [opener, skills] = hasSpec(build, REAPER) ? [30792, [29442, 30825, 29958, 30504, 30557]] as const
     : hasSpec(build, HARBINGER) ? [62567, [62611, 62621, 62672, 62539, 62563]] as const
@@ -304,7 +298,6 @@ const necromancer: Rules = (profession, build) => {
   return {
     keys: keysFrom(profession, hasSpec(build, RITUALIST) ? [opener, 77050, 76758, 76647] : [opener]),
     sets: [openedBy(profession, opener, [...skills])],
-    notes: [],
   }
 }
 
@@ -401,8 +394,6 @@ const ranger: Rules = (profession, build) => {
   return {
     keys,
     sets,
-    // Not in the data.
-    notes: [t('F1, F3 y F4 dan órdenes a la mascota.', 'F1, F3 and F4 give orders to your pet.')],
   }
 }
 
@@ -449,7 +440,7 @@ const revenant: Rules = (profession, build) => {
       : [{ key: 'F2', skill: null, empty: t('Elige una leyenda', 'Choose a legend') }]
     keys.push(...keysFrom(profession, [77371], 3))
   }
-  return { keys, sets, notes: [] }
+  return { keys, sets }
 }
 
 const thief: Rules = (profession, build) => {
@@ -459,14 +450,12 @@ const thief: Rules = (profession, build) => {
     return {
       keys: keysFrom(profession, [43390]),
       sets: [{ id: 'stolen', name: t('Habilidades robadas', 'Stolen skills'), rows: [{ skills: byIds(profession, stolen) }] }],
-      notes: [],
     }
   }
   if (hasSpec(build, SPECTER)) {
     return {
       keys: keysFrom(profession, [63067, 63155]),
       sets: [openedBy(profession, 63155, [63362, 63167, 63220, 63160, 63249])],
-      notes: [],
     }
   }
   if (hasSpec(build, ANTIQUARY)) {
@@ -480,7 +469,6 @@ const thief: Rules = (profession, build) => {
           { label: t('Defensivos', 'Defensive'), skills: byIds(profession, [76702, 76816, 76674, 76733]) },
         ],
       }],
-      notes: [],
     }
   }
   return {
@@ -489,7 +477,6 @@ const thief: Rules = (profession, build) => {
       ...(hasSpec(build, DAREDEVIL) ? dodge(profession, build, { 1833: 31267, 1964: 31187, 2047: 31129 }) : []),
     ],
     sets: [],
-    notes: [t('La habilidad robada depende del enemigo.', 'The stolen skill depends on the foe.')],
   }
 }
 
