@@ -3,7 +3,7 @@
 Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 
 ## Owner
-- [ ] Decide three findings of the design critique of 2026-12-28 that touch settled rules: bigger text in the clean view for videos watched on a phone (F12), the unnamed chain steps there (F19), and the build's name in the browser tab (F29)
+- [ ] Decide a finding of the design critique of 2026-12-28 that touches a settled rule: the unnamed chain steps in the clean view (F19)
 - [ ] Check the ranger's hammer in the game: that its two versions can be mixed skill by skill without Untamed, and that a build code with unleashed skills opens right in both directions
 - [ ] Check three doubtful totals in the game: the warrior's Great Fortitude, the engineer's Blast Shield and the evoker's fox and hare
 - [ ] Show it to Spanish-speaking guilds

@@ -19,7 +19,8 @@ Guild Wars 2 build editor in Spanish, also in English, made to replace gw2skills
 
 ## Brand
 - **Name:** TyriaBuilds, one word. The creator's credit goes in the footer ("Creado por mewleafs", social links and email), never in the brand.
-- **Browser tab:** `TyriaBuilds · Fansite no oficial de Guild Wars 2`
+- **Browser tab:** `TyriaBuilds | Fansite no oficial de Guild Wars 2`, with the build's name first once there is one: `Cazadragones | TyriaBuilds | …`
+- **No dots between words** (`·`): they look AI-made. Use `|` in titles, and commas, parentheses or a full stop elsewhere.
 - **Tagline:** `Editor de builds de Guild Wars 2 en español`
 - **Look:** clearly Guild Wars 2 (its specialization paintings, profession colours and official icons), but with our own logo. Never use the game's logos or the dragon emblem.
 - **No AI-generated images.** Artwork is official, except the race icons (see below); the logo is a vector drawn by hand in code (`src/components/Logo.tsx`, `public/favicon.svg`).

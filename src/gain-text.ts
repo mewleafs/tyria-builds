@@ -38,14 +38,14 @@ export function reasonText({ by, was }: Amount): string | undefined {
     : was ? t(`mejorado por ${name}`, `improved by ${name}`) : t(`lo añade ${name}`, `added by ${name}`))))
 }
 
-/** Who gets it and how often: "A tu grupo · Recarga: 20 s". */
+/** Who gets it and how often: "A tu grupo. Recarga: 20 s". */
 export function restText({ who, cooldown, kind }: Source): string | undefined {
   const parts = [
     ...(who ? [who === 'group' ? t('A tu grupo', 'To your group') : t('Solo a ti', 'Only to you')] : []),
     ...(cooldown ? [kind === 'skill' ? t(`Recarga: ${seconds(cooldown)}`, `Recharge: ${seconds(cooldown)}`)
       : t(`Como máximo cada ${seconds(cooldown)}`, `At most every ${seconds(cooldown)}`)] : []),
   ]
-  return parts.join(' · ') || undefined
+  return parts.join('. ') || undefined
 }
 
 /** Every name that gives the boon, triggers it or makes it better, to point at them on screen. */

@@ -12,7 +12,7 @@ export type Pair = [es: string, en: string]
 const KEY = 'language'
 const PARAM = 'lang'
 const DEFAULT: Lang = 'es'
-const TITLE: Pair = ['TyriaBuilds · Fansite no oficial de Guild Wars 2', 'TyriaBuilds · Unofficial Guild Wars 2 fansite']
+const TITLE: Pair = ['TyriaBuilds | Fansite no oficial de Guild Wars 2', 'TyriaBuilds | Unofficial Guild Wars 2 fansite']
 const DESCRIPTION: Pair = [
   'Editor de builds de Guild Wars 2 en español e inglés. Fansite no oficial, gratis y sin cuenta.',
   'Guild Wars 2 build editor in Spanish and English. Unofficial fansite, free and without an account.',
@@ -63,8 +63,11 @@ export function rememberLang(next: Lang) {
 export const t = <T,>(es: T, en: T): T => (current === 'es' ? es : en)
 export const say = (pair: Pair) => t(...pair)
 
+/** The build goes first, to tell the tabs apart. ArenaNet asks for the rest. */
+export const titleFor = (build?: string) => (build ? `${build} | ${say(TITLE)}` : say(TITLE))
+
 export function describePage() {
   document.documentElement.lang = current
-  document.title = say(TITLE)
+  document.title = titleFor()
   document.querySelector('meta[name=description]')?.setAttribute('content', say(DESCRIPTION))
 }

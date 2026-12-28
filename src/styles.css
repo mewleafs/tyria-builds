@@ -299,7 +299,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .majors [aria-pressed='true'] { color: var(--ink); font-weight: 700; }
 .majors [aria-pressed='true'] img { filter: none; box-shadow: 0 0 0 2px var(--prof); border-color: transparent; }
 /* One frame around the chosen trait and its name, so that the path goes from frame to frame and no name cuts it. */
-@media (min-width: 40rem) {
+@media (min-width: 56rem), (min-width: 40rem) and (orientation: landscape) {
   .tier:last-child { grid-template-columns: 2.75rem minmax(1.5rem, 1fr) var(--name) minmax(0, 1fr); }
   /* A name of three lines makes its frame grow over the gaps, without moving the rows or the path. */
   .majors { grid-template-rows: repeat(3, var(--row)); align-items: center; }
@@ -307,7 +307,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
   .majors [aria-pressed='true'] img { height: 100%; min-height: var(--row); object-fit: cover; border-radius: var(--radius) 0 0 var(--radius); box-shadow: none; }
 }
 /* Where a column is narrow, the path gives its room to the names. */
-@media (min-width: 40rem) and (max-width: 70rem) {
+@media (min-width: 56rem) and (max-width: 70rem), (min-width: 40rem) and (max-width: 70rem) and (orientation: landscape) {
   .tier { grid-template-columns: 2.75rem minmax(1.125rem, 1fr) var(--name) minmax(0.875rem, 1fr); }
   .tier:last-child { grid-template-columns: 2.75rem minmax(1.125rem, 1fr) var(--name) minmax(0, 1fr); }
   .majors [aria-pressed='true'] { font-size: 0.9375rem; }
@@ -701,37 +701,41 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean-keys kbd { font: inherit; font-weight: 700; color: var(--soft); font-variant-numeric: lining-nums; }
 .clean-keys small { display: block; font-size: 0.9375rem; color: var(--soft); }
 
-.clean-gear { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-content: start; padding: 0.875rem 1rem; }
-.clean-gear ul:nth-child(n + 3) { padding-top: 1rem; border-top: 1px solid var(--line); }
-/* Nothing over the weapons, or nothing at one side of them. */
-.clean-gear:not(:has(ul:nth-child(-n + 2) > li)) ul:nth-child(-n + 2) { display: none; }
-.clean-gear:not(:has(ul:nth-child(-n + 2) > li)) .clean-weapons { padding-top: 0; border-top: 0; }
-.clean-gear ul { display: grid; gap: 0.3125rem; align-content: start; }
-.clean-gear li { display: grid; grid-template-columns: 2.375rem minmax(0, 1fr); gap: 0.5rem; align-items: center; line-height: 1.05; }
-.clean-gear li > img { width: 2.375rem; height: 2.375rem; border: 1px solid var(--ascended); border-radius: var(--radius); }
-.clean-gear li > img.plain { border-color: transparent; }
-.clean-gear b, .clean-gear small { display: block; }
-.clean-gear small { font-size: 0.9375rem; color: var(--soft); }
-.clean-sigil { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.1875rem; font-size: 0.9375rem; }
-.clean-sigil img { width: 1.25rem; height: 1.25rem; }
+.clean-gear { display: grid; gap: 0.875rem; align-content: start; padding: 0.875rem 1rem; }
+.clean-stat h2 { line-height: 1.1; }
+.clean-stat small { font-size: 1em; font-weight: 500; color: var(--soft); }
+.clean-stat p { display: flex; flex-wrap: wrap; gap: 0.3125rem; margin-top: 0.375rem; }
+.clean-stat img, .clean-icons img { width: 2.375rem; height: 2.375rem; border-radius: var(--radius); }
+.clean-stat img:not(.plain) { border: 1px solid var(--ascended); }
+.clean-gear ul { display: grid; gap: 0.5rem; }
+.clean-stat + ul { padding-top: 0.875rem; border-top: 1px solid var(--line); }
+/* Room for the two sigils of a set, so that every name starts at the same place. */
+.clean-gear li { display: grid; grid-template-columns: 2.375rem minmax(0, 1fr); gap: 0.625rem; align-items: center; line-height: 1.05; }
+.clean-gear ul:has(.clean-icons > :nth-child(2)) li { grid-template-columns: 5rem minmax(0, 1fr); }
+.clean-icons { display: flex; gap: 0.25rem; }
+.clean-gear b, .clean-gear li small { display: block; }
+.clean-gear li small { font-size: 0.9375rem; color: var(--soft); }
 
 .clean-bars { display: grid; gap: 0.75rem 1.5rem; }
 .clean-bars .next { display: flex; justify-content: center; gap: 0.1875rem; margin-top: 0.25rem; }
 .clean-bars .next img { flex: 0 1 1.625rem; min-width: 0; aspect-ratio: 1; border: 1px solid #000; border-radius: 2px; }
 .clean-bars h2 { margin-bottom: 0.375rem; }
 
-.clean[data-fit] { --side: 1.75rem; --cell: min(4.75rem, (96.5rem - (var(--bars) - 1) * 1.5rem) / var(--bars) / 5 - 0.3125rem); zoom: var(--fit); min-height: calc(100dvh / var(--fit)); }
+.clean[data-fit] { --side: 1.75rem; --cell: min(6rem, (96.5rem - (var(--bars) - 1) * 1.5rem) / var(--bars) / 5 - 0.3125rem); zoom: var(--fit); min-height: calc(100dvh / var(--fit)); }
+/* In a window taller than the picture, the rest goes over and under it, so that nothing stretches. */
+.clean[data-fit] { padding-block: calc(0.875rem + max(0px, 100dvh / var(--fit) - 900px) / 2); }
 .clean[data-fit][data-resting] { cursor: none; }
 .clean[data-fit][data-resting] header .button:not(:focus-visible) { opacity: 0; }
 .clean[data-fit] .clean-brand { display: flex; }
-.clean[data-fit] .clean-main { grid-template-columns: minmax(0, 1fr) 24rem 17rem; }
-.clean[data-fit] .clean-main:not(:has(.clean-gear)) { grid-template-columns: minmax(0, 1fr) 17rem; }
+/* The gear is as wide as six pieces: a row of armour, one of trinkets and one of weapons. */
+.clean[data-fit] .clean-main { grid-template-columns: minmax(0, 1fr) 19rem 21rem; }
+.clean[data-fit] .clean-main:not(:has(.clean-gear)) { grid-template-columns: minmax(0, 1fr) 21rem; }
 /* Always three rows, so that a painting keeps its size in a build that is still being filled in. */
 .clean[data-fit] .clean-traits { grid-template-rows: minmax(0, 1fr); }
 .clean[data-fit] .specs { --strip: calc((100cqh - 1rem) / 3); container-type: size; min-height: 28rem; grid-template-rows: repeat(3, minmax(9rem, 1fr)); }
 .clean[data-fit] .spec-blank { display: block; }
 .clean[data-fit] .clean-keys { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.clean[data-fit] .spec { grid-template-columns: 9rem repeat(3, minmax(0, 1fr)); padding-right: 0.5rem; }
+.clean[data-fit] .spec { grid-template-columns: 8.25rem repeat(3, minmax(0, 1fr)); padding-right: 0.5rem; }
 .clean[data-fit] .tier { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr) 0.875rem; }
 .clean[data-fit] .majors button { column-gap: 0.4rem; }
 .clean[data-fit] .tier:last-child { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr); padding-right: 0.25rem; }
@@ -745,6 +749,19 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean[data-fit] .stats dl { grid-template-columns: minmax(0, 1fr); }
 .clean[data-fit] .active { grid-template-columns: minmax(0, 1fr); }
 .clean[data-fit] .clean-bars { display: flex; justify-content: space-between; }
+/* Letters for a video that is watched on a phone: at 1080p, about 24 pixels for names and numbers and 21 under them. */
+.clean[data-fit] { font-size: 1.25rem; --text: 1.25rem; --under: 1.125rem; }
+.clean[data-fit] h2, .clean[data-fit] .stats h3 { font-size: 1.375rem; }
+.clean[data-fit] .spec-name b { font-size: 1.5rem; }
+.clean[data-fit] :is(.stats dl, .active, .clean-gear li b, .skill) { font-size: var(--text); }
+.clean[data-fit] :is(.clean-keys li, .clean-keys small, .clean-gear li small, .active small) { font-size: var(--under); }
+.clean[data-fit] .majors [aria-pressed='true'] { font-size: 1.1875rem; line-height: 1; }
+.clean[data-fit] .majors [aria-pressed='true'][data-long] { font-size: 1.0625rem; line-height: 0.95; }
+/* Four bars leave too little under each icon. */
+.clean[data-fit]:has(.clean-bars > :nth-child(4)) .skill { font-size: 1.0625rem; }
+/* The build doesn't fit (Clean.tsx measures it). */
+.clean[data-fit][data-dense] { font-size: 1.0625rem; --text: 1.0625rem; --under: 0.9375rem; }
+.clean[data-fit][data-dense] .skill { font-size: 0.9375rem; }
 .clean[data-fit] .clean-bars:not(:has(> :nth-child(3))) { justify-content: start; gap: 3rem; }
 .clean-bars .bar .skill > span:not(.hole) { min-height: 2.04em; }
 
@@ -987,8 +1004,9 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
 }
 
-/* A phone: three columns under the painting, with each fixed trait on top and every name under its icon. */
-@media (max-width: 39.99rem) {
+/* A phone or a tablet held upright: three columns under the painting, with each fixed trait on top and every name under
+   its icon. Held sideways there is no height for them, so from 40rem wide the traits stay in strips. */
+@media (max-width: 39.99rem), (max-width: 55.99rem) and (orientation: portrait) {
   /* The rows are as high as the longest name needs and all the same, for the line to find its icons. */
   .spec { grid-template-rows: auto auto repeat(3, 1fr); gap: 0.375rem 0.5rem; }
   .spec::before { background: linear-gradient(transparent 1rem, oklch(0.165 0.01 55 / 0.86) 6rem, oklch(0.18 0.01 55) 8rem), var(--art) 0 calc(var(--paint) * -0.118) / var(--paint) auto no-repeat; --paint: max(62rem, 160vw); }
@@ -999,6 +1017,9 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .majors button { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 0.25rem; height: auto; text-align: center; font-size: 0.9375rem; }
   .majors img { width: var(--icon); height: var(--icon); }
   .step { display: block; position: absolute; top: calc(var(--icon) / 2); left: calc(50% + var(--icon) / 2 + 2px); width: calc(100% + 0.5rem - var(--icon) - 4px); height: calc((100% + 0.375rem) * 2 / 3); overflow: visible; stroke: var(--prof); pointer-events: none; }
+}
+
+@media (max-width: 39.99rem) {
   /* Two plates side by side: the icons go beside the number, over the name. */
   .hud .plate { align-self: stretch; }
   .hud .plate-use { grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 0.125rem 0.5rem; padding-block: 0.25rem; }

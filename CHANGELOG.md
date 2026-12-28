@@ -7,6 +7,11 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- The phone's vertical traits also show on wider windows held upright, such as a tablet, up to 56rem. Before, they stopped at 40rem.
+- In a window taller than a screen, the clean view stays in the middle instead of stretching.
+- The clean view has bigger letters, for videos watched on a phone. The gear says each combination of attributes once, over the icons of its pieces, instead of repeating it on every one. A build that doesn't fit, such as one with many boons on, gets smaller letters.
+- The browser tab starts with the build's name, to tell several apart.
+- Words are separated by commas, parentheses or "|", no longer by dots.
 - After a design critique of the whole editor:
   - On a phone, a tap on a trait only opens its details, with "Elegir" or "Quitar" inside. The same goes for the keys that change the bar, with "Usar". Buttons and fields are at least 40 pixels high.
   - "Nueva build" and the logo keep the builds of the other professions, and undoing brings back the one that was emptied. The first screen says which professions have one. There is redo: Ctrl+Y, or "Rehacer" in the phone's menu.

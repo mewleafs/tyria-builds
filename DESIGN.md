@@ -150,6 +150,8 @@ Between 40 and 56rem the professions of the first screen go in three narrow colu
 ### Named Rules
 **The Video Rule.** Nothing under 15px, except 14px on the F keys, the line under the wordmark and the number of stacks over a boon.
 
+**The No Dots Rule.** No `·` between words. `|` in titles; commas, parentheses or a full stop elsewhere.
+
 **The Whole Name Rule.** Names wrap instead of being cut. A word breaks with a hyphen only if it is wider than its place (`Words.tsx`).
 
 Attribute values use lining, tabular figures, so they don't jump when they change.
@@ -167,7 +169,7 @@ On a wide screen: a slim top row (logo, character, tabs, actions), then the open
 | Under 67rem | The line under the wordmark goes. |
 | Under 60rem | Gear in two columns; its options open as a sheet. |
 | Under 56rem | Phone: four views (Rasgos, Equipo, Habilidades, Atributos) in a bar at the bottom, with the ten skills in a slim row over it in Rasgos and Equipo; a tap on it opens Habilidades. Header of two rows (brand, "Compartir" and "Menú"; then who it is), choosers as sheets, no orb. |
-| 40 to 56rem | The phone's views with two or three columns inside, and the traits as strips. |
+| 40 to 56rem | The phone's views with two or three columns inside. Traits go in strips only if the window is wider than it is tall. |
 
 Gaps are small, mostly 0.25 to 1rem. The side margin is `clamp(0.75rem, 1.8vw, 1.75rem)`, or what centers the page on a wide screen (`--side`). Over 1600 × 960 pixels the root font size grows with the window, up to 125%, and with it everything else; the clean view has its own scale. Under 56rem, main controls grow to 2.5 to 3rem high.
 
@@ -192,7 +194,7 @@ Names over a painting have a dark text shadow (`0 1px 5px #000, 0 1px 2px #000`)
 ## Components
 
 ### Painted strip (signature)
-The specialization's painting fills the strip, with its name and "Cambiar" at the lower left. The chosen trait has a 2px frame in the profession colour around its icon and name, full colour and bold text; the fixed trait has a rim of the same colour. The frame stops at 15rem and the lines take the rest of the width. A 2px line joins them from tier to tier, curved when the row changes, and never crosses a name. A name of three lines makes its frame grow without moving the rows. The other traits are grey and dim, and light up on hover. An empty strip lists every specialization that fits, one click away. Under 56rem the name and "Cambiar" go in a row on top. Under 40rem the painting becomes a banner over three columns: the fixed trait on top, then the three to choose, each with its name below. There the line joins only the chosen traits, and changes rows between the columns, where it crosses no name.
+The specialization's painting fills the strip, with its name and "Cambiar" at the lower left. The chosen trait has a 2px frame in the profession colour around its icon and name, full colour and bold text; the fixed trait has a rim of the same colour. The frame stops at 15rem and the lines take the rest of the width. A 2px line joins them from tier to tier, curved when the row changes, and never crosses a name. A name of three lines makes its frame grow without moving the rows. The other traits are grey and dim, and light up on hover. An empty strip lists every specialization that fits, one click away. Under 56rem the name and "Cambiar" go in a row on top. Under 40rem, and up to 56rem in a window held upright, the painting becomes a banner over three columns: the fixed trait on top, then the three to choose, each with its name below. There the line joins only the chosen traits, and changes rows between the columns, where it crosses no name.
 
 ### Plates
 For what comes in twos: weapon sets, legends and pets. A click puts it in use; a click on the one in use, or its arrow, opens its chooser. In use: `raised` with a gold border. The other: `soft` text and grey icons. A form such as a shroud adds a green-bordered plate with "Salir", over the weapon sets on a wide screen, under them on a smaller one, and over the tabs on a phone, where the row of skills goes in the other views. Except on phones, builds that have a form keep its room empty until then, so that opening it leaves the bar as it was (only names of four lines still push it). A switch between two halves of skills 6 to 0, such as the vindicator's, adds none: its key is lit and goes back.
@@ -231,7 +233,7 @@ Hovering sums up what gives one; a click opens a chooser panel. A boon that chan
 A box on hover, after 150 ms (none between neighbours), or on keyboard focus. On touch, a bottom sheet for what isn't a chooser: a tap never changes the build, and what a click would do is a button at the foot of the sheet ("Elegir", "Quitar", "Usar"). Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it.
 
 ### Clean view
-The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere; under 1100 pixels wide it stacks like the phone layout. There are always three strips, and one that isn't chosen is a quiet empty panel; the rest of what isn't chosen is left out. The profession's keys go in a line under the strips, without the attunements, and "en uso" in green marks the weapon set and legend that the numbers are for. Only the chosen traits are named, and the next steps of a skill are small icons under it. Nothing in it changes the build, and the exit button fades while the mouse rests.
+The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere, and in a taller window it stays in the middle; under 1100 pixels wide it stacks like the phone layout. There are always three strips, and one that isn't chosen is a quiet empty panel; the rest of what isn't chosen is left out. The profession's keys go in a line under the strips, without the attunements, and "en uso" in green marks the weapon set and legend that the numbers are for. Letters are bigger than in the editor: at 1080p, about 24px for names and numbers and 21px under them (20px under the skills when there are four bars). A build that doesn't fit gets the editor's sizes (`data-dense`). The gear says each combination of attributes once, over the icons of its pieces, then runes, relic, infusions and each set's sigils. Only the chosen traits are named, and the next steps of a skill are small icons under it. Nothing in it changes the build, and the exit button fades while the mouse rests.
 
 ### Buttons, segments and tabs
 - **Button:** `panel` with an `edge` border; `raised` with a gold border on hover; 45% opacity when disabled.

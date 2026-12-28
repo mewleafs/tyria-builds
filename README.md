@@ -28,7 +28,7 @@ Para correr las pruebas: `npm test`.
 
 Creado por **mewleafs**, un proyecto personal sin fines de lucro para la comunidad hispana.
 
-[YouTube](https://youtube.com/@mewleafs) · [Twitch](https://twitch.tv/mewleafs) · [X](https://x.com/mewleafs) · [Instagram](https://instagram.com/mewleafs) · [Discord](https://discord.gg/WdSypQ3vn2) · [mewleaf1@gmail.com](mailto:mewleaf1@gmail.com)
+[YouTube](https://youtube.com/@mewleafs) | [Twitch](https://twitch.tv/mewleafs) | [X](https://x.com/mewleafs) | [Instagram](https://instagram.com/mewleafs) | [Discord](https://discord.gg/WdSypQ3vn2) | [mewleaf1@gmail.com](mailto:mewleaf1@gmail.com)
 
 ## Licencia
 

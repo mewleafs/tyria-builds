@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import type { GearFile, ProfessionFile } from '../scripts/data/types.ts'
 import { Attributes } from './components/Attributes.tsx'
 import { fromCode, type BuildCode } from './build-code.ts'
-import { Character, CharacterName, Create, Menu } from './components/Character.tsx'
+import { Character, CharacterName, Create, Menu, whoIs } from './components/Character.tsx'
 import { Clean } from './components/Clean.tsx'
 import { Gains } from './components/Gains.tsx'
 import { Gear } from './components/Gear.tsx'
@@ -16,7 +16,7 @@ import { TooltipProvider, type Live } from './components/Tooltip.tsx'
 import { Traits } from './components/Traits.tsx'
 import { emptyBuild, fetchJson, fromView, setRace, toProfession, type Build, type Profession, type ProfessionSummary } from './game.ts'
 import { activeTraits } from './gear.ts'
-import { addressIn, lang, rememberLang, setLang, t, type Lang, type Pair, say } from './i18n.ts'
+import { addressIn, lang, rememberLang, setLang, t, titleFor, type Lang, type Pair, say } from './i18n.ts'
 import { inMode } from './live.ts'
 import type { Mode, ModesFile, PvpFile } from './modes.ts'
 import { now as nowOf, strengthOf, swapTo, type Now } from './now.ts'
@@ -169,6 +169,9 @@ export function App() {
     const address = addressIn(language, location)
     if (address !== location.pathname + location.search + location.hash) history.replaceState(null, '', address)
   })
+
+  const title = titleFor(profession && build && whoIs(profession, build).name)
+  useEffect(() => { document.title = title }, [title])
 
   // Back and Forward, or a link pasted into this same tab.
   useEffect(() => {

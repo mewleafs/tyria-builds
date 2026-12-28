@@ -103,7 +103,7 @@ export function CharacterName({ profession, build }: Pick<CharacterProps, 'profe
       <img src={profession.icon} alt="" />
       <div>
         <h2>{name}</h2>
-        <p>{rest.join(' · ')}</p>
+        <p>{rest.join(', ')}</p>
       </div>
     </div>
   )

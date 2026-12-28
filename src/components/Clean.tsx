@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import type { Stat, Upgrade } from '../../scripts/data/types.ts'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import type { Upgrade } from '../../scripts/data/types.ts'
 import type { Build, Profession } from '../game.ts'
 import { ARMOUR, BREATHER, findSlot, isExotic, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
 import { say, t } from '../i18n.ts'
@@ -7,10 +7,10 @@ import { ATTRIBUTE_ICONS } from '../icons.ts'
 import { now as nowOf, type Cell, type Now } from '../now.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
-import { petName, weapon } from '../words.ts'
+import { listed, petName, weapon } from '../words.ts'
 import { Attributes } from './Attributes.tsx'
 import { whoIs } from './Character.tsx'
-import { exoticText, infusionText, RELIC_AT, shortName, statName } from './Gear.tsx'
+import { exoticText, infusionText, shortName, statName } from './Gear.tsx'
 import { Plain, weaponName } from './Hud.tsx'
 import { Logo } from './Logo.tsx'
 import { amuletName } from './PvpGear.tsx'
@@ -33,6 +33,16 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   const main = useRef<HTMLElement>(null)
   // On the view itself: on the button, its outline would be in the picture.
   useEffect(() => main.current!.focus({ preventScroll: true }), [])
+  // A build with a lot to say, such as many boons on, gets smaller letters before it goes out of the picture.
+  useLayoutEffect(() => {
+    const picture = main.current!
+    const measure = () => {
+      picture.removeAttribute('data-dense')
+      picture.toggleAttribute('data-dense', fit !== undefined && picture.getBoundingClientRect().height > innerHeight + 1)
+    }
+    measure()
+    document.fonts.ready.then(measure)
+  }, [fit, build, play])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onExit() }
     addEventListener('keydown', onKey)
@@ -71,7 +81,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         <img src={profession.icon} alt="" />
         <div>
           <h1>{who.name}</h1>
-          <p>{[...who.rest, ...(play.underwater ? [t('Bajo el agua', 'Underwater')] : [])].join(' · ')}</p>
+          <p>{[...who.rest, ...(play.underwater ? [t('Bajo el agua', 'Underwater')] : [])].join(', ')}</p>
         </div>
         <button type="button" className="button" onClick={onExit}>{t('Salir', 'Exit')} <kbd>Esc</kbd></button>
         <p className="clean-brand"><Logo /><b>TyriaBuilds</b></p>
@@ -130,82 +140,79 @@ interface Bar {
 /** With only one there is nothing to tell apart. */
 const oneInUse = (bars: Bar[]) => (bars.length > 1 ? bars : bars.map((bar) => ({ ...bar, used: false })))
 
-/** What each piece has, in the order of the game's panel. Without what isn't chosen. */
+/**
+ * The attributes once, over the pieces that have them: most builds repeat the same ones, and a video needs big letters
+ * more than it needs the name of each piece. Without what isn't chosen.
+ */
 function GearList({ profession, gear, view }: { profession: Profession; gear: AllGear; view: Build }) {
-  const statOf = (place: string) => gear.stats.find((s) => s.id === view.gear.stats[place])
   const find = (list: Upgrade[], id: number | null) => list.find((u) => u.id === id)
-  const piece = ({ place, slot, name }: (typeof ARMOUR)[number]) => {
-    if (!statOf(place)) return null
-    const icons = findSlot(gear, slot).icon
-    return <Line key={place} icon={icons[WEIGHTS[profession.id]] ?? icons.any} name={say(name)} exotic={isExotic(view, place)} stat={statOf(place)} />
-  }
   const { pvp } = view
-  const hasWeapons = view.weapons.some(({ main, off }) => main || off)
-  const weapons = (sigils: Upgrade[], chosen: Build['gear']['sigils']) => hasWeapons && [0, 1].map((set) => (
-    <ul key={set} className="clean-weapons">
-      {weaponPieces(profession, view, set).map(({ place, slot, sigils: places }) => (
-        <Line key={place} plain={view.mode === 'pvp' || !statOf(place)} icon={findSlot(gear, slot).icon.any} name={weapon(slot)} {...(view.mode === 'pvp' || !statOf(place) ? { text: weapon(slot) } : { stat: statOf(place), exotic: isExotic(view, place) })}>
-          {places.flatMap((i) => find(sigils, chosen[set][i]) ?? []).map((sigil, i) => (
-            <span key={i} className="clean-sigil"><img src={sigil.icon} alt="" />{shortName(sigil)}</span>
-          ))}
-        </Line>
-      ))}
-    </ul>
-  ))
-  if (view.mode === 'pvp') {
+  const isPvp = view.mode === 'pvp'
+  const sigils = (list: Upgrade[], chosen: Build['gear']['sigils']) => [0, 1].flatMap((set) => {
+    const pieces = weaponPieces(profession, view, set)
+    const own = pieces.flatMap((p) => p.sigils).flatMap((i) => find(list, chosen[set][i]) ?? [])
+    return own.length ? [<Line key={set} icons={own.map((s) => s.icon)} name={listed(pieces.map((p) => weapon(p.slot)))} text={own.map(shortName).join(', ')} />] : []
+  })
+  if (isPvp) {
     const amulet = gear.pvp!.amulets.find((a) => a.id === pvp.amulet)
     const [rune, relic] = [find(gear.pvp!.runes, pvp.rune), find(gear.pvp!.relics, pvp.relic)]
-    if (!amulet && !rune && !relic && !hasWeapons) return null
+    const own = sigils(gear.pvp!.sigils, pvp.sigils)
+    if (!amulet && !rune && !relic && !own.length) return null
     return (
       <section className="sheet clean-gear" aria-label={t('Equipo', 'Gear')}>
         <ul>
-          {amulet && <Line icon={amulet.icon} plain name={t('Amuleto', 'Amulet')} text={amuletName(amulet)} />}
-          {rune && <Line icon={rune.icon} plain name={t('Runa', 'Rune')} text={shortName(rune)} />}
+          {amulet && <Line icons={[amulet.icon]} name={t('Amuleto', 'Amulet')} text={amuletName(amulet)} />}
+          {rune && <Line icons={[rune.icon]} name={t('Runa', 'Rune')} text={shortName(rune)} />}
+          {relic && <Line icons={[relic.icon]} name={t('Reliquia', 'Relic')} text={shortName(relic)} />}
+          {own}
         </ul>
-        <ul>{relic && <Line icon={relic.icon} plain name={t('Reliquia', 'Relic')} text={shortName(relic)} />}</ul>
-        {weapons(gear.pvp!.sigils, pvp.sigils)}
       </section>
     )
   }
+  const pieces = [
+    ...ARMOUR.map((p) => (view.underwater && p.place === 'Helm' ? BREATHER : p)).map((p) => ({ ...p, name: say(p.name) })),
+    ...TRINKETS.map((p) => ({ ...p, name: say(p.name) })),
+    ...[0, 1].flatMap((set) => weaponPieces(profession, view, set).map((p) => ({ ...p, name: weapon(p.slot) }))),
+  ].flatMap(({ place, slot, name }) => {
+    const stat = gear.stats.find((s) => s.id === view.gear.stats[place])
+    const icons = findSlot(gear, slot).icon
+    return stat ? [{ place, name, stat, exotic: isExotic(view, place), icon: icons[WEIGHTS[profession.id]] ?? icons.any }] : []
+  })
+  const groups = [...Map.groupBy(pieces, (p) => `${p.stat.id}${p.exotic}`).values()].sort((a, b) => b.length - a.length)
   const relic = find(gear.relics, view.gear.relic)
   const infusions = infusionText(profession, view)
   const runes = view.gear.runes.flatMap(({ id, count }) => {
     const rune = find(gear.runes, id)
     return rune ? [{ rune, count }] : []
   })
-  const worn = [...(view.underwater ? [BREATHER, ...ARMOUR.filter((p) => p.place !== 'Helm')] : ARMOUR), ...TRINKETS].some((p) => statOf(p.place))
-  if (!worn && !relic && !infusions && !runes.length && !hasWeapons) return null
+  const own = sigils(gear.sigils, view.gear.sigils)
+  const hasLines = runes.length > 0 || relic || infusions || own.length > 0
+  if (!groups.length && !hasLines) return null
   return (
     <section className="sheet clean-gear" aria-label={t('Equipo', 'Gear')}>
-      <ul>
-        {ARMOUR.map((p) => piece(view.underwater && p.place === 'Helm' ? BREATHER : p))}
-        {runes.map(({ rune, count }) => <Line key={rune.id} icon={rune.icon} plain name={t('Runas', 'Runes')} text={`${shortName(rune)} (${count})`} />)}
-      </ul>
-      <ul>
-        {TRINKETS.slice(0, RELIC_AT).map(piece)}
-        {relic && <Line icon={relic.icon} plain name={t('Reliquia', 'Relic')} text={shortName(relic)} />}
-        {TRINKETS.slice(RELIC_AT).map(piece)}
-        {infusions && <Line icon={ATTRIBUTE_ICONS[view.gear.infusions[0].id]} plain name={t('Infusiones', 'Infusions')} text={infusions} />}
-      </ul>
-      {weapons(gear.sigils, view.gear.sigils)}
+      {groups.map((group) => (
+        <div key={group[0].place} className="clean-stat">
+          <h2>{statName(group[0].stat)}{group[0].exotic && <small>, {exoticText()}</small>}</h2>
+          <p>{group.map(({ place, name, icon, exotic }) => <img key={place} src={icon} alt={name} title={name} className={exotic ? 'plain' : undefined} />)}</p>
+        </div>
+      ))}
+      {hasLines && (
+        <ul>
+          {runes.map(({ rune, count }) => <Line key={rune.id} icons={[rune.icon]} name={t('Runas', 'Runes')} text={`${shortName(rune)} (${count})`} />)}
+          {relic && <Line icons={[relic.icon]} name={t('Reliquia', 'Relic')} text={shortName(relic)} />}
+          {infusions && <Line icons={[ATTRIBUTE_ICONS[view.gear.infusions[0].id]]} name={t('Infusiones', 'Infusions')} text={infusions} />}
+          {own}
+        </ul>
+      )}
     </section>
   )
 }
 
-function Line({ icon, name, stat, text, plain, exotic, children }: {
-  icon?: string
-  /** Under the main text, unless they say the same. */
-  name: string
-  stat?: Stat
-  text?: string
-  plain?: boolean
-  exotic?: boolean
-  children?: ReactNode
-}) {
+function Line({ icons, name, text }: { icons: (string | undefined)[]; name: string; text: string }) {
   return (
     <li>
-      <img src={icon} alt="" className={plain || exotic ? 'plain' : undefined} />
-      <span><b>{text ?? statName(stat!)}</b>{text !== name && <small>{name}{exotic && ` · ${exoticText()}`}</small>}{children}</span>
+      <span className="clean-icons">{icons.map((icon, i) => <img key={i} src={icon} alt="" />)}</span>
+      <span><b>{text}</b><small>{name}</small></span>
     </li>
   )
 }

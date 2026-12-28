@@ -28,7 +28,7 @@ interface Props {
 }
 
 /** The game's panel has the relic between the accessories and the amulet. */
-export const RELIC_AT = 3
+const RELIC_AT = 3
 
 /** What the middle is showing. */
 type Selection =
@@ -225,7 +225,7 @@ export function Item({ icon, name, stat, label, extra, on, dim, plain, exotic, o
     <div className="item" data-dim={dim || undefined}>
       <button type="button" aria-pressed={on} onClick={onClick}>
         {icon ? <img src={icon} alt="" className={plain || exotic ? 'plain' : undefined} /> : <span className="hole"><Plus /></span>}
-        <span><b>{name}</b><small>{label ?? (stat ? statName(stat) : icon ? t('Sin atributos', 'No attributes') : t('Sin elegir', 'Not chosen'))}{exotic && ` · ${exoticText()}`}</small>{extra && <small>{extra}</small>}</span>
+        <span><b>{name}</b><small>{label ?? (stat ? statName(stat) : icon ? t('Sin atributos', 'No attributes') : t('Sin elegir', 'Not chosen'))}{exotic && `, ${exoticText()}`}</small>{extra && <small>{extra}</small>}</span>
       </button>
       {children}
     </div>
@@ -382,7 +382,7 @@ function Stats({ stats, value, onPick, onClear }: {
   )
 }
 
-const upgradeText = ({ bonuses, description }: Upgrade) => (bonuses ? sumUp(bonuses).join(' · ') : description ?? '').replace(/<[^>]+>/g, ' ')
+const upgradeText = ({ bonuses, description }: Upgrade) => (bonuses ? sumUp(bonuses).join(', ') : description ?? '').replace(/<[^>]+>/g, ' ')
 
 /** A list of runes, sigils or relics to search by name or effect, with what is chosen on top. */
 export function Upgrades({ kind, single = kind !== 'rune', options, value, note, onPick }: {
@@ -402,7 +402,7 @@ export function Upgrades({ kind, single = kind !== 'rune', options, value, note,
         <div className="chosen">
           <Icon src={chosen.icon!} />
           <div><b>{chosen.name}</b>{chosen.bonuses
-            ? <p>{sumUp(chosen.bonuses).join(' · ')}</p>
+            ? <p>{sumUp(chosen.bonuses).join(', ')}</p>
             : <p><GameText source={chosen.description ?? ''} /></p>}{note && <p className="hint">{note}</p>}</div>
         </div>
       )}

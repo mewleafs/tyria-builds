@@ -142,7 +142,7 @@ function Sources({ sources }: { sources: Source[] }) {
           <li key={source.id}>
             {source.icon && <img src={source.icon} alt="" />}
             <div>
-              <b>{source.name}</b>{source.place && <span className="place"> · {source.place}</span>}
+              <b>{source.name}</b>{source.place && <span className="place"> ({source.place})</span>}
               {why && <p>{capital(why)}</p>}
               {rest && <p className="place">{rest}</p>}
             </div>
