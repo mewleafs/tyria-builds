@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { emptyBuild, setSkill, setSpec, setWeapon, toProfession, viewOf, weaponOptions, weaponSkills } from '../src/game.ts'
-import { BOONS, boonSources, damage, liveFacts, NO_WEAPON } from '../src/live.ts'
+import { boonSources, damage, liveFacts, NO_WEAPON } from '../src/live.ts'
 import { inUse, mechanics } from '../src/mechanics.ts'
-import { describeFact } from '../src/words.ts'
+import { boon as boonName, BOON_IDS, describeFact } from '../src/words.ts'
 
-const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
 const professions = await Promise.all(ids.map(async (id) => toProfession(await read(`professions/${id}.json`))))
 const get = (id: string) => professions.find((p) => p.id === id)!
@@ -48,10 +48,10 @@ test('knows which boons a build gives, and who gives them', () => {
   const p = get('Warrior')
   const build = setSkill(emptyBuild(), 1, 14404)
   const sources = boonSources(p, build, [], mechanics(p, build, 'Fire'))
-  assert.deepEqual(sources.get('Poder'), ['Sello de poder'])
+  assert.deepEqual(sources.get('Might'), ['Sello de poder'])
   assert.equal(boonSources(p, emptyBuild(), [], { keys: [], sets: [], notes: [] }).size, 0)
   const seen = new Set(professions.flatMap((q) => [...q.skills.values()].flatMap((s) => (s.facts ?? []).map((f) => f.status))))
-  for (const boon of BOONS) assert.ok(seen.has(boon), boon)
+  for (const id of BOON_IDS) assert.ok(seen.has(boonName(id)), id)
 })
 
 test('only the weapon in hand gives the burst skill, on land and underwater', () => {

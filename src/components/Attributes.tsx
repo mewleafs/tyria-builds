@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Profession } from '../game.ts'
 import type { Attribute, Effect } from '../gear.ts'
+import { t } from '../i18n.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../icons.ts'
 import type { Now } from '../now.ts'
 import { boonInfo, useDetails } from './Tooltip.tsx'
-import { ATTRIBUTES, gainText, percent, points as number } from '../words.ts'
+import { attribute, boon as boonName, byName, durationOf, gainText, percent, points as number } from '../words.ts'
 
 const ORDER: Attribute[] = [
   'Power', 'Precision', 'Toughness', 'Vitality', 'CritDamage', 'ConditionDamage', 'ConditionDuration', 'BoonDuration', 'Healing',
@@ -31,32 +32,32 @@ export function Attributes({ profession, now, stacks, children }: {
   return (
     <aside className="sheet stats" aria-labelledby="stats-title">
       <div className="stats-table">
-        <h2 id="stats-title">Atributos</h2>
+        <h2 id="stats-title">{t('Atributos', 'Attributes')}</h2>
         {children}
         <dl>
           {ORDER.map((a) => (
-            <Row key={a} icon={ATTRIBUTE_ICONS[a]} name={ATTRIBUTES[a]} value={sum.attributes[a]} format={number} up={up(a)} by={by(a)} />
+            <Row key={a} icon={ATTRIBUTE_ICONS[a]} name={attribute(a)} value={sum.attributes[a]} format={number} up={up(a)} by={by(a)} />
           ))}
         </dl>
         <dl>
-          <Row icon={ATTRIBUTE_ICONS.Vitality} name="Salud" value={sum.health} format={number} up={up('Vitality')} by={by('Vitality')} />
-          <Row icon={ATTRIBUTE_ICONS.Toughness} name="Armadura" value={sum.armor} format={number} up={up('Toughness')} by={by('Toughness')} />
-          <Row icon={ATTRIBUTE_ICONS.Precision} name="Prob. de crítico" value={sum.critChance} format={percent} up={up('Precision', 'crit')} by={[...by('Precision'), ...by('crit')]} />
-          <Row icon={ATTRIBUTE_ICONS.CritDamage} name="Daño crítico" value={sum.critDamage} format={percent} up={up('CritDamage')} by={by('CritDamage')} />
-          <Row icon={ATTRIBUTE_ICONS.ConditionDuration} name="Duración de condición" value={sum.conditionDuration} format={percent} up={up('ConditionDuration')} by={by('ConditionDuration')} />
-          <Row icon={ATTRIBUTE_ICONS.BoonDuration} name="Duración de bendición" value={sum.boonDuration} format={percent} up={up('BoonDuration')} by={by('BoonDuration')} />
-          {sum.durations.map(({ name, value }) => <Row key={name} name={`Duración de ${name}`} value={value} format={percent} />)}
+          <Row icon={ATTRIBUTE_ICONS.Vitality} name={t('Salud', 'Health')} value={sum.health} format={number} up={up('Vitality')} by={by('Vitality')} />
+          <Row icon={ATTRIBUTE_ICONS.Toughness} name={t('Armadura', 'Armor')} value={sum.armor} format={number} up={up('Toughness')} by={by('Toughness')} />
+          <Row icon={ATTRIBUTE_ICONS.Precision} name={t('Prob. de crítico', 'Critical Chance')} value={sum.critChance} format={percent} up={up('Precision', 'crit')} by={[...by('Precision'), ...by('crit')]} />
+          <Row icon={ATTRIBUTE_ICONS.CritDamage} name={t('Daño crítico', 'Critical Damage')} value={sum.critDamage} format={percent} up={up('CritDamage')} by={by('CritDamage')} />
+          <Row icon={ATTRIBUTE_ICONS.ConditionDuration} name={durationOf('Condition')} value={sum.conditionDuration} format={percent} up={up('ConditionDuration')} by={by('ConditionDuration')} />
+          <Row icon={ATTRIBUTE_ICONS.BoonDuration} name={durationOf('Boon')} value={sum.boonDuration} format={percent} up={up('BoonDuration')} by={by('BoonDuration')} />
+          {sum.durations.map(({ id, value }) => <Row key={id} name={durationOf(id)} value={value} format={percent} />)}
         </dl>
       </div>
       <div className="stats-notes">
         {sum.effects.length > 0 && (
           <section>
-            <h3>Activo ahora</h3>
+            <h3>{t('Activo ahora', 'Active now')}</h3>
             <ul className="active">
               {sum.effects.map((effect) => (
                 <li key={`${effect.kind}-${effect.id}`}>
                   <img src={iconOf(effect)} alt="" />
-                  <span>{sourceOf(effect)?.name ?? effect.id}{stacks[effect.id] > 1 && ` ×${stacks[effect.id]}`}<small>{gainText(effect.points, effect.critChance)}</small></span>
+                  <span>{sourceOf(effect)?.name ?? boonName(effect.id as string)}{stacks[effect.id] > 1 && ` ×${stacks[effect.id]}`}<small>{gainText(effect.points, effect.critChance)}</small></span>
                 </li>
               ))}
             </ul>
@@ -64,21 +65,21 @@ export function Attributes({ profession, now, stacks, children }: {
         )}
         {gives.size > 0 && (
           <section>
-            <h3>Bendiciones que da la build</h3>
+            <h3>{t('Bendiciones que da la build', 'Boons that the build gives')}</h3>
             <ul className="gives">
-              {[...gives].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([boon, sources]) => (
-                <li key={boon}><button type="button" {...details(boonInfo(boon, sources))}><img src={BOON_ICONS[boon]} alt="" />{boon}</button></li>
+              {[...gives].sort(byName(([boon]) => boonName(boon))).map(([boon, sources]) => (
+                <li key={boon}><button type="button" {...details(boonInfo(boon, sources))}><img src={BOON_ICONS[boon]} alt="" />{boonName(boon)}</button></li>
               ))}
             </ul>
           </section>
         )}
         {sum.situational.length > 0 && (
           <p>
-            Sin contar lo que estos rasgos dan solo en ciertas situaciones:{' '}
+            {t('Sin contar lo que estos rasgos dan solo en ciertas situaciones: ', 'Not counting what these traits only give in certain situations: ')}
             {sum.situational.map((id) => profession.traits.get(id)!.name).join(', ')}.
           </p>
         )}
-        <p>Nivel 80 con equipo ascendido o legendario, sin infusiones ni comida.</p>
+        <p>{t('Nivel 80 con equipo ascendido o legendario, sin infusiones ni comida.', 'Level 80 with ascended or legendary gear, without infusions or food.')}</p>
       </div>
     </aside>
   )

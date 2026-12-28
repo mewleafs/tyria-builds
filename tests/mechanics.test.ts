@@ -10,7 +10,7 @@ import {
   burst, choiceOptions, mechanics, mergedSkills, petOptions, petSkill, setChoice, setPet,
 } from '../src/mechanics.ts'
 
-const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
 const professions = await Promise.all(ids.map(async (id) => toProfession(await read(`professions/${id}.json`))))
 const get = (id: string) => professions.find((p) => p.id === id)!

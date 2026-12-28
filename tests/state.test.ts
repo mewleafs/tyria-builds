@@ -7,9 +7,9 @@ import { addRune, setAllStats, setRelic, setSigil } from '../src/gear.ts'
 import { fromLink, toLink } from '../src/link.ts'
 import { petOptions, setPet } from '../src/mechanics.ts'
 import { restore } from '../src/state.ts'
-import { RACES, WEAPONS } from '../src/words.ts'
+import { RACE_IDS, WEAPON_IDS } from '../src/words.ts'
 
-const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const gear = await read('gear.json')
 const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
 const professions = await Promise.all(ids.map(async (id) => toProfession(await read(`professions/${id}.json`))))
@@ -59,8 +59,8 @@ test('an empty build has a short link, and what isn\'t a link to a build gives n
 })
 
 test('links know every weapon and race', () => {
-  for (const race of Object.keys(RACES)) assert.equal((fromLink(toLink('Thief', { ...emptyBuild(), race }))!.stored as Build).race, race)
-  for (const main of Object.keys(WEAPONS)) {
+  for (const race of RACE_IDS) assert.equal((fromLink(toLink('Thief', { ...emptyBuild(), race }))!.stored as Build).race, race)
+  for (const main of WEAPON_IDS) {
     const build: Build = { ...emptyBuild(), weapons: [{ main, off: null }, { main: null, off: null }] }
     assert.equal((fromLink(toLink('Thief', build))!.stored as Build).weapons[0].main, main)
   }

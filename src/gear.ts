@@ -2,6 +2,8 @@
 
 import type { GearFile, Slot, Stat, Upgrade } from '../scripts/data/types.ts'
 import { isTwoHanded, type Build, type Profession, type SigilPair } from './game.ts'
+import type { Pair } from './i18n.ts'
+import { lastingId } from './words.ts'
 
 export type Attribute =
   | 'Power' | 'Precision' | 'Toughness' | 'Vitality'
@@ -12,33 +14,33 @@ type Points = Partial<Record<Attribute, number>>
 const RARITY = 'Ascended'
 const RUNES = 6
 
-/** A piece of gear: its place in the build, the kind of item that goes there and its name on the Spanish wiki. */
+/** A piece of gear: its place in the build, the kind of item that goes there and its name on each language's wiki. */
 export interface Piece {
   place: string
   slot: string
-  name: string
+  name: Pair
 }
 
 export const ARMOUR: Piece[] = [
-  { place: 'Helm', slot: 'Helm', name: 'Casco' },
-  { place: 'Shoulders', slot: 'Shoulders', name: 'Hombros' },
-  { place: 'Coat', slot: 'Coat', name: 'Pecho' },
-  { place: 'Gloves', slot: 'Gloves', name: 'Guantes' },
-  { place: 'Leggings', slot: 'Leggings', name: 'Calzas' },
-  { place: 'Boots', slot: 'Boots', name: 'Botas' },
+  { place: 'Helm', slot: 'Helm', name: ['Casco', 'Helm'] },
+  { place: 'Shoulders', slot: 'Shoulders', name: ['Hombros', 'Shoulders'] },
+  { place: 'Coat', slot: 'Coat', name: ['Pecho', 'Coat'] },
+  { place: 'Gloves', slot: 'Gloves', name: ['Guantes', 'Gloves'] },
+  { place: 'Leggings', slot: 'Leggings', name: ['Calzas', 'Leggings'] },
+  { place: 'Boots', slot: 'Boots', name: ['Botas', 'Boots'] },
 ]
 
 export const TRINKETS: Piece[] = [
-  { place: 'Back', slot: 'Back', name: 'Espaldar' },
-  { place: 'Accessory1', slot: 'Accessory', name: 'Accesorio 1' },
-  { place: 'Accessory2', slot: 'Accessory', name: 'Accesorio 2' },
-  { place: 'Amulet', slot: 'Amulet', name: 'Amuleto' },
-  { place: 'Ring1', slot: 'Ring', name: 'Anillo 1' },
-  { place: 'Ring2', slot: 'Ring', name: 'Anillo 2' },
+  { place: 'Back', slot: 'Back', name: ['Espaldar', 'Back Item'] },
+  { place: 'Accessory1', slot: 'Accessory', name: ['Accesorio 1', 'Accessory 1'] },
+  { place: 'Accessory2', slot: 'Accessory', name: ['Accesorio 2', 'Accessory 2'] },
+  { place: 'Amulet', slot: 'Amulet', name: ['Amuleto', 'Amulet'] },
+  { place: 'Ring1', slot: 'Ring', name: ['Anillo 1', 'Ring 1'] },
+  { place: 'Ring2', slot: 'Ring', name: ['Anillo 2', 'Ring 2'] },
 ]
 
 /** It takes the helm's place underwater. Runes go by how many there are, so it carries the helm's. */
-export const BREATHER: Piece = { place: 'HelmAquatic', slot: 'HelmAquatic', name: 'Respirador' }
+export const BREATHER: Piece = { place: 'HelmAquatic', slot: 'HelmAquatic', name: ['Respirador', 'Breather'] }
 
 const PIECES = [...ARMOUR, ...TRINKETS]
 /** Every underwater weapon needs both hands. */
@@ -136,29 +138,27 @@ export function pointsOf(stat: Stat, slot: Slot): Points {
     [attribute, Math.round(multiplier * slot.adjustment[RARITY] + (trinket ? trinketValue : 0))]))
 }
 
-// Bonuses of runes and sigils. The API only gives them as Spanish text.
+// Bonuses of runes and sigils. The API only gives them as text, which is read here in both languages.
 
 const ALL_ATTRIBUTES: Attribute[] = [
   'Power', 'Precision', 'Toughness', 'Vitality', 'CritDamage', 'ConditionDamage', 'ConditionDuration', 'BoonDuration', 'Healing',
 ]
 
-const ATTRIBUTE_WORDS: Record<string, Attribute[]> = {
-  potencia: ['Power'], precisión: ['Precision'], dureza: ['Toughness'], vitalidad: ['Vitality'],
-  ferocidad: ['CritDamage'], 'daño de condición': ['ConditionDamage'],
-  curación: ['Healing'], 'poder de curación': ['Healing'],
+const ATTRIBUTE_WORDS: Record<string, Attribute> = {
+  potencia: 'Power', precisión: 'Precision', dureza: 'Toughness', vitalidad: 'Vitality', ferocidad: 'CritDamage',
+  'daño de condición': 'ConditionDamage', curación: 'Healing', 'poder de curación': 'Healing',
+  power: 'Power', precision: 'Precision', toughness: 'Toughness', vitality: 'Vitality', ferocity: 'CritDamage',
+  'condition damage': 'ConditionDamage', healing: 'Healing', 'healing power': 'Healing',
 }
 
-export const CONDITIONS = [
-  'hemorragia', 'quemadura', 'veneno', 'tormento', 'confusión', 'congelación', 'incapacitación', 'debilidad',
-  'vulnerabilidad', 'miedo',
+const CONDITIONS = [
+  'Bleeding', 'Burning', 'Poison', 'Torment', 'Confusion', 'Chill', 'Cripple', 'Weakness', 'Vulnerability', 'Fear',
 ]
-export const BOONS = ['poder', 'furia', 'celeridad', 'rapidez', 'protección', 'regeneración']
-/** Not conditions, so condition duration doesn't make them longer. */
-const CONTROL = ['atontamiento', 'aturdimiento']
+const BOONS = ['Might', 'Fury', 'Swiftness', 'Quickness', 'Protection', 'Regeneration']
 
 export interface Bonus {
   attributes?: Points
-  /** Percentage by what lasts longer: "condición", "bendición", or a single one such as "quemadura". */
+  /** Percentage by what lasts longer: "Condition", "Boon", or a single one such as "Burning". */
   duration?: Record<string, number>
   critChance?: number
   /** Real, but not an attribute: movement speed and shorter incoming conditions. */
@@ -167,32 +167,35 @@ export interface Bonus {
 
 /** Undefined when the wording is new, so that a test can report it. */
 export function parseRuneBonus(text: string): Bonus | undefined {
-  const all = /^\+(\d+) a todas las estadísticas$/.exec(text)
+  const all = /^\+(\d+) (?:a todas las estadísticas|to All Stats)$/.exec(text)
   if (all) return { attributes: Object.fromEntries(ALL_ATTRIBUTES.map((a) => [a, Number(all[1])])) }
-  const flat = /^\+(\d+) de ([^%]+)$/.exec(text)
-  if (flat && ATTRIBUTE_WORDS[flat[2]]) {
-    return { attributes: Object.fromEntries(ATTRIBUTE_WORDS[flat[2]].map((a) => [a, Number(flat[1])])) }
-  }
-  if (/^\+\d+\s*% de velocidad de movimiento$/.test(text) || /^-\d+\s*% de duración de .+ recibidas?$/.test(text)) {
+  const flat = /^\+(\d+) (?:de )?([^%]+)$/.exec(text)
+  const attribute = flat && ATTRIBUTE_WORDS[flat[2].toLowerCase()]
+  if (attribute) return { attributes: { [attribute]: Number(flat[1]) } }
+  if (/^\+\d+\s*% (de velocidad de movimiento|Movement Speed)$/.test(text)
+    || /^-\d+\s*% (de duración de .+ recibidas?|Incoming .+ Duration)$/.test(text)) {
     return { other: true }
   }
   return parseDuration(text)
 }
 
-const LASTING = ['condición', 'bendición', ...CONDITIONS, ...BOONS, ...CONTROL]
+const longer = (name: string, percent: string): Bonus | undefined => {
+  const id = lastingId(name)
+  return id ? { duration: { [id]: Number(percent) } } : undefined
+}
 
 function parseDuration(text: string): Bonus | undefined {
-  const found = /^\+\s*(\d+)\s*% de duración de (.+?)\.?$/.exec(text)
-  return found && LASTING.includes(found[2]) ? { duration: { [found[2]]: Number(found[1]) } } : undefined
+  const found = /^\+\s*(\d+)\s*% (?:de duración de (.+?)|(.+?) duration)\.?$/i.exec(text)
+  return found ? longer(found[2] ?? found[3], found[1]) : undefined
 }
 
 /** The fixed bonus of a sigil. Most of them only act in combat, and give undefined. */
 export function parseSigil(text: string): Bonus | undefined {
-  const crit = /^\+(\d+)\s*% de probabilidad de daño crítico$/.exec(text)
+  const crit = /^\+(\d+)\s*% (?:de probabilidad de daño crítico|Critical Chance)$/.exec(text)
   if (crit) return { critChance: Number(crit[1]) }
-  const longer = /^Aumentas? la duración del? (\S+?)(?: infligido un|:) (\d+)\s*%\.?$/.exec(text)
-  if (longer && LASTING.includes(longer[1])) return { duration: { [longer[1]]: Number(longer[2]) } }
-  return parseDuration(text)
+  const found = /^Aumentas? la duración del? (\S+?)(?: infligido un|:) (\d+)\s*%\.?$/.exec(text)
+    ?? /^Increase (?:the duration of )?inflicted (\S+?)(?: by| duration:) (\d+)%\.?$/i.exec(text)
+  return found ? longer(found[1], found[2]) : parseDuration(text)
 }
 
 // Bonuses of traits. The API doesn't say which value is for PvE nor what each bonus depends on, so
@@ -331,38 +334,38 @@ interface Conditional {
  * several, gw2skills.net (data revision of 2026-11-10, read on 2026-12-28) told which one it is.
  */
 export const CONDITIONAL: Record<number, Conditional[]> = {
-  214: [{ boon: 'Furia', add: { CritDamage: 180 } }],
+  214: [{ boon: 'Fury', add: { CritDamage: 180 } }],
   223: [{ attunement: 'Air', add: { CritDamage: 150 } }],
   320: [{ attunement: 'Fire', add: { Power: 150 } }],
-  334: [{ boon: 'Poder', from: 10, add: { Power: 150 } }, { boon: 'Poder', from: 10, attunement: 'Fire', add: { Power: 150 } }],
+  334: [{ boon: 'Might', from: 10, add: { Power: 150 } }, { boon: 'Might', from: 10, attunement: 'Fire', add: { Power: 150 } }],
   2081: [
     { attunement: 'Fire', add: { Power: 200 } }, { attunement: 'Water', add: { Healing: 200 } },
     { attunement: 'Air', add: { CritDamage: 200 } }, { attunement: 'Earth', add: { ConditionDamage: 200 } },
   ],
-  519: [{ boon: 'Regeneración', add: { Power: 250, Healing: 250 } }],
-  536: [{ boon: 'Furia', critChance: 15 }],
-  1849: [{ boon: 'Poder', perStack: true, add: { Power: 30 } }],
-  1923: [{ boon: 'Furia', add: { CritDamage: 150 } }],
-  1683: [{ boon: 'Resolución', critChance: 25 }],
-  1865: [{ boon: 'Regeneración', add: { BoonDuration: 250, ConditionDuration: 100 } }],
-  2193: [{ boon: 'Furia', critChance: 15 }],
-  2207: [{ boon: 'Furia', add: { ConditionDuration: 150 } }],
-  915: [{ boon: 'Poder', perStack: true, add: { Power: 10 } }],
+  519: [{ boon: 'Regeneration', add: { Power: 250, Healing: 250 } }],
+  536: [{ boon: 'Fury', critChance: 15 }],
+  1849: [{ boon: 'Might', perStack: true, add: { Power: 30 } }],
+  1923: [{ boon: 'Fury', add: { CritDamage: 150 } }],
+  1683: [{ boon: 'Resolution', critChance: 25 }],
+  1865: [{ boon: 'Regeneration', add: { BoonDuration: 250, ConditionDuration: 100 } }],
+  2193: [{ boon: 'Fury', critChance: 15 }],
+  2207: [{ boon: 'Fury', add: { ConditionDuration: 150 } }],
+  915: [{ boon: 'Might', perStack: true, add: { Power: 10 } }],
   2021: [{ form: '30792', add: { CritDamage: 300 } }],
-  1888: [{ boon: 'Furia', critChance: 15, add: { CritDamage: 250 } }],
-  1719: [{ boon: 'Furia', critChance: 25 }],
-  1904: [{ boon: 'Furia', add: { CritDamage: 250 } }],
-  1342: [{ boon: 'Furia', critChance: 5 }],
-  1343: [{ boon: 'Furia', add: { ConditionDamage: 180 } }],
-  1453: [{ boon: 'Poder', perStack: true, add: { Power: 10 } }],
+  1888: [{ boon: 'Fury', critChance: 15, add: { CritDamage: 250 } }],
+  1719: [{ boon: 'Fury', critChance: 25 }],
+  1904: [{ boon: 'Fury', add: { CritDamage: 250 } }],
+  1342: [{ boon: 'Fury', critChance: 5 }],
+  1343: [{ boon: 'Fury', add: { ConditionDamage: 180 } }],
+  1453: [{ boon: 'Might', perStack: true, add: { Power: 10 } }],
 }
 
 /** Boons that change an attribute by themselves, per stack, in PvE. */
 const BOON_POINTS: Record<string, { add?: Points; critChance?: number }> = {
-  Poder: { add: { Power: 30, ConditionDamage: 30 } },
-  Furia: { critChance: 25 },
+  Might: { add: { Power: 30, ConditionDamage: 30 } },
+  Fury: { critChance: 25 },
 }
-export const MIGHT = 'Poder'
+export const MIGHT = 'Might'
 export const MAX_STACKS = 25
 
 /**
@@ -429,7 +432,7 @@ export interface Totals {
   conditionDuration: number
   boonDuration: number
   /** Conditions, boons and control effects that last longer than the general duration says. */
-  durations: { name: string; value: number }[]
+  durations: { id: string; value: number }[]
   /** What adds to the attributes right now, and wouldn't at another time. */
   effects: Effect[]
   /** Active traits whose bonus depends on the situation, and isn't here. */
@@ -438,7 +441,7 @@ export interface Totals {
 
 export interface Effect {
   kind: 'signet' | 'boon' | 'trait'
-  /** The signet's or trait's ID, or the boon's name. */
+  /** The signet's or trait's ID, or the boon's. */
   id: number | string
   points: Points
   critChance: number
@@ -489,12 +492,12 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
   const add = (points: Points = {}) => {
     for (const [attribute, value] of Object.entries(points)) sum[attribute as Attribute] += value
   }
-  const longer: Record<string, number> = {}
+  const lasting: Record<string, number> = {}
   let critChance = 0
   const apply = (bonus: Bonus | undefined) => {
     add(bonus?.attributes)
     critChance += bonus?.critChance ?? 0
-    for (const [name, value] of Object.entries(bonus?.duration ?? {})) longer[name] = (longer[name] ?? 0) + value
+    for (const [id, value] of Object.entries(bonus?.duration ?? {})) lasting[id] = (lasting[id] ?? 0) + value
   }
   const find = (list: Upgrade[], id: number | null) => list.find((u) => u.id === id)
 
@@ -539,9 +542,9 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
   }
 
   const health = HEALTH[profession.id] + sum.Vitality * 10
-  const conditionDuration = sum.ConditionDuration / 15 + (longer['condición'] ?? 0)
-  const boonDuration = sum.BoonDuration / 15 + (longer['bendición'] ?? 0)
-  const general = (name: string) => (CONDITIONS.includes(name) ? conditionDuration : BOONS.includes(name) ? boonDuration : 0)
+  const conditionDuration = sum.ConditionDuration / 15 + (lasting.Condition ?? 0)
+  const boonDuration = sum.BoonDuration / 15 + (lasting.Boon ?? 0)
+  const general = (id: string) => (CONDITIONS.includes(id) ? conditionDuration : BOONS.includes(id) ? boonDuration : 0)
   return {
     attributes: sum,
     health: Math.round(health * (1 + traits.reduce((all, t) => all + (t.health ?? 0), 0) / 100)),
@@ -551,9 +554,9 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
     // The game stops at 100 %, also for the critical chance.
     conditionDuration: Math.min(100, conditionDuration),
     boonDuration: Math.min(100, boonDuration),
-    durations: Object.entries(longer)
-      .filter(([name]) => LASTING.indexOf(name) > 1)
-      .map(([name, value]) => ({ name, value: Math.min(100, general(name) + value) })),
+    durations: Object.entries(lasting)
+      .filter(([id]) => id !== 'Condition' && id !== 'Boon')
+      .map(([id, value]) => ({ id, value: Math.min(100, general(id) + value) })),
     effects,
     situational: chosen.filter((id) => SITUATIONAL.has(id)),
   }

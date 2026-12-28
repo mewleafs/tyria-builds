@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { t } from '../i18n.ts'
 import { usePhone, useClose } from './Popover.tsx'
 import { Description, GameText, useDetails, type Info } from './Tooltip.tsx'
 
@@ -61,7 +62,7 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
           {search && (
             <input type="search" placeholder={search} aria-label={search} value={text} onChange={(e) => setText(e.target.value)} />
           )}
-          {clearable && <button type="button" className="button" onClick={() => done(onClear)}>Quitar</button>}
+          {clearable && <button type="button" className="button" onClick={() => done(onClear)}>{t('Quitar', 'Remove')}</button>}
         </div>
       )}
       <div className="options-list" style={columns ? { '--columns': columns } as React.CSSProperties : undefined}>
@@ -85,7 +86,7 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
             ) : <p className="hint">{hint}</p>}
           </div>
         ))}
-        {!shown.length && <p className="hint">Nada coincide con «{text}».</p>}
+        {!shown.length && <p className="hint">{t(`Nada coincide con «${text}».`, `Nothing matches “${text}”.`)}</p>}
       </div>
     </>
   )

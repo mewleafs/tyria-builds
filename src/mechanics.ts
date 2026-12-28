@@ -5,8 +5,9 @@
 import {
   AMALGAM, EVOKER, hasSpec, hasTrait, isLandOnly, replace, type Build, type Pet, type Profession, type Skill,
 } from './game.ts'
+import { t } from './i18n.ts'
 import { wikiSkills } from './wiki-skills.ts'
-import { ATTUNEMENTS, WEAPONS } from './words.ts'
+import { attunement as elementName, byName, petName, weapon as weaponName } from './words.ts'
 
 /** A skill on one of the profession's own keys. */
 export interface KeySkill {
@@ -66,7 +67,7 @@ export const mechanics: Rules = (profession, build, attunement) => {
   const usable = (skill: Skill | null) => (skill && !isLandOnly(skill) ? skill : null)
   return {
     ...own,
-    keys: own.keys.map((k) => (blocked.includes(k) ? { key: k.key, skill: null, empty: 'No funciona bajo el agua' } : k)),
+    keys: own.keys.map((k) => (blocked.includes(k) ? { key: k.key, skill: null, empty: t('No funciona bajo el agua', "Doesn't work underwater") } : k)),
     sets: sets
       .filter(({ id }) => !blocked.some(({ skill }) => String(skill!.id) === id))
       .map((set) => ({ ...set, rows: set.rows.map((row) => ({ ...row, skills: row.skills.map(usable) })) }))
@@ -109,14 +110,14 @@ const perWeapon = (profession: Profession, build: Build, trait: number): SetRow[
     const skill = profession.traits.get(trait)!.skills!
       .map((s) => profession.skills.get(s.id)!)
       .find((s) => s.weapon_type === weapon && isLandOnly(s) !== Boolean(build.underwater))
-    return skill ? [{ label: WEAPONS[weapon], skills: [skill] }] : []
+    return skill ? [{ label: weaponName(weapon), skills: [skill] }] : []
   })
 
 /** Daredevils and vindicators change what dodging does with a trait. */
 const dodge = (profession: Profession, build: Build, skills: Record<number, number>): KeySkill[] =>
   Object.entries(skills)
     .filter(([trait]) => hasTrait(build, Number(trait)))
-    .map(([, id]) => ({ key: 'Esquiva', skill: profession.skills.get(id)! }))
+    .map(([, id]) => ({ key: t('Esquiva', 'Dodge'), skill: profession.skills.get(id)! }))
 
 // Each profession
 
@@ -161,9 +162,9 @@ const warrior: Rules = (profession, build) => {
     ? weapons.map((w) => ({
       key: 'F1',
       skill: burst(profession, w, hasSpec(build, SPELLBREAKER) ? SPELLBREAKER : undefined, build.underwater),
-      from: WEAPONS[w],
+      from: weaponName(w),
     }))
-    : [{ key: 'F1', skill: null, empty: 'Elige un arma principal' }]
+    : [{ key: 'F1', skill: null, empty: t('Elige un arma principal', 'Choose a main-hand weapon') }]
   const more = hasSpec(build, BERSERKER) ? [30435]
     : hasSpec(build, SPELLBREAKER) ? [44165]
     : hasSpec(build, PARAGON) ? [77342, 76782, 77155] : []
@@ -172,7 +173,7 @@ const warrior: Rules = (profession, build) => {
     sets: hasSpec(build, BERSERKER) && weapons.length
       ? [{
         ...openedBy(profession, 30435),
-        rows: weapons.map((w) => ({ label: WEAPONS[w], keys: ['F1'], skills: [burst(profession, w, BERSERKER, build.underwater)] })),
+        rows: weapons.map((w) => ({ label: weaponName(w), keys: ['F1'], skills: [burst(profession, w, BERSERKER, build.underwater)] })),
       }]
       : [],
     notes: [],
@@ -199,10 +200,10 @@ const engineer: Rules = (profession, build) => {
     const key = `F${slot + 1}`
     if (id === null) return { key, skill: null, empty }
     const skill = profession.skills.get(TOOLBELT[id] ?? profession.skills.get(id)!.toolbelt_skill ?? 0)
-    return skill ? { key, skill } : { key, skill: null, empty: 'Sin habilidad' }
+    return skill ? { key, skill } : { key, skill: null, empty: t('Sin habilidad', 'No skill') }
   }
-  const heal = toolbelt(0, 'Elige la curación')
-  const utilities = [1, 2, 3].map((slot) => toolbelt(slot, `Elige la utilidad ${slot}`))
+  const heal = toolbelt(0, t('Elige la curación', 'Choose a healing skill'))
+  const utilities = [1, 2, 3].map((slot) => toolbelt(slot, t(`Elige la utilidad ${slot}`, `Choose utility skill ${slot}`)))
   const done = (keys: KeySkill[], sets: SkillSet[] = []) => ({ keys, sets, notes: [] })
 
   if (hasSpec(build, MECHANIST)) {
@@ -210,7 +211,7 @@ const engineer: Rules = (profession, build) => {
       const trait = Object.keys(tier).map(Number).find((id) => hasTrait(build, id))
       return trait
         ? { key: `F${i + 1}`, skill: profession.skills.get(tier[trait])! }
-        : { key: `F${i + 1}`, skill: null, empty: `Elige el ${['primer', 'segundo', 'tercer'][i]} rasgo` }
+        : { key: `F${i + 1}`, skill: null, empty: t(`Elige el ${['primer', 'segundo', 'tercer'][i]} rasgo`, `Choose the ${['first', 'second', 'third'][i]} trait`) }
     })
     return done([...commands, ...keysFrom(profession, [63050], 4)])
   }
@@ -218,7 +219,7 @@ const engineer: Rules = (profession, build) => {
     const morphs = build.morphs.map((id, slot): KeySkill => ({
       key: `F${slot + 2}`,
       skill: id === null ? null : profession.skills.get(id)!,
-      empty: 'Elige un protocolo',
+      empty: t('Elige un protocolo', 'Choose a protocol'),
       choice: { kind: 'morph', slot },
     }))
     return done([heal, ...morphs, ...keysFrom(profession, [hasTrait(build, 2334) ? 76651 : 76642], 5)])
@@ -231,7 +232,7 @@ const engineer: Rules = (profession, build) => {
       openedBy(profession, 42938, [hasTrait(build, 2103) ? 44260 : 44588, 42965, 44530, 45783, 42521]),
     ])
   }
-  return done([heal, ...utilities, toolbelt(4, 'Elige la élite')])
+  return done([heal, ...utilities, toolbelt(4, t('Elige la élite', 'Choose an elite skill'))])
 }
 
 const JADE_SPHERES: Record<string, number> = { Fire: 62813, Water: 62723, Air: 62940, Earth: 62837 }
@@ -247,27 +248,27 @@ const elementalist: Rules = (profession, build, attunement) => {
   if (hasSpec(build, TEMPEST)) {
     sets.push({
       id: 'overloads',
-      name: 'Sobrecargas',
+      name: t('Sobrecargas', 'Overloads'),
       rows: [{ keys: ['F1', 'F2', 'F3', 'F4'], skills: byIds(profession, [29706, 29415, 29719, 29618]) }],
     })
   }
   if (hasSpec(build, WEAVER) && hasTrait(build, 2131)) keys.push(...keysFrom(profession, [80231], 5))
   if (hasSpec(build, CATALYST)) {
-    keys.push({ key: 'F5', skill: profession.skills.get(JADE_SPHERES[attunement])!, from: ATTUNEMENTS[attunement] })
+    keys.push({ key: 'F5', skill: profession.skills.get(JADE_SPHERES[attunement])!, from: elementName(attunement) })
   }
   if (hasSpec(build, EVOKER)) {
     const pair = build.familiar === null ? null : FAMILIARS[build.familiar]
     keys.push({
       key: 'F5',
       skill: pair && profession.skills.get(pair[0])!,
-      from: build.familiar === null ? undefined : ATTUNEMENTS[build.familiar],
-      empty: 'Elige un familiar',
+      from: build.familiar === null ? undefined : elementName(build.familiar),
+      empty: t('Elige un familiar', 'Choose a familiar'),
       choice: { kind: 'familiar', slot: 0 },
     })
     if (pair) {
       sets.push({
         id: 'familiar',
-        name: 'Habilidad potenciada',
+        name: t('Habilidad potenciada', 'Empowered skill'),
         rows: [{ keys: ['F5'], skills: byIds(profession, [pair[1]]) }],
       })
     }
@@ -283,7 +284,7 @@ const mesmer: Rules = (profession, build) => {
   const ambushes = hasSpec(build, MIRAGE) ? perWeapon(profession, build, 2150) : []
   return {
     keys: keysFrom(profession, shatters),
-    sets: ambushes.length ? [{ id: 'ambush', name: 'Emboscada', rows: ambushes }] : [],
+    sets: ambushes.length ? [{ id: 'ambush', name: t('Emboscada', 'Ambush'), rows: ambushes }] : [],
     notes: [],
   }
 }
@@ -359,14 +360,11 @@ export function petSkill(profession: Profession, pet: Pet, underwater = false): 
   return skills.find((s) => isLandOnly(s) !== underwater) ?? skills[0]
 }
 
-/** Every pet is "adolescente" or "juvenil", so next to its skills the word says nothing. */
-const shortName = (pet: Pet) => pet.name.replace(/ (adolescente|juvenil)/, '')
-
 const ranger: Rules = (profession, build) => {
   const pets = build.pets.flatMap((id) => (id === null ? [] : profession.pets.get(id)!))
   const keys: KeySkill[] = pets.length
-    ? pets.map((pet) => ({ key: 'F2', skill: petSkill(profession, pet, build.underwater), from: shortName(pet) }))
-    : [{ key: 'F2', skill: null, empty: 'Elige una mascota' }]
+    ? pets.map((pet) => ({ key: 'F2', skill: petSkill(profession, pet, build.underwater), from: petName(pet.name) }))
+    : [{ key: 'F2', skill: null, empty: t('Elige una mascota', 'Choose a pet') }]
   const sets: SkillSet[] = []
   if (hasSpec(build, DRUID)) {
     keys.push(...keysFrom(profession, [31869], 5))
@@ -377,7 +375,7 @@ const ranger: Rules = (profession, build) => {
     if (pets.length) {
       sets.push({
         ...openedBy(profession, 42944),
-        rows: pets.map((pet) => ({ label: shortName(pet), keys: ['F1', 'F2', 'F3'], skills: mergedSkills(profession, pet.id) })),
+        rows: pets.map((pet) => ({ label: petName(pet.name), keys: ['F1', 'F2', 'F3'], skills: mergedSkills(profession, pet.id) })),
       })
     }
   }
@@ -397,8 +395,8 @@ const ranger: Rules = (profession, build) => {
   return {
     keys,
     sets,
-    // Not in the data; the names are the Spanish wiki's.
-    notes: ['F1, F3 y F4 dan órdenes a la mascota.'],
+    // Not in the data.
+    notes: [t('F1, F3 y F4 dan órdenes a la mascota.', 'F1, F3 and F4 give orders to your pet.')],
   }
 }
 
@@ -442,7 +440,7 @@ const revenant: Rules = (profession, build) => {
   if (hasSpec(build, CONDUIT)) {
     keys = legends.length
       ? legends.map(({ id }) => ({ key: 'F2', skill: profession.skills.get(RELEASE[id])!, from: nameOf(id) }))
-      : [{ key: 'F2', skill: null, empty: 'Elige una leyenda' }]
+      : [{ key: 'F2', skill: null, empty: t('Elige una leyenda', 'Choose a legend') }]
     keys.push(...keysFrom(profession, [77371], 3))
   }
   return { keys, sets, notes: [] }
@@ -454,7 +452,7 @@ const thief: Rules = (profession, build) => {
     const stolen = hasTrait(build, 2146) ? [42863] : [39960, 40133, 40888, 40903, 40904, 42863, 43373, 43768, 44526]
     return {
       keys: keysFrom(profession, [43390]),
-      sets: [{ id: 'stolen', name: 'Habilidades robadas', rows: [{ skills: byIds(profession, stolen) }] }],
+      sets: [{ id: 'stolen', name: t('Habilidades robadas', 'Stolen skills'), rows: [{ skills: byIds(profession, stolen) }] }],
       notes: [],
     }
   }
@@ -470,10 +468,10 @@ const thief: Rules = (profession, build) => {
       keys: [...keysFrom(profession, [77397]), ...(hasTrait(build, 2423) ? keysFrom(profession, [76966], 4) : [])],
       sets: [{
         id: 'artifacts',
-        name: 'Artefactos',
+        name: t('Artefactos', 'Artifacts'),
         rows: [
-          { label: 'Ofensivos', skills: byIds(profession, [76582, 76633, 77192, 77277]) },
-          { label: 'Defensivos', skills: byIds(profession, [76702, 76816, 76674, 76733]) },
+          { label: t('Ofensivos', 'Offensive'), skills: byIds(profession, [76582, 76633, 77192, 77277]) },
+          { label: t('Defensivos', 'Defensive'), skills: byIds(profession, [76702, 76816, 76674, 76733]) },
         ],
       }],
       notes: [],
@@ -485,7 +483,7 @@ const thief: Rules = (profession, build) => {
       ...(hasSpec(build, DAREDEVIL) ? dodge(profession, build, { 1833: 31267, 1964: 31187, 2047: 31129 }) : []),
     ],
     sets: [],
-    notes: ['La habilidad robada depende del enemigo.'],
+    notes: [t('La habilidad robada depende del enemigo.', 'The stolen skill depends on the foe.')],
   }
 }
 
@@ -533,7 +531,7 @@ export const petOptions = (profession: Profession, build: Build, slot: number): 
     .filter((p) => p.id !== build.pets[1 - slot] && (build.underwater
       ? p.skills.some((s) => !isLandOnly(profession.skills.get(s.id)!))
       : !AQUATIC_PETS.includes(p.id)))
-    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    .sort(byName((p) => p.name))
 
 export const setPet = (build: Build, slot: number, id: number | null): Build =>
   ({ ...build, pets: replace(build.pets, slot, id) as Build['pets'] })
@@ -542,7 +540,7 @@ export const setPet = (build: Build, slot: number, id: number | null): Build =>
 export function choiceOptions(profession: Profession, build: Build, { kind, slot }: NonNullable<KeySkill['choice']>) {
   if (kind === 'familiar') {
     return Object.entries(FAMILIARS).map(([element, [basic]]) => ({
-      value: element, skill: profession.skills.get(basic)!, from: ATTUNEMENTS[element], chosen: build.familiar === element,
+      value: element, skill: profession.skills.get(basic)!, from: elementName(element), chosen: build.familiar === element,
     }))
   }
   return MORPHS.filter((id) => !build.morphs.some((m, i) => i !== slot && m === id)).map((id) => ({

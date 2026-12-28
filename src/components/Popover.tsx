@@ -3,6 +3,7 @@ import {
   type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { t } from '../i18n.ts'
 
 const PHONE = matchMedia('(max-width: 55.99rem)')
 /** On a phone or a tablet held upright every chooser opens as a sheet, and the screen is split into four views. */
@@ -141,7 +142,7 @@ function Panel({ id, label, width, anchor, sheet: always = false, onClose, child
         {sheet && (
           <div className="sheet-head">
             <h2>{label}</h2>
-            <button type="button" className="button" onClick={onClose}>Cerrar</button>
+            <button type="button" className="button" onClick={onClose}>{t('Cerrar', 'Close')}</button>
           </div>
         )}
         {children}
