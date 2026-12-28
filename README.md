@@ -4,7 +4,7 @@
 
 Elige profesión, especializaciones, habilidades, armas y equipo, mira tus atributos al momento y comparte la build con un enlace. Gratis y sin cuenta.
 
-> Estado: en preparación. El plan está en [BACKLOG.md](BACKLOG.md).
+Lo que falta está en [BACKLOG.md](BACKLOG.md) y lo que ya está hecho, en [CHANGELOG.md](CHANGELOG.md).
 
 ## Cómo funciona
 
@@ -23,6 +23,16 @@ npm run data
 Tarda cerca de un minuto y muestra qué cambió. Si la descarga llega incompleta, no guarda nada. Después, haz commit de `public/data` y push a `main`. El sitio se actualiza al pasar `main` a la rama `publish`.
 
 Para correr las pruebas: `npm test`.
+
+## Contacto
+
+Creado por **mewleafs**, un proyecto personal sin fines de lucro para la comunidad hispana.
+
+[YouTube](https://youtube.com/@mewleafs) · [Twitch](https://twitch.tv/mewleafs) · [X](https://x.com/mewleafs) · [Instagram](https://instagram.com/mewleafs) · [Discord](https://discord.gg/WdSypQ3vn2) · [mewleaf1@gmail.com](mailto:mewleaf1@gmail.com)
+
+## Licencia
+
+El código es libre, con [licencia MIT](LICENSE). La licencia no cubre los textos, datos, iconos e imágenes de Guild Wars 2, que son de ArenaNet y se usan según sus [condiciones para proyectos de fans](https://www.arena.net/en/legal/content-terms-of-use).
 
 ## Aviso
 

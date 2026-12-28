@@ -23,7 +23,7 @@ Used with the game open next to it, on a recorded or streamed desktop screen, an
 - PvE, PvP and WvW. Game text is ArenaNet's official Spanish, then the Spanish wiki's; our own translation is the last resort (order in `CLAUDE.md`).
 
 ## Brand Commitments
-- TyriaBuilds, with its own logo, clearly branded for Guild Wars 2. Not a Leafs product.
+- TyriaBuilds, with its own logo, clearly branded for Guild Wars 2. The creator is only credited in the footer.
 - Always labelled as an unofficial fansite. Never the game's logos.
 
 ## Evidence on Hand

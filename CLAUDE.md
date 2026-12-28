@@ -16,17 +16,18 @@ Guild Wars 2 build editor in Spanish, also in English, made to replace gw2skills
 - **Stack:** Vite + TypeScript + React.
 
 ## Brand
-- **Name:** TyriaBuilds, one word. It is not a Leafs product: no Leafs name, logo or styling. At most a small "Creado por Mewleafs" in the footer, if the owner asks for it.
+- **Name:** TyriaBuilds, one word. The creator's credit goes in the footer ("Creado por mewleafs", social links and email), never in the brand.
 - **Browser tab:** `TyriaBuilds · Fansite no oficial de Guild Wars 2`
 - **Tagline:** `Editor de builds de Guild Wars 2 en español`
 - **Look:** clearly Guild Wars 2 (its specialization paintings, profession colours and official icons), but with our own logo. Never use the game's logos or the dragon emblem.
 - **No AI-generated images.** Artwork is official or none; the logo is a vector drawn by hand in code (`src/components/Logo.tsx`, `public/favicon.svg`).
 
 ## ArenaNet's rules
-Source: https://www.arena.net/en/legal/content-terms-of-use (version of 2025-10-28). Recheck before publishing.
+Source: https://www.arena.net/en/legal/content-terms-of-use (version of 2025-10-28, still current on 2026-12-28). Recheck before publishing.
 - The tab title must say it is an unofficial fansite, and the footer must carry the copyright notice (text in `README.md`).
 - Their terms prohibit translating their content. The owner knows and accepts our own translations as a last resort (see "Game text" below).
 - Non-commercial. Discreet, non-gating ads are allowed; donations are not among the listed exceptions, so no donation button.
+- The code is MIT (`LICENSE`), which doesn't cover their content: the README says so.
 - Don't redistribute their content as standalone assets. Load icons from `render.guildwars2.com`. The owner's exception: official icons that server lacks load from the Spanish wiki (`src/wiki-skills.ts`).
 
 ## Game text (source of truth, in this order)

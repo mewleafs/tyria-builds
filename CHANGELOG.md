@@ -1,0 +1,20 @@
+# Changelog
+
+What is done, newest first. What is left lives in `BACKLOG.md`.
+
+## 2026-12-28
+
+### The editor
+- Professions go in three rows by armour (heavy, medium, light), as in the game.
+- One character, as in the game: traits and gear are two tabs over a skill bar that never leaves the screen, with one active state (weapon set, legend, pet, attunement, form, land or underwater).
+- Live attributes with the active set, signets, boons and the traits that depend on them, saying where each bonus comes from. Tooltips change with the chosen traits and the current power.
+- Underwater has its own weapons, breather, sigils, skills, legends and pets.
+- Gear laid out like the game's equipment panel: armour, trinkets, weapons, runes, sigils and relics.
+- Profession mechanics: kits, pets, shrouds, attunements, legends and the rest, with the weaver's dual attunement and each race's skills.
+- The address always holds the build, so reloading or sharing it keeps it, and every change can be undone.
+
+### Site and data
+- One command downloads the game's data in Spanish, checks it and saves only what the site needs. It never replaces good data with an incomplete download.
+- TyriaBuilds logo and look (`DESIGN.md`), fansite title, legal notice and data date.
+- Publishes to tyriabuilds.com from the `publish` branch.
+- MIT licence for the code. ArenaNet's content terms (version of 2025-10-28) checked again: nothing new.
