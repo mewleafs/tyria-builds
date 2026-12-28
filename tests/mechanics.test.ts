@@ -73,7 +73,7 @@ test('every ID in the rules exists in the data', () => {
         for (const { skill, empty } of keys) assert.ok(skill !== undefined && (skill || empty), `${p.id} ${spec.name} ${trait}`)
         for (const { name, rows } of sets) {
           const gaps = rows.flatMap((r) => r.skills).filter((s) => !s).length
-          assert.equal(gaps, name === 'Entrar en Forja radiante' ? 1 : 0, `${p.id} ${spec.name} ${name}`)
+          assert.equal(gaps, 0, `${p.id} ${spec.name} ${name}`)
         }
       })
     }

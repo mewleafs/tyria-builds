@@ -5,6 +5,9 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 ## 2026-12-28
 
 ### The editor
+- Skills with a chain go through it. A click on a skill moves it to its next step, as in the game, in weapons, the radiant forge, kits, conjured weapons and shrouds; skills 6 to 0, such as mantras, do it with the small "Use" button. Dots on the icon say how many steps there are, and the details show the whole chain. The forge no longer has two bars.
+- The clean view shows the next steps of each skill as small icons.
+- Fixed: boons now count the third step of a chain, such as Lotus Strike, and the skills of a weapon that came with another elite specialization, such as an axe on a guardian who isn't a firebrand.
 - Boons and special effects are icons over the utility skills, as in the game, so they are in sight in both tabs. They replace the Might slider and the Fury button: turning a boon on is at the top of its panel. A green ring marks the active ones, and the ones that only the group could give are dimmed.
 - Special effects leave out what only one skill or trait does under its own name, such as Flame Wheel: its details already say it. The longest lists go from 20 to 9.
 - The icons beside a raised attribute say what they are and how much they give. "Attributes" says on hover which traits aren't counted.

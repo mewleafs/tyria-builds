@@ -18,11 +18,13 @@ export interface Play {
   attunements: [main: string, off: string]
   /** The skill set that replaces the bar: a kit, a shroud… */
   form: string | null
+  /** How far along its chain each skill is, by the ID of the first one. The ones on their first step may be missing. */
+  steps: Record<number, number>
   boons: Record<string, number>
 }
 
 export const newPlay = (): Play => ({
-  underwater: false, set: 0, legend: 0, pet: 0, attunements: ['Fire', 'Fire'], form: null, boons: {},
+  underwater: false, set: 0, legend: 0, pet: 0, attunements: ['Fire', 'Fire'], form: null, steps: {}, boons: {},
 })
 
 type Loose = Record<string, any>

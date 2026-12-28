@@ -211,13 +211,14 @@ const add = <T,>(list: T[], more: T[]) => [...new Set([...list, ...more])]
 function skillsOf(profession: Profession, build: Build, weaponSkills: (Skill | null)[], { keys, sets }: Mechanics) {
   const all = new Map<number, Skill>()
   const places = new Map<number, string>()
-  const take = (skill?: Skill | null, place?: string) => {
-    for (let s = skill; s && !all.has(s.id) && isUnlocked(s, build); s = profession.skills.get(s.flip_skill ?? 0)) {
+  // A weapon can be used without the specialization that brought it, and its skills still carry that one.
+  const take = (skill?: Skill | null, place?: string, ofWeapon = false) => {
+    for (let s = skill; s && !all.has(s.id) && (isUnlocked(s, build) || (ofWeapon && s.specialization === skill!.specialization)); s = profession.skills.get(s.next_chain ?? s.flip_skill ?? 0)) {
       all.set(s.id, s)
       if (place) places.set(s.id, place)
     }
   }
-  for (const skill of weaponSkills) if (skill) take(skill, weaponPlace(skill))
+  for (const skill of weaponSkills) if (skill) take(skill, weaponPlace(skill), true)
   build.skills.forEach((id) => take(profession.skills.get(id ?? 0)))
   for (const id of build.legends) {
     const legend = profession.legends.find((l) => l.id === id)

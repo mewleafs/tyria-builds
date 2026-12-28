@@ -38,7 +38,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
 
   const { view } = now
   const elite = build.specs.map((s) => profession.specializations.get(s?.id ?? 0)).find((s) => s?.elite)
-  const seen = (change: Partial<Play>) => nowOf(profession, build, { ...play, form: null, ...change }, gear)
+  const seen = (change: Partial<Play>) => nowOf(profession, build, { ...play, form: null, steps: {}, ...change }, gear)
   const bars: { title: string; cells: Cell[] }[] = [
     ...[0, 1].flatMap((set) => {
       const title = weaponName(view.weapons[set])
@@ -49,7 +49,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         const own = profession.legends.find((l) => l.id === view.legends[legend])
         return own ? [{ title: profession.skills.get(own.swap)!.name, cells: seen({ legend }).slots }] : []
       })
-      : [{ title: t('Curación, utilidad y élite', 'Healing, utility and elite'), cells: now.slots }]),
+      : [{ title: t('Curación, utilidad y élite', 'Healing, utility and elite'), cells: seen({}).slots }]),
   ]
   const pets = view.pets.flatMap((id) => (id === null ? [] : profession.pets.get(id) ?? []))
 
@@ -80,7 +80,14 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         {bars.map(({ title, cells }, i) => (
           <section key={i}>
             <h2>{title}</h2>
-            <ul className="bar">{cells.map((cell) => <li key={cell.key}><Plain cell={{ key: cell.key, skill: cell.skill }} /></li>)}</ul>
+            <ul className="bar">{cells.map((cell) => (
+              <li key={cell.key}>
+                <Plain cell={{ key: cell.key, skill: cell.skill }} />
+                {cell.chain && (
+                  <p className="next">{cell.chain.steps.slice(1).map((s) => <img key={s.id} src={s.icon as string} alt={s.name} title={s.name} />)}</p>
+                )}
+              </li>
+            ))}</ul>
           </section>
         ))}
         {pets.length > 0 && (

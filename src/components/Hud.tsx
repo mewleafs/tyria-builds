@@ -1,18 +1,18 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import {
   isTwoHanded, legendOptions, setLegend, setSkill, setWeapon, skillOptions, weaponOptions, type Build, type Profession, type WeaponSet,
 } from '../game.ts'
 import { findSlot } from '../gear.ts'
 import { t } from '../i18n.ts'
 import { choiceOptions, petOptions, petSkill, setChoice, setPet } from '../mechanics.ts'
-import { attune, isDry, swapTo, takeUnderwater, toggleForm, type Cell, type KeyCell, type Now } from '../now.ts'
+import { attune, inForm, isDry, stepTo, swapTo, takeUnderwater, toggleForm, type Cell, type KeyCell, type Now } from '../now.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
 import { byName, legendName, petName, points, race as raceName, weapon as nameOfWeapon } from '../words.ts'
 import { Gains } from './Gains.tsx'
 import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
 import { Popover } from './Popover.tsx'
-import { useDetails } from './Tooltip.tsx'
+import { useDetails, useFollow, type Info } from './Tooltip.tsx'
 import { Words } from './Words.tsx'
 
 export interface HudProps {
@@ -41,7 +41,7 @@ export function Hud(props: HudProps) {
           {/* In the room that the keys leave, so that it doesn't make the bar taller. */}
           {now.notes.length > 0 && <li className="hint" style={{ gridColumn: `${(now.keys.length % 5) + 1} / -1` }}>{now.notes.join(' ')}</li>}
         </ul>
-        <ul className="bar">{now.bar.map((cell) => <li key={cell.key}><Plain cell={cell} /></li>)}</ul>
+        <ul className="bar">{now.bar.map((cell) => <li key={cell.key}><Plain cell={cell} {...props} /></li>)}</ul>
       </div>
       <div className="orb"><b>{points(now.totals.health)}</b><span>{t('Salud', 'Health')}</span></div>
       <div className="hud-right">
@@ -169,11 +169,11 @@ function FormPlate({ now: { form }, play, onPlay }: HudProps) {
     <div className="plate form" data-active="true" role="status">
       <span><Words>{form.name}</Words></span>
       {form.bars > 1 && (
-        <button type="button" className="button" onClick={() => onPlay({ ...play, form: `${form.id}/${(form.bar + 1) % form.bars}` })}>
+        <button type="button" className="button" onClick={() => onPlay(inForm(play, `${form.id}/${(form.bar + 1) % form.bars}`))}>
           {t(`Barra ${form.bar + 1} de ${form.bars}`, `Bar ${form.bar + 1} of ${form.bars}`)}
         </button>
       )}
-      <button type="button" className="button" onClick={() => onPlay({ ...play, form: null })}>{t('Salir', 'Exit')}</button>
+      <button type="button" className="button" onClick={() => onPlay(inForm(play, null))}>{t('Salir', 'Exit')}</button>
     </div>
   )
 }
@@ -190,7 +190,7 @@ function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, sl
       choose={t('Elige leyenda', 'Choose legend')}
       badge={String(slot + 1)}
       icons={id && <span className="plate-icons"><img src={swap(id).icon as string} alt="" /></span>}
-      onUse={() => onPlay({ ...play, legend: slot, form: null })}
+      onUse={() => onPlay({ ...inForm(play, null), legend: slot })}
       width={34}
     >
       <Options
@@ -233,7 +233,7 @@ function PetPlate({ profession, now: { view }, play, onView, onPlay, slot }: Hud
 }
 
 export function Environment({ profession, build, play, onBuild, onPlay }: Pick<HudProps, 'profession' | 'build' | 'play' | 'onBuild' | 'onPlay'>) {
-  const go = (underwater: boolean) => onPlay({ ...play, underwater, form: null })
+  const go = (underwater: boolean) => onPlay({ ...inForm(play, null), underwater })
   if (build.mode === 'pvp') return null // Its maps have no underwater combat.
   const canCopy = play.underwater && isDry(build) && !isDry(takeUnderwater(profession, build))
   return (
@@ -258,22 +258,58 @@ export function Environment({ profession, build, play, onBuild, onPlay }: Pick<H
 // Skills
 
 /** `change` for what opens a chooser: a plus while it's empty, then an arrow. */
-function Face({ cell: { key, skill, empty, name }, change }: { cell: KeyCell; change?: boolean }) {
+function Face({ cell: { key, skill, empty, name, chain }, change }: { cell: KeyCell; change?: boolean }) {
   return (
     <>
       {skill ? <img src={skill.icon as string} alt="" /> : <span className="hole">{change && <Plus />}</span>}
       {skill && change && <i className="mark"><Down /></i>}
+      {chain && (
+        <i className="steps" aria-hidden="true">{chain.steps.map((s, i) => <b key={s.id} data-on={i === chain.at || undefined} />)}</i>
+      )}
       {key && <kbd>{key}</kbd>}
       <span><Words>{name ?? skill?.name ?? empty ?? ''}</Words></span>
     </>
   )
 }
 
-/** A skill that comes with something else, such as a weapon: only to read about it. */
-export function Plain({ cell }: { cell: KeyCell }) {
+type Playing = Partial<Pick<HudProps, 'play' | 'onPlay'>>
+
+/**
+ * For the button that uses a skill: its details, and the next step of its chain on each click. A tap on a touch screen
+ * opens the details instead, and the steps are there.
+ */
+function useSteps({ skill, chain }: Cell, { play, onPlay }: Playing) {
   const details = useDetails()
+  const go = chain && play && onPlay ? (to?: number) => onPlay(stepTo(play, chain, to)) : undefined
+  const info: Info | null = skill && chain ? { ...skill, chain: { ...chain, go } } : skill
+  const ref = useFollow<HTMLButtonElement>(info)
+  const onClick = go && ((e: MouseEvent) => {
+    if ((e.nativeEvent as PointerEvent).pointerType !== 'touch') go()
+  })
+  return { ref, onClick, ...details(info) }
+}
+
+const stepText = (chain: Cell['chain']) => chain && t(`Paso ${chain.at + 1} de ${chain.steps.length}`, `Step ${chain.at + 1} of ${chain.steps.length}`)
+
+/** A skill that comes with something else, such as a weapon: to read about it and go through its chain. */
+export function Plain({ cell, play, onPlay }: { cell: KeyCell } & Playing) {
+  const steps = useSteps(cell, { play, onPlay })
   if (!cell.skill) return <span className="skill empty"><Face cell={cell} /></span>
-  return <button type="button" className="skill" {...details(cell.skill)}><Face cell={cell} /></button>
+  return (
+    <button type="button" className={steps.onClick ? 'skill does' : 'skill'} {...steps}>
+      <Face cell={cell} />
+      {cell.chain && <span className="sr-only">{stepText(cell.chain)}</span>}
+    </button>
+  )
+}
+
+/** The small button over a chosen skill, whose own click changes it for another. */
+function Use({ cell, play, onPlay }: { cell: Cell } & Pick<HudProps, 'play' | 'onPlay'>) {
+  return (
+    <button type="button" className="use" {...useSteps(cell, { play, onPlay })}>
+      {t('Usar', 'Use')}<span className="sr-only"> {cell.skill!.name}. {stepText(cell.chain)}</span>
+    </button>
+  )
 }
 
 function Key(props: HudProps & { cell: KeyCell }) {
@@ -310,7 +346,7 @@ function Key(props: HudProps & { cell: KeyCell }) {
     )
   }
   const act = attunes ? () => onPlay(attune(play, attunes)) : opens ? () => onPlay(toggleForm(play, opens)) : undefined
-  if (!act) return <Plain cell={cell} />
+  if (!act) return <Plain cell={cell} play={play} onPlay={onPlay} />
   const on = attunes ? now.attunements.includes(attunes) : now.form?.id === opens
   const hand = attunes && now.attunements[0] !== now.attunements[1] && on
     ? attunes === now.attunements[0] ? t('principal', 'main') : t('secundaria', 'off') : undefined
@@ -328,7 +364,7 @@ const slotName = (slot: number) =>
 function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudProps & { cell: Cell; slot: number }) {
   const details = useDetails(false)
   const { view, form } = now
-  if (profession.legends.length) return <Plain cell={cell} />
+  if (profession.legends.length) return <Plain cell={cell} play={play} onPlay={onPlay} />
   const race = profession.races.find((r) => r.id === build.race)
   const all = skillOptions(profession, view, slot)
   const isRace = (id: number) => race?.skills.includes(id)
@@ -346,7 +382,7 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
     },
   ]
   const groups = everyGroup.filter((g) => g.options.length || g.hint)
-  const { opens, skill } = cell
+  const { opens, skill, chain } = cell
   const open = opens !== undefined && form?.id === opens
   return (
     <div className="slot">
@@ -355,7 +391,7 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
         trigger={(p) => (
           <button {...p} className={skill ? 'skill can-change' : 'skill empty'} aria-label={skill
               ? `${slotName(slot)}: ${skill.name}. ${t('Cambiar', 'Change')}`
-              : t(`Elegir ${slotName(slot).toLowerCase()}`, `Choose ${slotName(slot).toLowerCase()}`)} {...details(skill)}>
+              : t(`Elegir ${slotName(slot).toLowerCase()}`, `Choose ${slotName(slot).toLowerCase()}`)} {...details(skill && chain ? { ...skill, chain } : skill)}>
             <Face cell={cell} change />
           </button>
         )}
@@ -367,6 +403,7 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
           onClear={() => onView(setSkill(view, slot, null))}
         />
       </Popover>
+      {chain && <Use cell={cell} play={play} onPlay={onPlay} />}
       {opens && (
         <button type="button" className="use" aria-pressed={open} onClick={() => onPlay(toggleForm(play, opens))}>
           {open ? t('Salir', 'Exit') : t('Usar', 'Use')}<span className="sr-only"> {skill!.name}</span>

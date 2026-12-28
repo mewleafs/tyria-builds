@@ -197,6 +197,7 @@ The icon with its key in the upper left corner and its name below.
 - **Can be changed:** a gold arrow in the lower right corner, or a plus while empty.
 - **Changes the bar** (attunements, shrouds): no arrow; a green ring while it is on.
 - **Comes with something else** (weapon skills): no arrow; it only shows its details.
+- **Has a chain:** a dot per step over the bottom of the icon, gold for the current one. A click goes to the next step, and from the last to the first. Skills 6 to 0, whose click opens the chooser, do it with the small "Usar" button. Changing weapons, form or attunement goes back to the first step.
 
 ### Choosers
 One component (`Popover`, `Options`) for everything. Above 56rem it opens beside its button, wherever there is room; below, it is a sheet from the bottom with a title and "Cerrar". The chosen option is `raised` with a gold outline and gold name, and "Quitar" empties the place. Arrow keys move between options and Escape closes. On a phone each option also shows its description.
@@ -221,10 +222,10 @@ Hovering sums up what gives one; a click opens a chooser panel. A boon that chan
 **Lit:** while a boon is hovered or its panel is open, the traits and skills behind it have a green ring and glow. It doesn't move.
 
 ### Details
-A box on hover or keyboard focus. On touch, a bottom sheet for what isn't a chooser. Green facts are the ones the build changes, with the trait that does it below.
+A box on hover or keyboard focus. On touch, a bottom sheet for what isn't a chooser. Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it.
 
 ### Clean view
-The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere; under 1100 pixels wide it stacks like the phone layout. Only the chosen traits are named. Nothing in it changes the build, and the exit button fades while the mouse rests.
+The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere; under 1100 pixels wide it stacks like the phone layout. Only the chosen traits are named, and the next steps of a skill are small icons under it. Nothing in it changes the build, and the exit button fades while the mouse rests.
 
 ### Buttons, segments and tabs
 - **Button:** `panel` with an `edge` border; `raised` with a gold border on hover; 45% opacity when disabled.

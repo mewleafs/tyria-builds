@@ -2,6 +2,7 @@
 // interface code here.
 
 import type { Upgrade } from '../scripts/data/types.ts'
+import { chainOf } from './chains.ts'
 import {
   hasSpec, legendOptions, skillOptions, viewOf, fromView, weaponSkills, setLegend, setSkill, type Build, type Profession, type Skill,
 } from './game.ts'
@@ -14,9 +15,17 @@ import type { Play } from './state.ts'
 import { t } from './i18n.ts'
 import { ELEMENTS } from './words.ts'
 
+/** The steps of a skill that changes each time it is pressed. */
+export interface Chain {
+  steps: Skill[]
+  at: number
+}
+
 export interface Cell {
   key: string
+  /** The current step, when it has a chain. */
   skill: Skill | null
+  chain?: Chain
   empty?: string
   /** The skill set that this skill opens and closes. */
   opens?: string
@@ -125,6 +134,19 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     }
   }
 
+  const step = <C extends KeyCell>(cell: C): C => {
+    const { skill, opens, attunes, choice, list } = cell
+    // These already do something else when pressed.
+    if (!skill || opens || attunes || choice || list) return cell
+    const steps = chainOf(profession, view, skill)
+    if (steps.length === 1) return cell
+    const at = steps[play.steps[skill.id]] ? play.steps[skill.id] : 0
+    return { ...cell, skill: steps[at], chain: { steps, at } }
+  }
+  bar = bar.map(step)
+  keys = keys.map(step)
+  slots = slots.map(step)
+
   // The boons count every attunement. A weaver also has the skills of each two elements.
   const pairs = ELEMENTS.flatMap((e) => (hasSpec(build, WEAVER) ? ELEMENTS : [e]).map((other): [string, string] => [e, other]))
   const everyWeaponSkill = [0, 1].flatMap((i) => (elementalist ? pairs.flatMap((pair) => skillsOf(i, pair)) : skillsOf(i)))
@@ -156,15 +178,22 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
 const emptySlot = (slot: number) => (slot === 0 ? t('Curación', 'Healing') : slot === 4 ? t('Élite', 'Elite') : t('Utilidad', 'Utility'))
 const rank = (key: string) => (key.startsWith('F') ? Number(key.slice(1)) : 99)
 
+/** Takes a skill to one of its steps; without saying which, to the next one, and from the last to the first. */
+export const stepTo = (play: Play, { steps, at }: Chain, to = (at + 1) % steps.length): Play =>
+  ({ ...play, steps: { ...play.steps, [steps[0].id]: to } })
+
+/** Whatever changes the skills at hand also takes them back to their first step. */
+export const inForm = (play: Play, form: string | null): Play => ({ ...play, form, steps: {} })
+
 /** Opens a set of skills, or closes it when it was open. */
-export const toggleForm = (play: Play, id: string): Play => ({ ...play, form: formOf(play).id === id ? null : id })
+export const toggleForm = (play: Play, id: string): Play => inForm(play, formOf(play).id === id ? null : id)
 
 /** Attuning moves a weaver's main attunement to the off hand, as in the game. */
 export const attune = (play: Play, element: string): Play =>
-  ({ ...play, attunements: [element, play.attunements[0]], form: null })
+  ({ ...inForm(play, null), attunements: [element, play.attunements[0]] })
 
 /** What takes the place of the weapon skills goes away with them. */
-export const swapTo = (play: Play, set: number): Play => ({ ...play, set, form: null })
+export const swapTo = (play: Play, set: number): Play => ({ ...inForm(play, null), set })
 
 /** Average weapon strength for a skill, when it's known: the game's kits and professions have their own. `set` is the one in use. */
 export function strengthOf(

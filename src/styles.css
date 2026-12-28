@@ -546,6 +546,11 @@ button.skill:hover > img { box-shadow: 0 0 0 1px var(--soft); }
 :is(.can-change, .does):hover > img, .skill[aria-expanded='true'] > img { box-shadow: 0 0 0 2px var(--gold); }
 .skill kbd { position: absolute; left: max(0.125rem, 50% - 2.0625rem); top: 0; min-width: 1.25rem; padding: 0 0.25rem; border-radius: var(--radius) 0; background: #000c; color: var(--ink); font: 700 0.9375rem/1.25 'Alegreya Sans'; font-variant-numeric: lining-nums; }
 
+/* The steps of its chain, over the bottom of the icon: the box has no height, so it sits where the icon ends. */
+.steps { position: relative; display: flex; justify-content: center; gap: 0.1875rem; height: 0; }
+.steps b { width: 0.4375rem; height: 0.4375rem; margin-top: -0.875rem; border: 1px solid var(--ink); border-radius: 50%; background: #000; box-shadow: 0 0 3px 1px #000; }
+.steps b[data-on] { border-color: var(--gold); background: var(--gold); }
+
 .keys .skill { font-size: 0.875rem; line-height: 1; }
 .keys .skill > img, .keys .skill > .hole { width: 2.375rem; margin-bottom: 0.25rem; }
 .keys .skill > span:not(.hole) { min-height: 0; }
@@ -622,6 +627,10 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 :is(.details, .chosen-details) li img { width: 1.5rem; height: 1.5rem; flex: none; }
 .chosen-details { margin-bottom: 0.875rem; padding-bottom: 0.875rem; border-bottom: 1px solid var(--line); }
 .details-sheet { inset: auto 0 0; width: auto; max-width: none; max-height: 60dvh; overflow-y: auto; border-width: 2px 0 0; border-radius: 0; pointer-events: auto; padding-bottom: max(1rem, env(safe-area-inset-bottom)); animation: sheet 0.25s var(--ease); }
+.chain { display: flex; gap: 0.5rem; margin-bottom: 0.625rem; }
+.chain img { width: 2.25rem; height: 2.25rem; border: 1px solid #000; border-radius: var(--radius); filter: brightness(0.6); }
+.chain :is([aria-current], [aria-pressed='true']) img { box-shadow: 0 0 0 2px var(--gold); filter: none; }
+.details-sheet .chain img { width: 3rem; height: 3rem; }
 .tone-abilitytype { color: var(--gold); }
 .tone-reminder, .tone-flavor { color: var(--soft); }
 
@@ -670,6 +679,8 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean-sigil img { width: 1.25rem; height: 1.25rem; }
 
 .clean-bars { display: grid; gap: 0.75rem 1.5rem; }
+.clean-bars .next { display: flex; justify-content: center; gap: 0.1875rem; margin-top: 0.25rem; }
+.clean-bars .next img { flex: 0 1 1.625rem; min-width: 0; aspect-ratio: 1; border: 1px solid #000; border-radius: 2px; }
 .clean-bars h2 { margin-bottom: 0.375rem; }
 
 .clean[data-fit] { --side: 1.75rem; --cell: min(4.75rem, (96.5rem - (var(--bars) - 1) * 1.5rem) / var(--bars) / 5 - 0.3125rem); zoom: var(--fit); min-height: calc(100dvh / var(--fit)); }

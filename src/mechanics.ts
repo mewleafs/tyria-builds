@@ -133,7 +133,7 @@ const guardian: Rules = (profession, build) => {
   return {
     keys: keysFrom(profession, virtues),
     sets: hasSpec(build, LUMINARY)
-      ? [openedBy(profession, 77073, [76982, 77339, 76708, 76924, 77197], [null, 76910, 77136, 77366, 76978])]
+      ? [openedBy(profession, 77073, [76982, 77339, 76708, 76924, 77197])]
       : hasSpec(build, FIREBRAND) ? virtues.map((tome) => openedInWiki(profession, tome)) : [],
     notes: [],
   }

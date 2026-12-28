@@ -8,6 +8,7 @@ import { t } from '../i18n.ts'
 import type { Source } from '../boons.ts'
 import { amountText, namesOf, whyText } from '../gain-text.ts'
 import { damage, liveFacts } from '../live.ts'
+import type { Chain } from '../now.ts'
 import { signetPoints } from '../gear.ts'
 import { boon as boonName, BOON_IDS, describeFact, gainText, parseText } from '../words.ts'
 
@@ -23,6 +24,8 @@ export interface Info {
   gain?: string
   /** What gives it, for a boon or special effect. */
   sources?: Source[]
+  /** The skills it turns into when pressed, and the way to go to one of them. */
+  chain?: Chain & { go?: (to: number) => void }
 }
 
 /** What gives a boon. The negative numbers don't clash with the game's. */
@@ -56,6 +59,8 @@ interface Shown {
 type Show = (shown: Shown | null) => void
 interface Shared {
   show: Show
+  /** Changes the details on screen, or closes them, if they are the ones of this element. */
+  follow: (anchor: Element | null, info: Info | null) => void
   id: string
   current?: number
   live: Live | null
@@ -63,7 +68,7 @@ interface Shared {
   lit?: Set<string>
   light: (names?: Set<string>) => void
 }
-const TooltipContext = createContext<Shared>({ show: () => {}, id: '', live: null, light: () => {} })
+const TooltipContext = createContext<Shared>({ show: () => {}, follow: () => {}, id: '', live: null, light: () => {} })
 
 /** While this is on screen, what gives the boon stands out in the rest of the page. */
 export function useLight(sources: Source[]) {
@@ -76,12 +81,12 @@ export function useLight(sources: Source[]) {
 
 /** Handlers that show a skill's or trait's details on hover, on keyboard focus and, with `touch`, on touch. */
 export function useDetails(touch = true) {
-  const { show, id, current, lit } = useContext(TooltipContext)
+  const { show, follow, id, current, lit } = useContext(TooltipContext)
   return (info: Info | null | undefined) => {
     if (!info) return {}
     return {
       'aria-describedby': current === info.id ? id : undefined,
-      'data-lit': (!info.sources && lit?.has(info.name)) || undefined,
+      'data-lit': (!info.sources && (info.chain?.steps ?? [info]).some((s) => lit?.has(s.name))) || undefined,
       onPointerEnter: (e: PointerEvent) => {
         if (e.pointerType === 'mouse') show({ info, anchor: e.currentTarget, sheet: false })
       },
@@ -89,7 +94,8 @@ export function useDetails(touch = true) {
       onFocus: (e: FocusEvent) => {
         if (e.currentTarget.matches(':focus-visible')) show({ info, anchor: e.currentTarget, sheet: false })
       },
-      onBlur: () => show(null),
+      // A click on another skill blurs this one, and that one already shows its own.
+      onBlur: (e: FocusEvent) => follow(e.currentTarget, null),
       onClickCapture: (e: MouseEvent) => {
         if (touch && (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') {
           show({ info, anchor: e.currentTarget, sheet: true })
@@ -99,13 +105,26 @@ export function useDetails(touch = true) {
   }
 }
 
+/** For what can change under the pointer, such as a skill with a chain: its open details change with it. */
+export function useFollow<T extends Element>(info: Info | null | undefined) {
+  const { follow } = useContext(TooltipContext)
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    if (info) follow(ref.current, info)
+  }, [info?.id])
+  return ref
+}
+
 export function TooltipProvider({ live, children }: { live: Live | null; children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null)
   const id = useId()
   const show = useCallback<Show>((next) => setShown(next), [])
+  const follow = useCallback<Shared['follow']>(
+    (anchor, info) => setShown((now) => (now?.anchor === anchor && now ? info && { ...now, info } : now)), [],
+  )
   const [open, light] = useState<Set<string>>()
   const lit = useMemo(() => (shown?.info.sources ? namesOf(shown.info.sources) : open), [shown, open])
-  const value = useMemo(() => ({ show, id, current: shown?.info.id, live, lit, light }), [show, id, shown, live, lit])
+  const value = useMemo(() => ({ show, follow, id, current: shown?.info.id, live, lit, light }), [show, follow, id, shown, live, lit])
 
   useEffect(() => {
     if (!shown) return
@@ -127,7 +146,8 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
   return (
     <TooltipContext value={value}>
       {children}
-      {shown && createPortal(<Details key={shown.info.id} {...shown} id={id} />, document.body)}
+      {/* The box is placed again for each skill; the sheet stays, so that it doesn't slide in at every step. */}
+      {shown && createPortal(<Details key={shown.sheet ? 'sheet' : shown.info.id} {...shown} id={id} />, document.body)}
     </TooltipContext>
   )
 }
@@ -158,13 +178,13 @@ function Details({ info, anchor, sheet, id }: Shown & { id: string }) {
       className={sheet ? 'details details-sheet' : 'details'}
       style={sheet ? undefined : { ...place, visibility: place ? 'visible' : 'hidden' }}
     >
-      <Description info={info} />
+      <Description info={info} sheet={sheet} />
     </div>
   )
 }
 
 /** The text of a skill or trait with its facts; green ones are what the build changes. */
-export function Description({ info }: { info: Info }) {
+export function Description({ info, sheet }: { info: Info; sheet?: boolean }) {
   const { live } = useContext(TooltipContext)
   const passive = live && signetPoints(info.id, live.traits)
   const strength = live?.strength(info)
@@ -176,6 +196,7 @@ export function Description({ info }: { info: Info }) {
   })
   return (
     <>
+      {info.chain && <Steps {...info.chain} sheet={sheet} />}
       <strong>{info.name}</strong>
       {info.gain && <p className="up">{info.gain}</p>}
       {info.description && <p><GameText source={info.description} /></p>}
@@ -207,6 +228,20 @@ export function Description({ info }: { info: Info }) {
       )}
       {info.partial && <p className="hint">{t('Algunos de estos números pueden ser los de PvE.', 'Some of these numbers may be the PvE ones.')}</p>}
     </>
+  )
+}
+
+/** The whole chain, with the current step lit. On a touch screen, where a tap opens the details, they are also what changes it. */
+function Steps({ steps, at, go, sheet }: NonNullable<Info['chain']> & { sheet?: boolean }) {
+  return (
+    <div className="chain">
+      {steps.map((skill, i) => {
+        const icon = <img src={skill.icon as string} alt={skill.name} />
+        return sheet && go
+          ? <button key={skill.id} type="button" aria-pressed={i === at} onClick={() => go(i)}>{icon}</button>
+          : <span key={skill.id} aria-current={i === at || undefined}>{icon}</span>
+      })}
+    </div>
   )
 }
 

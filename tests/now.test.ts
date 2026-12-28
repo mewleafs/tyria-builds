@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import { chainOf } from '../src/chains.ts'
 import { emptyBuild, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, toProfession, weaponOptions, type Build } from '../src/game.ts'
 import { setExotic, WEIGHTS } from '../src/gear.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../src/icons.ts'
-import { attune, isDry, now, strengthOf, swapTo, takeUnderwater, toggleForm } from '../src/now.ts'
+import { attune, isDry, now, stepTo, strengthOf, swapTo, takeUnderwater, toggleForm } from '../src/now.ts'
 import { newPlay, type Play } from '../src/state.ts'
 import { ATTRIBUTE_IDS, BOON_IDS, race } from '../src/words.ts'
 
@@ -118,4 +119,63 @@ test('names and icons that the interface writes by hand match the data', () => {
     for (const { id, name } of p.races) assert.equal(race(id), name)
     assert.ok(gear.slots.find((s: { id: string }) => s.id === 'Helm').icon[WEIGHTS[p.id]])
   }
+})
+
+test('a skill goes through its chain on its own, and swapping takes it back to the start', () => {
+  const p = get('Guardian')
+  const build = setWeapon(p, setWeapon(p, emptyBuild(), 0, 'main', 'Sword'), 0, 'off', 'Shield')
+  const seen = (play: Play) => now(p, build, play, gear).bar
+  const ids = (play: Play) => seen(play).map((c) => c.skill!.id)
+  const start = ids(newPlay())
+  // The data's flip stops at the second step: the third is only in `next_chain`.
+  assert.deepEqual(seen(newPlay())[0].chain!.steps.map((s) => s.id), [9105, 9106, 9227])
+  assert.equal(seen(newPlay())[1].chain, undefined)
+  let play = stepTo(newPlay(), seen(newPlay())[0].chain!)
+  assert.deepEqual(ids(play), [9106, ...start.slice(1)])
+  play = stepTo(play, seen(play)[0].chain!)
+  play = stepTo(play, seen(play)[4].chain!)
+  assert.deepEqual([ids(play)[0], ids(play)[4]], [9227, 9224])
+  assert.equal(ids(stepTo(play, seen(play)[0].chain!))[0], 9105)
+  assert.equal(ids(stepTo(play, seen(play)[0].chain!, 1))[0], 9106)
+  assert.deepEqual(ids(swapTo(play, 0)), start)
+})
+
+test("the forge, kits and chosen skills have chains; what opens a set doesn't", () => {
+  const guardian = get('Guardian')
+  const luminary = setSpec(guardian, emptyBuild(), 2, 81)
+  const forge = look('Guardian', luminary, { form: '77073' })
+  assert.deepEqual(forge.bar.map((c) => c.chain?.steps.length ?? 1), [1, 2, 2, 2, 2])
+  assert.equal(forge.form!.bars, 1)
+  assert.equal(forge.keys.find((k) => k.key === 'F4')!.chain, undefined)
+
+  const kit = look('Engineer', { ...emptyBuild(), skills: [null, 5904, 5836, null, null] }, { form: '5904' })
+  assert.equal(kit.bar[0].chain!.steps.length, 3)
+  assert.equal(kit.slots[1].chain, undefined)
+  assert.equal(kit.slots[2].chain!.steps.length, 2)
+})
+
+test("a chain leaves out what isn't its next step", () => {
+  const steps = (id: string, build: Build, first: number) => chainOf(get(id), build, get(id).skills.get(first)!).map((s) => s.id)
+  assert.deepEqual(steps('Guardian', emptyBuild(), 9194), [9194]) // A trait's version
+  assert.deepEqual(steps('Guardian', emptyBuild(), 9120), [9120]) // A copy with the same name
+  assert.deepEqual(steps('Guardian', emptyBuild(), 9115), [9115]) // Another specialization's
+  assert.deepEqual(steps('Ranger', emptyBuild(), 72922), [72922, 73112, 73087]) // The flip would skip two
+})
+
+test('chains are the same in both languages, and only the known ones repeat a name', async () => {
+  // Real second steps with the name of the first, checked against the English wiki. Copies go in `COPIES`.
+  const REAL = [6104, 9224, 71796, 71854, 76744, 76784, 77092]
+  const repeated = new Set<number>()
+  for (const p of professions) {
+    const english = toProfession(JSON.parse(await readFile(new URL(`../public/data/en/professions/${p.id}.json`, import.meta.url), 'utf8')))
+    for (const spec of [...p.specializations.values()].filter((s) => s.elite)) {
+      const build = setSpec(p, emptyBuild(), 2, spec.id)
+      for (const skill of p.skills.values()) {
+        const chain = chainOf(english, build, english.skills.get(skill.id)!)
+        assert.deepEqual(chainOf(p, build, skill).map((s) => s.id), chain.map((s) => s.id))
+        chain.forEach((s, i) => { if (s.name === chain[i - 1]?.name) repeated.add(s.id) })
+      }
+    }
+  }
+  assert.deepEqual([...repeated].sort((a, b) => a - b), REAL)
 })
