@@ -4,8 +4,8 @@ import type { Attribute, Effect } from '../gear.ts'
 import { t } from '../i18n.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../icons.ts'
 import type { Now } from '../now.ts'
-import { boonInfo, useDetails } from './Tooltip.tsx'
-import { attribute, boon as boonName, byName, durationOf, gainText, percent, points as number } from '../words.ts'
+import { Gains } from './Gains.tsx'
+import { attribute, boon as boonName, durationOf, gainText, percent, points as number } from '../words.ts'
 
 const ORDER: Attribute[] = [
   'Power', 'Precision', 'Toughness', 'Vitality', 'CritDamage', 'ConditionDamage', 'ConditionDuration', 'BoonDuration', 'Healing',
@@ -20,8 +20,7 @@ export function Attributes({ profession, now, stacks, brief, children }: {
   brief?: boolean
   children?: ReactNode
 }) {
-  const { totals: sum, gives } = now
-  const details = useDetails()
+  const { totals: sum } = now
   const sourceOf = ({ kind, id }: Effect) => (kind === 'boon' ? undefined
     : kind === 'signet' ? profession.skills.get(id as number) : profession.traits.get(id as number))
   const iconOf = (effect: Effect) => sourceOf(effect)?.icon as string ?? BOON_ICONS[effect.id]
@@ -65,16 +64,7 @@ export function Attributes({ profession, now, stacks, brief, children }: {
             </ul>
           </section>
         )}
-        {!brief && gives.size > 0 && (
-          <section>
-            <h3>{t('Bendiciones que da la build', 'Boons that the build gives')}</h3>
-            <ul className="gives">
-              {[...gives].sort(byName(([boon]) => boonName(boon))).map(([boon, sources]) => (
-                <li key={boon}><button type="button" {...details(boonInfo(boon, sources))}><img src={BOON_ICONS[boon]} alt="" />{boonName(boon)}</button></li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {!brief && <Gains profession={profession} now={now} />}
         {!brief && sum.situational.length > 0 && (
           <p>
             {t('Sin contar lo que estos rasgos dan solo en ciertas situaciones: ', 'Not counting what these traits only give in certain situations: ')}

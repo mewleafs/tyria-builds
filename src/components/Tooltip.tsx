@@ -6,9 +6,10 @@ import { createPortal } from 'react-dom'
 import type { Fact } from '../../scripts/data/types.ts'
 import { t } from '../i18n.ts'
 import type { Source } from '../boons.ts'
+import { amountText, namesOf, whyText } from '../gain-text.ts'
 import { damage, liveFacts } from '../live.ts'
 import { signetPoints } from '../gear.ts'
-import { boon as boonName, BOON_IDS, describeFact, gainText, listed, parseText } from '../words.ts'
+import { boon as boonName, BOON_IDS, describeFact, gainText, parseText } from '../words.ts'
 
 export interface Info {
   id: number
@@ -18,11 +19,11 @@ export interface Info {
   traited_facts?: Fact[]
   /** Some of its numbers in the build's mode aren't known. */
   partial?: boolean
-  /** Who gives it, for a boon. */
+  /** What gives it, for a boon or special effect. */
   sources?: Source[]
 }
 
-/** Who gives a boon. The negative numbers don't clash with the game's. */
+/** What gives a boon. The negative numbers don't clash with the game's. */
 export const boonInfo = (boon: string, sources?: Source[]): Info => ({
   id: -1 - BOON_IDS.indexOf(boon),
   name: boonName(boon),
@@ -30,20 +31,9 @@ export const boonInfo = (boon: string, sources?: Source[]): Info => ({
   sources,
 })
 
-/** A trait can have a long list of skills that trigger it. */
+/** The details are only a summary: the panel that opens on click has everything. */
 const MOST_NAMES = 3
-
-const some = (names: string[]) => {
-  const more = names.length - MOST_NAMES
-  return listed(more > 1 ? [...names.slice(0, MOST_NAMES), t(`${more} más`, `${more} more`)] : names)
-}
-
-/** What a trait needs to give the boon. */
-function triggerText({ skills, boons, combo }: Source): string | undefined {
-  if (combo) return t(`al combinar ${some(combo.fields)} (campo) con ${some(combo.finishers)} (remate)`, `when combining ${some(combo.fields)} (field) with ${some(combo.finishers)} (finisher)`)
-  if (boons) return t(`cuando tienes ${listed(boons.map(boonName))}`, `when you have ${listed(boons.map(boonName))}`)
-  return skills?.length ? t(`con ${some(skills)}`, `with ${some(skills)}`) : undefined
-}
+const MOST_SOURCES = 6
 
 /** What the rest of the build does to the details. */
 export interface Live {
@@ -51,6 +41,7 @@ export interface Live {
   power: number
   /** Weapon strength for this skill's damage, when it can be told. */
   strength: (info: Info) => number | undefined
+  traitName: (id: number) => string
 }
 
 interface Shown {
@@ -61,15 +52,34 @@ interface Shown {
 }
 
 type Show = (shown: Shown | null) => void
-const TooltipContext = createContext<{ show: Show; id: string; current?: number; live: Live | null }>({ show: () => {}, id: '', live: null })
+interface Shared {
+  show: Show
+  id: string
+  current?: number
+  live: Live | null
+  /** Names of the skills and traits behind the boon that is being looked at. */
+  lit?: Set<string>
+  light: (names?: Set<string>) => void
+}
+const TooltipContext = createContext<Shared>({ show: () => {}, id: '', live: null, light: () => {} })
+
+/** While this is on screen, what gives the boon stands out in the rest of the page. */
+export function useLight(sources: Source[]) {
+  const { light } = useContext(TooltipContext)
+  useEffect(() => {
+    light(namesOf(sources))
+    return () => light()
+  }, [light, sources])
+}
 
 /** Handlers that show a skill's or trait's details on hover, on keyboard focus and, with `touch`, on touch. */
 export function useDetails(touch = true) {
-  const { show, id, current } = useContext(TooltipContext)
+  const { show, id, current, lit } = useContext(TooltipContext)
   return (info: Info | null | undefined) => {
     if (!info) return {}
     return {
       'aria-describedby': current === info.id ? id : undefined,
+      'data-lit': (!info.sources && lit?.has(info.name)) || undefined,
       onPointerEnter: (e: PointerEvent) => {
         if (e.pointerType === 'mouse') show({ info, anchor: e.currentTarget, sheet: false })
       },
@@ -91,7 +101,9 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
   const [shown, setShown] = useState<Shown | null>(null)
   const id = useId()
   const show = useCallback<Show>((next) => setShown(next), [])
-  const value = useMemo(() => ({ show, id, current: shown?.info.id, live }), [show, id, shown, live])
+  const [open, light] = useState<Set<string>>()
+  const lit = useMemo(() => (shown?.info.sources ? namesOf(shown.info.sources) : open), [shown, open])
+  const value = useMemo(() => ({ show, id, current: shown?.info.id, live, lit, light }), [show, id, shown, live, lit])
 
   useEffect(() => {
     if (!shown) return
@@ -158,7 +170,7 @@ export function Description({ info }: { info: Info }) {
     const real = fact.type === 'Damage' && strength ? damage(fact, live!.power, strength) : undefined
     // For a signet's passive the data only repeats the signet's name.
     const text = passive && fact.status === info.name ? `${t('Pasivo', 'Passive')}: ${gainText(passive)}` : describeFact(fact, real)
-    return text ? [{ text, icon: fact.icon as string | undefined, changed: 'changed' in fact }] : []
+    return text ? [{ text, icon: fact.icon as string | undefined, by: 'by' in fact ? live!.traitName(fact.by as number) : undefined }] : []
   })
   return (
     <>
@@ -166,22 +178,28 @@ export function Description({ info }: { info: Info }) {
       {info.description && <p><GameText source={info.description} /></p>}
       {facts.length > 0 && (
         <ul>
-          {facts.map(({ text, icon, changed }, i) => (
-            <li key={i} className={changed ? 'up' : undefined}>
-              {icon && <img src={icon} alt="" width="24" height="24" />}{text}
-              {changed && <span className="sr-only"> {t('(por un rasgo)', '(from a trait)')}</span>}
+          {facts.map(({ text, icon, by }, i) => (
+            <li key={i} className={by ? 'up' : undefined}>
+              {icon && <img src={icon} alt="" width="24" height="24" />}
+              <span>{text}{by && <small>{t('por', 'from')} {by}</small>}</span>
             </li>
           ))}
         </ul>
       )}
       {info.sources && (
         <ul>
-          {info.sources.map((source) => (
+          {info.sources.slice(0, info.sources.length > MOST_SOURCES + 1 ? MOST_SOURCES : undefined).map((source) => (
             <li key={source.id}>
               {source.icon && <img src={source.icon} alt="" width="24" height="24" />}
-              <span>{source.name}{triggerText(source) && <small>{triggerText(source)}</small>}</span>
+              <span>
+                {source.name}: {source.amounts.map((a, i) => <span key={i} className={a.was || a.by ? 'up' : undefined}>{i > 0 && ', '}{amountText(a)}</span>)}
+                {whyText(source) && <small>{whyText(source, MOST_NAMES)}</small>}
+              </span>
             </li>
           ))}
+          {info.sources.length > MOST_SOURCES + 1 && (
+            <li>{t(`Y ${info.sources.length - MOST_SOURCES} más`, `And ${info.sources.length - MOST_SOURCES} more`)}</li>
+          )}
         </ul>
       )}
       {info.partial && <p className="hint">{t('Algunos de estos números pueden ser los de PvE.', 'Some of these numbers may be the PvE ones.')}</p>}

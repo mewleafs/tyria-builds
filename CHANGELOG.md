@@ -5,6 +5,12 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 ## 2026-12-28
 
 ### The editor
+- Boons in depth. Each one opens a panel with everything that gives it: the skill, key or event behind each trait ("With Shield of Courage (F3)", "On critical hits"), the weapon, legend, kit or form a skill comes from, who gets it when the game's text says it, and how often. Pointing at a boon lights up its traits and skills in the build.
+- Each source shows its stacks and duration, before and after what the build improves, and which trait does it. What makes the boon itself stronger (might, protection and others) goes at the top.
+- Relics and sigils count as sources of boons. Runes count in the durations.
+- Special effects have their own list: auras, stealth, superspeed and each profession's own, such as Kalla's Fervor. The auras and stealth of combos are there too.
+- A trait's changes in a tooltip say which trait makes them.
+- Fixed: eleven skills and traits gave no boon because the API leaves theirs out, such as the harbinger's quickness (Deathly Haste).
 - Each piece can be ascended or exotic, one by one or all at once. Attributes, armour and weapon damage follow, and exotic trinkets count with the exotic jewel of the same attributes.
 - Infusions: an attribute and how many, up to the 18 that ascended gear has room for. Exotic pieces lower the limit.
 - The first screen also asks for the game mode, with PvE chosen, and the races have their icons.

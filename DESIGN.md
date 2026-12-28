@@ -111,7 +111,7 @@ Warm charcoal and cream, with a few colours that each have one job.
 - **Gold** (`gold`): headings, what is chosen, hover on controls, keyboard focus and the small arrow that means "can be changed".
 
 ### Secondary
-- **Rising green** (`up`): a raised number, its gain and an active boon. Also what is temporarily on: the open attunement or form, its plate and "en uso".
+- **Rising green** (`up`): a raised number, its gain, an active boon and what gives the boon that is being looked at. Also what is temporarily on: the open attunement or form, its plate and "en uso".
 - **Falling orange** (`down`): only the brief "−120" beside a number that just dropped.
 
 ### Tertiary
@@ -209,8 +209,12 @@ In PvP the panel is one list on the left (amulet, rune, relic, weapons with thei
 ### Attributes
 A raised number is green, with the icon of what raises it beside its name; "Activo ahora" lists each source and its gain. After a change, the difference shows beside the number for 1.8 seconds.
 
+The boons and special effects that the build gives are plain buttons with icon and name. Hovering sums up what gives one; a click opens a chooser panel with each source: name and place, trigger, who gets it and how often, and at the right the amount, "8 s → 12 s", with the better one and its reason in green.
+
+**Lit:** while a boon is hovered or its panel is open, the traits and skills behind it have a green ring and glow. It doesn't move.
+
 ### Details
-A box on hover or keyboard focus. On touch, a bottom sheet for what isn't a chooser. Green facts are the ones the build changes.
+A box on hover or keyboard focus. On touch, a bottom sheet for what isn't a chooser. Green facts are the ones the build changes, with the trait that does it below.
 
 ### Clean view
 The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere; under 1100 pixels wide it stacks like the phone layout. Only the chosen traits are named. Nothing in it changes the build, and the exit button fades while the mouse rests.

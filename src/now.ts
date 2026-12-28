@@ -1,11 +1,12 @@
 // What the character has on the bar right now: the build as seen through what is in use. No
 // interface code here.
 
+import type { Upgrade } from '../scripts/data/types.ts'
 import {
   hasSpec, legendOptions, skillOptions, viewOf, fromView, weaponSkills, setLegend, setSkill, type Build, type Profession, type Skill,
 } from './game.ts'
-import { boonsThatCount, findSlot, rarityOf, totals, weaponPieces, type Totals } from './gear.ts'
-import { boonSources, type Source } from './boons.ts'
+import { boonsThatCount, findSlot, gearInUse, rarityOf, totals, weaponPieces, type Totals } from './gear.ts'
+import { gainsOf, type Effect, type Source } from './boons.ts'
 import { NO_WEAPON } from './live.ts'
 import { ATTUNE_SKILLS, inUse, mechanics, petOptions, setPet, WEAVER, type KeySkill, type SetRow } from './mechanics.ts'
 import type { AllGear } from './pvp.ts'
@@ -40,8 +41,12 @@ export interface Now {
   notes: string[]
   /** What replaces skills right now. `bars` is how many bars it has, and `bar` which one shows. */
   form: { id: string; name: string; bar: number; bars: number } | null
-  /** The boons that the build gives, with the skills and traits that do. */
+  /** The boons that the build gives, with what does. */
   gives: Map<string, Source[]>
+  /** What else it gives: auras, stealth and the profession's own effects. */
+  effects: Effect[]
+  /** In the mode's gear, for what it does to the boons. */
+  relic?: Upgrade
   /** The boons that change its attributes. */
   counting: string[]
   totals: Totals
@@ -127,16 +132,24 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   const own = mechanics(profession, view, attunements[0])
   const every = elementalist ? { ...own, keys: ELEMENTS.flatMap((e) => mechanics(profession, view, e).keys) } : own
   const counting = [...boonsThatCount(profession, view)]
+  const sum = totals(profession, view, gear, play.set, {
+    boons: Object.fromEntries(Object.entries(play.boons).filter(([id]) => counting.includes(id))),
+    attunements: elementalist ? [...new Set(attunements)] : [],
+    form: set?.id,
+  })
+  const worn = gearInUse(profession, view, gear)
+  const { boons: gives, effects } = gainsOf(profession, view, everyWeaponSkill, every, {
+    ...worn,
+    longer: (boon) => sum.durations.find((d) => d.id === boon)?.value ?? sum.boonDuration,
+  })
   return {
     view, attunements, bar, slots, keys, counting,
     notes: active.notes,
     form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length } : null,
-    gives: boonSources(profession, view, everyWeaponSkill, every),
-    totals: totals(profession, view, gear, play.set, {
-      boons: Object.fromEntries(Object.entries(play.boons).filter(([id]) => counting.includes(id))),
-      attunements: elementalist ? [...new Set(attunements)] : [],
-      form: set?.id,
-    }),
+    gives,
+    effects,
+    relic: worn.relic,
+    totals: sum,
   }
 }
 

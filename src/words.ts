@@ -47,7 +47,7 @@ export const BOON_IDS = Object.keys(BOONS)
 export const boon = (id: string) => say(BOONS[id])
 
 /** Finds an ID by its name in either language. */
-const finder = (words: Record<string, Pair>) => {
+export const finder = (words: Record<string, Pair>) => {
   const ids = new Map(Object.entries(words).flatMap(([id, names]) => names.map((name) => [name.toLowerCase(), id] as const)))
   return (name: unknown) => ids.get(String(name).toLowerCase())
 }
@@ -89,7 +89,27 @@ export const removesConditions = (text = '') =>
   /^((Initial |Self |Chain Reaction |Damaging |Passive |Active )*Conditions? (Removed|Removal|Converted|to Boons))/i.test(text)
   || /^(Autoeliminación de condiciones|Condiciones .*(eliminadas|convertidas)|De condiciones a bendiciones)/.test(text)
 
+const ALLIES = /\ball(y|ies)\b|\bsquad\b|\bparty\b|aliad[oa]s?\b|escuadra|grupo/i
+const YOU = /\b(gains?|you|yourself|ganas?|ganando|obtienes?|otorgándote|te otorgas?|te otorga|recibes|ti mismo)\b/i
+const ANY_BOON = /\bboons?\b|bendici/i
+
+/**
+ * Who gets a boon or effect, as the text of what gives it says: the sentences that name it, or else those about boons
+ * in general. Undefined when it doesn't say, or says both.
+ */
+export function whoGets(description: string | undefined, name: string): 'self' | 'group' | undefined {
+  const sentences = (description ?? '').replace(/<br>/g, '. ').replace(/<[^>]+>/g, '').split(/(?<=[.!:;\n])\s*/)
+  const named = sentences.filter((s) => s.toLowerCase().includes(name.toLowerCase()))
+  const about = named.length ? named : sentences.filter((s) => ANY_BOON.test(s))
+  const group = about.some((s) => ALLIES.test(s))
+  const self = about.some((s) => !ALLIES.test(s) && YOU.test(s))
+  return group === self ? undefined : group ? 'group' : 'self'
+}
+
 const number = (value: unknown) => Number(value).toLocaleString(lang(), { maximumFractionDigits: 2 })
+
+/** Spanish leaves a space before the unit. */
+export const seconds = (value: unknown) => `${number(value)}${t(' ', '')}s`
 
 /** Attributes, with the thousands apart even below 10 000. */
 export const points = (n: number) => n.toLocaleString(lang(), { useGrouping: 'always' } as Intl.NumberFormatOptions)
@@ -122,7 +142,6 @@ export function gainText(gained: Partial<Record<string, number>>, critChance = 0
 export function describeFact(fact: Fact, damage?: number): string | null {
   const label = fact.text ?? (fact.target ? attribute(fact.target as string) : undefined)
   const withValue = (value: string) => (label ? `${label}: ${value}` : value)
-  const seconds = (value: unknown) => `${number(value)}${t(' ', '')}s`
   const word = (words: Record<string, Pair>, id: unknown) => (words[id as string] ? say(words[id as string]) : '')
   switch (fact.type) {
     case 'Buff':

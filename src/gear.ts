@@ -180,6 +180,13 @@ export function weaponPieces(profession: Profession, build: Build, set: number) 
   ]
 }
 
+/** The relic, and the sigils of both weapon sets, from the gear of the build's mode. */
+export function gearInUse(profession: Profession, view: Build, gear: AllGear): { relic?: Upgrade; sigils: Upgrade[] } {
+  const [lists, worn] = view.mode === 'pvp' ? [gear.pvp, view.pvp] as const : [gear, view.gear] as const
+  const sigils = new Set([0, 1].flatMap((set) => weaponPieces(profession, view, set).flatMap((w) => w.sigils.map((i) => worn.sigils[set][i]))))
+  return { relic: lists?.relics.find((r) => r.id === worn.relic), sigils: lists?.sigils.filter((s) => sigils.has(s.id)) ?? [] }
+}
+
 export const findSlot = (gear: GearFile, id: string): Slot => gear.slots.find((s) => s.id === id)!
 
 export const isTrinket = ({ kind }: Slot) => kind === 'Trinket' || kind === 'Back'
@@ -543,6 +550,15 @@ export interface Effect {
   id: number | string
   points: Points
   critChance: number
+}
+
+/** What one boon changes in the attributes by itself, per stack, and what each chosen trait adds to that. */
+export function boonPower(profession: Profession, build: Build, boon: string) {
+  const { add = {}, critChance = 0 } = boonPointsIn(build.mode, boon) ?? {}
+  const traits = activeTraits(profession, build).flatMap((id) => conditionalIn(build.mode, id)
+    .filter((c) => c.boon === boon && (!c.familiar || c.familiar === build.familiar))
+    .map(({ add = {}, critChance = 0, perStack, from, attunement }) => ({ id, add, critChance, perStack, from, attunement })))
+  return { add, critChance, traits }
 }
 
 /** The boons that change some attribute of this build, by themselves or through a trait. */

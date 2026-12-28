@@ -23,7 +23,7 @@ test('a trait replaces or adds facts, and says which', () => {
     ],
   }
   assert.deepEqual(liveFacts(skill, new Set()), skill.facts)
-  assert.deepEqual(liveFacts(skill, new Set([1])), [{ type: 'Recharge', value: 16, changed: true }, skill.facts[1]])
+  assert.deepEqual(liveFacts(skill, new Set([1])), [{ type: 'Recharge', value: 16, changed: true, by: 1, was: skill.facts[0] }, skill.facts[1]])
   assert.equal(liveFacts(skill, new Set([2]))[2].status, 'Furia')
 })
 

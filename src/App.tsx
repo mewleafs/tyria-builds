@@ -220,6 +220,7 @@ export function App() {
   const live = useMemo<Live | null>(() => (profession && now && gear ? {
     traits: new Set(activeTraits(profession, now.view)),
     power: now.totals.attributes.Power,
+    traitName: (id) => profession.traits.get(id)?.name ?? '',
     strength: (info) => strengthOf(profession, now.view, gear, play.set, info as { slot?: unknown }),
   } : null), [profession, now, gear, play.set])
 
