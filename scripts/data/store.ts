@@ -2,6 +2,7 @@
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import type { ModesFile, PvpFile } from '../../src/modes.ts'
 import type { GearFile, Output, ProfessionFile } from './types.ts'
 
 interface Index {
@@ -42,6 +43,28 @@ export async function save(dir: string, { professions, gear }: Output, updated: 
     await mkdir(dirname(path), { recursive: true })
     await writeFile(`${path}.tmp`, toText(content))
   }
+  for (const [file] of files) await rename(join(dir, `${file}.tmp`), join(dir, file))
+}
+
+/** What the other modes change. The same in every language. */
+export interface Competitive { modes: ModesFile; pvp: PvpFile }
+
+export async function loadCompetitive(dir: string): Promise<Competitive | undefined> {
+  const read = async <T>(file: string) => JSON.parse(await readFile(join(dir, file), 'utf8')) as T
+  try {
+    return { modes: await read<ModesFile>('modes.json'), pvp: await read<PvpFile>('pvp.json') }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined // First run.
+    throw error
+  }
+}
+
+export async function saveCompetitive(dir: string, { modes, pvp }: Competitive): Promise<void> {
+  const byId = (records: object) => `{\n${Object.entries(records).map(([id, r]) => `${JSON.stringify(id)}:${JSON.stringify(r)}`).join(',\n')}\n}`
+  const { skills, traits, relics, protos, partial } = modes
+  const text = `{\n"skills":${byId(skills)},\n"traits":${byId(traits)},\n"relics":${byId(relics)},\n"protos":${byId(protos)},\n"partial":${JSON.stringify(partial)}\n}\n`
+  const files = [['modes.json', text], ['pvp.json', toText(pvp)]]
+  for (const [file, content] of files) await writeFile(join(dir, `${file}.tmp`), content)
   for (const [file] of files) await rename(join(dir, `${file}.tmp`), join(dir, file))
 }
 

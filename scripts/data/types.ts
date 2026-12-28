@@ -92,6 +92,7 @@ export interface ApiItem {
   type: string
   rarity: string
   level: number
+  game_types?: string[]
   details?: {
     type?: string
     weight_class?: string

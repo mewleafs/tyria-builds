@@ -6,7 +6,7 @@ import { isTwoHanded, type Build, type Profession, type SigilPair } from './game
 export type Attribute =
   | 'Power' | 'Precision' | 'Toughness' | 'Vitality'
   | 'CritDamage' | 'ConditionDamage' | 'ConditionDuration' | 'BoonDuration' | 'Healing'
-type Points = Partial<Record<Attribute, number>>
+export type Points = Partial<Record<Attribute, number>>
 
 /** Every number assumes ascended gear, which has the same points as legendary gear. */
 const RARITY = 'Ascended'
@@ -198,7 +198,7 @@ export function parseSigil(text: string): Bonus | undefined {
 // Bonuses of traits. The API doesn't say which value is for PvE nor what each bonus depends on, so
 // they are written here; a test compares them with the saved data.
 
-interface TraitBonus {
+export interface TraitBonus {
   add?: Points
   /** "Gain X based on Y": [from, to, percent]. */
   convert?: [Attribute, Attribute, number][]
@@ -314,7 +314,7 @@ export interface Active {
   form?: string
 }
 
-interface Conditional {
+export interface Conditional {
   boon?: string
   /** Stacks needed. */
   from?: number
