@@ -1,5 +1,6 @@
 // Loads the saved game data and holds the rules of a build. No interface code here.
 
+import type { Mode } from './modes.ts'
 import type { ApiLegend, ApiPet, ApiRace, ApiSkill, ApiTrait, ApiSpecialization, ProfessionFile } from '../scripts/data/types.ts'
 
 export type Skill = ApiSkill
@@ -78,6 +79,9 @@ export interface Build {
   /** Revenants pick two legends, which bring their own skills. */
   legends: [string | null, string | null]
   gear: Gear
+  /** Where it's for. The numbers change with it, and PvP has its own gear. */
+  mode: Mode
+  pvp: PvpGear
   /** What the character uses underwater. The fields above are for land; traits and the rest are shared. */
   water: Loadout
   /** Only in the build that `viewOf` gives: its weapons, skills and the rest are the underwater ones. */
@@ -115,6 +119,14 @@ export interface Gear {
   relic: number | null
 }
 
+/** The gear that PvP uses in place of the character's own. */
+export interface PvpGear {
+  amulet: number | null
+  rune: number | null
+  sigils: [SigilPair, SigilPair]
+  relic: number | null
+}
+
 export type SigilPair = [number | null, number | null]
 
 export const SKILL_SLOTS = ['Heal', 'Utility', 'Utility', 'Utility', 'Elite'] as const
@@ -133,6 +145,8 @@ export const emptyBuild = (): Build => ({
   specs: [null, null, null],
   ...EMPTY_LAND,
   gear: { stats: {}, runes: [], sigils: NO_SIGILS, relic: null },
+  mode: 'pve',
+  pvp: { amulet: null, rune: null, sigils: NO_SIGILS, relic: null },
   water: emptyLoadout(),
   race: null,
   morphs: [null, null, null],
@@ -206,7 +220,7 @@ export function isUnlocked(skill: Skill, build: Build): boolean {
 
 export function skillOptions(profession: Profession, build: Build, slot: number): Skill[] {
   const taken = build.skills.filter((_, i) => i !== slot)
-  return [...profession.slotSkills.map((s) => s.id), ...raceSkills(profession, build.race)]
+  return [...profession.slotSkills.map((s) => s.id), ...(build.mode === 'pvp' ? [] : raceSkills(profession, build.race))]
     .map((id) => profession.skills.get(id)!)
     .filter((skill) => skill.slot === SKILL_SLOTS[slot] && !taken.includes(skill.id) && isUnlocked(skill, build)
       && !(build.underwater && isLandOnly(skill)))

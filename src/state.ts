@@ -1,11 +1,11 @@
 // What is being played, and the check of a build that comes from a link. No interface code here.
 
-import type { GearFile } from '../scripts/data/types.ts'
 import {
   emptyBuild, setRace, setSpec, skillOptions, toggleTrait, viewOf, fromView, setSkill, weaponOptions, setWeapon,
   legendOptions, setLegend, isTwoHanded, type Build, type Profession,
 } from './game.ts'
 import { addRune, PLACES, setRuneCount, setSigil } from './gear.ts'
+import { setPvp, setPvpSigil, type AllGear } from './pvp.ts'
 import { choiceOptions, petOptions, setChoice, setPet } from './mechanics.ts'
 
 /** What is in use right now. It doesn't belong to the build, so links don't carry it. */
@@ -31,10 +31,11 @@ type Loose = Record<string, any>
  * Rebuilds a build from a link choice by choice, so that whatever a game update removed, or damaged data,
  * comes back empty instead of breaking the page.
  */
-export function restore(profession: Profession, gear: GearFile, stored: unknown): Build {
+export function restore(profession: Profession, gear: AllGear, stored: unknown): Build {
   let build = emptyBuild()
   if (!stored || typeof stored !== 'object') return build
   const old = stored as Loose
+  if (['pvp', 'wvw'].includes(old.mode)) build = { ...build, mode: old.mode }
   const list = (value: unknown): any[] => (Array.isArray(value) ? value : [])
 
   list(old.specs).slice(0, 3).forEach((line: Loose | null, i) => {
@@ -85,5 +86,14 @@ export function restore(profession: Profession, gear: GearFile, stored: unknown)
   for (const { id, count } of list(old.gear?.runes)) {
     if (gear.runes.some((r) => r.id === id)) build = setRuneCount(addRune(build, id), id, Number(count) || 1)
   }
+
+  const valid = (options: { id: number }[] | undefined, id: unknown) => options?.find((o) => o.id === id)?.id ?? null
+  const { amulet, rune, relic: pvpRelic, sigils } = (old.pvp ?? {}) as Loose
+  build = setPvp(build, {
+    amulet: valid(gear.pvp?.amulets, amulet), rune: valid(gear.pvp?.runes, rune), relic: valid(gear.pvp?.relics, pvpRelic),
+  })
+  list(sigils).slice(0, 2).forEach((pair, set) => list(pair).slice(0, 2).forEach((id, i) => {
+    build = setPvpSigil(build, set, i, valid(gear.pvp?.sigils, id))
+  }))
   return build
 }

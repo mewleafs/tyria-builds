@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import type { GearFile, Stat, Upgrade } from '../../scripts/data/types.ts'
+import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import { viewOf, type Build, type Profession } from '../game.ts'
 import {
   addRune, ARMOUR, BREATHER, findSlot, freeRunes, removeRune, replaceRune, setAllStats, setRelic, setRuneCount, setSigil,
   setStat, statOptions, TRINKETS, weaponPieces, WEIGHTS, type Piece,
 } from '../gear.ts'
 import { say, t } from '../i18n.ts'
+import type { Mode } from '../modes.ts'
+import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
 import { attribute, ATTRIBUTE_IDS, byName, capital, listed, statName as nameOfStat, sumUp, upgradeName, weapon as weaponName } from '../words.ts'
 import { WeaponOptions } from './Hud.tsx'
@@ -16,7 +18,7 @@ import { GameText } from './Tooltip.tsx'
 interface Props {
   profession: Profession
   build: Build
-  gear: GearFile
+  gear: AllGear
   play: Play
   onChange: (build: Build) => void
   /** Changes the weapons and sigils of land or water. */
@@ -45,10 +47,10 @@ function statText({ attributes }: Stat): string {
   return capital(listed(sorted.map((a) => t(attribute(a.attribute).toLowerCase(), attribute(a.attribute)))))
 }
 
-const sigilText = (names: string[]) =>
+export const sigilText = (names: string[]) =>
   (names.length ? `${names.length > 1 ? t('Sellos', 'Sigils') : t('Sello', 'Sigil')}: ${names.join(', ')}` : undefined)
 
-const setName = (underwater: boolean, set: number) =>
+export const setName = (underwater: boolean, set: number) =>
   (underwater ? t(`Set acuático ${set + 1}`, `Aquatic set ${set + 1}`) : t(`Set ${set + 1}`, `Set ${set + 1}`))
 
 /** Each piece where the game's equipment panel has it, and what is being changed in the middle. */
@@ -184,7 +186,7 @@ const titleOf = (s: Selection): string => {
 }
 
 /** A piece with its combination; the runes and sigils on it are their own buttons. */
-function Item({ icon, name, stat, label, extra, on, dim, plain, onClick, children }: {
+export function Item({ icon, name, stat, label, extra, on, dim, plain, onClick, children }: {
   icon?: string
   name: string
   stat?: Stat
@@ -210,11 +212,16 @@ function Item({ icon, name, stat, label, extra, on, dim, plain, onClick, childre
   )
 }
 
+/** Their official text only has the PvE numbers. */
+export const relicNote = (gear: AllGear, mode: Mode, id: number | null) => (mode !== 'pve' && gear.changing?.has(id ?? 0)
+  ? t('El texto es el de PvE: en este modo cambia algún número.', 'This is the PvE text: some number is different in this mode.')
+  : undefined)
+
 type Kind = 'rune' | 'sigil' | 'relic'
 const kindName = (kind: Kind) =>
   ({ rune: t('runa', 'rune'), sigil: t('sello', 'sigil'), relic: t('reliquia', 'relic') })[kind]
 
-function Gem({ upgrade, kind, on, onClick }: { upgrade?: Upgrade; kind: Kind; on: boolean; onClick: () => void }) {
+export function Gem({ upgrade, kind, on, onClick }: { upgrade?: Upgrade; kind: Kind; on: boolean; onClick: () => void }) {
   const name = upgrade ? `${capital(kindName(kind))}: ${upgrade.name}` : t(`Elegir ${kindName(kind)}`, `Choose ${kindName(kind)}`)
   return (
     <button type="button" className="gem" aria-pressed={on} aria-label={name} title={name} onClick={onClick}>
@@ -276,7 +283,7 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
       )
     }
     case 'relic':
-      return <Upgrades key="relic" kind="relic" options={gear.relics} value={build.gear.relic} onPick={(id) => onChange(setRelic(build, id))} />
+      return <Upgrades key="relic" kind="relic" options={gear.relics} value={build.gear.relic} note={relicNote(gear, build.mode, build.gear.relic)} onPick={(id) => onChange(setRelic(build, id))} />
   }
 }
 
@@ -316,29 +323,35 @@ function Stats({ stats, value, hint, onPick, onClear }: {
 const upgradeText = ({ bonuses, description }: Upgrade) => (bonuses ? sumUp(bonuses).join(' · ') : description ?? '').replace(/<[^>]+>/g, ' ')
 
 /** A list of runes, sigils or relics to search by name or effect, with what is chosen on top. */
-function Upgrades({ kind, options, value, onPick }: {
+export function Upgrades({ kind, single = kind !== 'rune', options, value, note, onPick }: {
   kind: Kind
+  /** The only one there is, so its details go on top. */
+  single?: boolean
   options: Upgrade[]
   value: number | null
+  /** About the chosen one. */
+  note?: string
   onPick: (id: number | null) => void
 }) {
   const chosen = options.find((o) => o.id === value)
   return (
     <>
-      {chosen && kind !== 'rune' && (
+      {chosen && single && (
         <div className="chosen">
           <Icon src={chosen.icon!} />
-          <div><b>{chosen.name}</b><p><GameText source={chosen.description ?? ''} /></p></div>
+          <div><b>{chosen.name}</b>{chosen.bonuses
+            ? <p>{sumUp(chosen.bonuses).join(' · ')}</p>
+            : <p><GameText source={chosen.description ?? ''} /></p>}{note && <p className="hint">{note}</p>}</div>
         </div>
       )}
       <Options
-        stay={kind === 'rune'}
+        stay={!single}
         search={t(`Buscar ${kindName(kind)} por nombre o efecto`, `Search ${kindName(kind)}s by name or effect`)}
         columns={2}
         groups={[{ options: [...options].sort(byName(shortName)).map((o) => ({ value: o.id, name: shortName(o), icon: o.icon, sub: upgradeText(o) })) }]}
         value={value}
         onPick={(id) => onPick(id as number)}
-        onClear={kind === 'rune' ? undefined : () => onPick(null)}
+        onClear={single ? () => onPick(null) : undefined}
       />
     </>
   )

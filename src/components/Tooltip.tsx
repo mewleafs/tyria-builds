@@ -15,6 +15,8 @@ export interface Info {
   description?: string
   facts?: Fact[]
   traited_facts?: Fact[]
+  /** Some of its numbers in the build's mode aren't known. */
+  partial?: boolean
 }
 
 /** Who gives a boon. The negative numbers don't clash with the game's. */
@@ -155,6 +157,7 @@ export function Description({ info }: { info: Info }) {
           ))}
         </ul>
       )}
+      {info.partial && <p className="hint">{t('Algunos de estos números pueden ser los de PvE.', 'Some of these numbers may be the PvE ones.')}</p>}
     </>
   )
 }

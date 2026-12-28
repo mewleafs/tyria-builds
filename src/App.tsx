@@ -7,6 +7,7 @@ import { Clean } from './components/Clean.tsx'
 import { Gear } from './components/Gear.tsx'
 import { Boons, Environment, Hud, weaponName, type HudProps } from './components/Hud.tsx'
 import { Logo } from './components/Logo.tsx'
+import { PvpGear } from './components/PvpGear.tsx'
 import { usePhone } from './components/Popover.tsx'
 import { Share } from './components/Share.tsx'
 import { TooltipProvider, type Live } from './components/Tooltip.tsx'
@@ -14,7 +15,10 @@ import { Traits } from './components/Traits.tsx'
 import { emptyBuild, fetchJson, fromView, setRace, toProfession, type Build, type Profession, type ProfessionSummary } from './game.ts'
 import { activeTraits } from './gear.ts'
 import { lang, setLang, t, type Lang, type Pair, say } from './i18n.ts'
+import { inMode } from './live.ts'
+import type { ModesFile, PvpFile } from './modes.ts'
 import { now as nowOf, strengthOf, swapTo, type Now } from './now.ts'
+import { setMode, withPvp, type AllGear } from './pvp.ts'
 import { fromLink, toLink } from './link.ts'
 import { newPlay, restore, type Play } from './state.ts'
 
@@ -27,7 +31,9 @@ interface Index {
 interface Data {
   lang: Lang
   index: Index
-  gear: GearFile
+  gear: AllGear
+  /** What the skills and traits do in each mode. */
+  modes: ModesFile
   professions: Record<string, Profession>
 }
 
@@ -54,7 +60,7 @@ export function App() {
   const [race, setRaceChoice] = useState<string | null>(null)
   const [builds, setBuilds] = useState<Record<string, Build>>({})
   const [past, setPast] = useState<{ id: string; build: Build }[]>([])
-  const [play, setPlay] = useState<Play>(newPlay)
+  const [chosenPlay, setPlay] = useState<Play>(newPlay)
   const [view, setView] = useState<View>('traits')
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -83,15 +89,20 @@ export function App() {
     let current = true
     const get = async () => {
       const old = data?.lang === language ? data : undefined
-      const [index, gear] = old ? [old.index, old.gear] : await Promise.all([
-        fetchJson<Index>(`${language}/index.json`), fetchJson<GearFile>(`${language}/gear.json`),
-      ])
+      const load = async () => {
+        const [index, own, pvp, modes] = await Promise.all([
+          fetchJson<Index>(`${language}/index.json`), fetchJson<GearFile>(`${language}/gear.json`),
+          fetchJson<PvpFile>('pvp.json'), fetchJson<ModesFile>('modes.json'),
+        ])
+        return { index, modes, gear: { ...withPvp(own, pvp, language), changing: new Set(Object.keys(modes.relics).map(Number)) } }
+      }
+      const { index, gear, modes } = old ?? await load()
       const exists = chosen !== null && index.professions.some((p) => p.id === chosen)
       const professions = { ...old?.professions }
       if (exists) professions[chosen] ??= toProfession(await fetchJson<ProfessionFile>(`${language}/professions/${chosen}.json`))
       if (!current) return
       if (language !== lang()) setLang(language)
-      setData({ lang: language, index, gear, professions })
+      setData({ lang: language, index, gear, modes, professions })
       if (chosen && !exists) return start()
       if (chosen && waiting.current?.profession === chosen) {
         show(restore(professions[chosen], gear, waiting.current.read(professions[chosen])))
@@ -103,13 +114,17 @@ export function App() {
     return () => { current = false }
   }, [chosen, attempt, language])
 
-  const { index, gear } = data ?? {}
-  const profession = chosen ? data?.professions[chosen] : undefined
+  const { index, gear, modes } = data ?? {}
+  const base = chosen ? data?.professions[chosen] : undefined
+  const mode = (chosen && builds[chosen]?.mode) || 'pve'
+  const profession = useMemo(() => base && modes && inMode(base, mode, modes), [base, mode, modes])
   // The race belongs to the character, so it stays when the profession changes.
   const build = useMemo(
     () => (profession ? setRace(profession, builds[profession.id] ?? emptyBuild(), race) : undefined),
     [profession, builds, race],
   )
+  /** PvP maps have no underwater combat. */
+  const play = useMemo(() => (mode === 'pvp' ? { ...chosenPlay, underwater: false } : chosenPlay), [chosenPlay, mode])
   const now = useMemo(() => (profession && build && gear ? nowOf(profession, build, play, gear) : undefined), [profession, build, play, gear])
 
   // The address always holds the build on screen, so that reloading or sharing it brings it back.
@@ -176,6 +191,8 @@ export function App() {
     history.pushState(null, '', `#${id}`)
     scrollTo(0, 0)
     setChosen(id)
+    // The mode is what you are playing, so it stays too.
+    setBuilds((all) => (all[id] ? all : { ...all, [id]: { ...emptyBuild(), mode } }))
     setPlay((p) => ({ ...newPlay(), underwater: p.underwater, boons: p.boons }))
   }
 
@@ -184,7 +201,7 @@ export function App() {
     const id = index?.professions.find((p) => p.code === code.profession)?.id
     if (!id || !gear) return
     if (id === chosen) return setBuild(restore(profession!, gear, fromCode(profession!, code, build!)))
-    const read = (p: Profession) => fromCode(p, code, { ...(builds[id] ?? emptyBuild()), race })
+    const read = (p: Profession) => fromCode(p, code, { ...(builds[id] ?? { ...emptyBuild(), mode }), race })
     const known = data?.professions[id]
     pickProfession(id)
     if (known) show(restore(known, gear, read(known)), id)
@@ -194,8 +211,8 @@ export function App() {
   const live = useMemo<Live | null>(() => (profession && now && gear ? {
     traits: new Set(activeTraits(profession, now.view)),
     power: now.totals.attributes.Power,
-    strength: (info) => strengthOf(gear, info as { slot?: unknown }),
-  } : null), [profession, now, gear])
+    strength: (info) => strengthOf(gear, mode, info as { slot?: unknown }),
+  } : null), [profession, now, gear, mode])
 
   const shownView: View = phone || view === 'gear' ? view : 'traits'
 
@@ -222,6 +239,7 @@ export function App() {
                 build={build}
                 onProfession={pickProfession}
                 onRace={(id) => setBuild(setRace(profession, build, id))}
+                onMode={(next) => setBuild(setMode(profession, build, next))}
               />
               <Views phone={phone} view={shownView} onView={setView} />
               <div className="actions">
@@ -262,6 +280,7 @@ export function App() {
             'TyriaBuilds es un fansite no oficial, sin afiliación con ArenaNet ni NCSOFT.',
             'TyriaBuilds is an unofficial fansite, not affiliated with ArenaNet or NCSOFT.',
           )}
+          {' '}{t('Números de PvP y WvW', 'PvP and WvW numbers')}: <a href="https://wiki.guildwars2.com/" target="_blank" rel="noopener">Guild Wars 2 Wiki</a>.
           {index && ` ${t('Datos del juego', 'Game data')}: ${new Date(`${index.updated}T12:00`).toLocaleDateString(lang(), { dateStyle: 'long' })}.`}
         </p>
         <p lang="en">
@@ -284,6 +303,7 @@ function Editor({ view, phone, ...props }: HudProps & { view: View; phone: boole
           <div className="sheet" role="tabpanel" aria-label={say(VIEWS[view])}>
             {view === 'traits'
               ? <Traits profession={profession} build={build} onChange={onBuild} />
+              : build.mode === 'pvp' ? <PvpGear profession={profession} build={build} gear={gear} play={play} onChange={onBuild} />
               : <Gear profession={profession} build={build} gear={gear} play={play} onChange={onBuild} onView={onView} />}
           </div>
         )}

@@ -3,6 +3,8 @@
 import type { GearFile, Slot, Stat, Upgrade } from '../scripts/data/types.ts'
 import { isTwoHanded, type Build, type Profession, type SigilPair } from './game.ts'
 import type { Pair } from './i18n.ts'
+import { BOON_POINTS_IN, CONDITIONAL_IN, LEGENDS_IN, PVP_RARITY, statIn, TRAITS_IN, type Mode } from './modes.ts'
+import type { AllGear } from './pvp.ts'
 import { lastingId } from './words.ts'
 
 export type Attribute =
@@ -12,6 +14,7 @@ export type Points = Partial<Record<Attribute, number>>
 
 /** Every number assumes ascended gear, which has the same points as legendary gear. */
 const RARITY = 'Ascended'
+export const rarityIn = (mode: Mode) => (mode === 'pvp' ? PVP_RARITY : RARITY)
 const RUNES = 6
 
 /** A piece of gear: its place in the build, the kind of item that goes there and its name on each language's wiki. */
@@ -420,6 +423,13 @@ export const SITUATIONAL = new Set([
   1315, 1336, 1343, 1344, 1346, 2011, 2046, 2049, 2236, // Warrior
 ])
 
+// The other modes give their own numbers to some of these.
+
+const traitIn = (mode: Mode, id: number): TraitBonus | undefined => (mode === 'pve' ? undefined : TRAITS_IN[mode][id]) ?? TRAITS[id]
+const conditionalIn = (mode: Mode, id: number): Conditional[] => (mode === 'pve' ? undefined : CONDITIONAL_IN[mode][id]) ?? CONDITIONAL[id] ?? []
+const boonPointsIn = (mode: Mode, id: string) => (mode === 'pve' ? undefined : BOON_POINTS_IN[id]) ?? BOON_POINTS[id]
+const legendIn = (mode: Mode, id: string) => (mode === 'pve' ? undefined : LEGENDS_IN[id]) ?? LEGENDS[id]
+
 /** The fixed traits of each specialization and the ones that were picked. */
 export function activeTraits(profession: Profession, build: Build): number[] {
   return build.specs.flatMap((line) =>
@@ -455,7 +465,7 @@ export interface Effect {
 
 /** The boons that change some attribute of this build, by themselves or through a trait. */
 export function boonsThatCount(profession: Profession, build: Build): Set<string> {
-  const reacting = activeTraits(profession, build).flatMap((id) => CONDITIONAL[id] ?? []).flatMap((c) => c.boon ?? [])
+  const reacting = activeTraits(profession, build).flatMap((id) => conditionalIn(build.mode, id)).flatMap((c) => c.boon ?? [])
   return new Set([...Object.keys(BOON_POINTS), ...reacting])
 }
 
@@ -473,17 +483,18 @@ const times = (points: Points, n: number): Points =>
 export function effectsOf(profession: Profession, build: Build, { boons = {}, attunements = [], form }: Active): Effect[] {
   const traits = activeTraits(profession, build)
   const effects: Effect[] = []
+  const { mode } = build
   const active = new Set(traits)
   for (const id of build.skills) {
     const points = id !== null && signetPoints(id, active)
     if (points) effects.push({ kind: 'signet', id, points, critChance: 0 })
   }
   for (const [id, stacks] of Object.entries(boons)) {
-    const { add = {}, critChance = 0 } = BOON_POINTS[id] ?? {}
+    const { add = {}, critChance = 0 } = boonPointsIn(mode, id) ?? {}
     if (stacks && BOON_POINTS[id]) effects.push({ kind: 'boon', id, points: times(add, stacks), critChance })
   }
   for (const id of traits) {
-    const met = (CONDITIONAL[id] ?? []).filter((c) =>
+    const met = conditionalIn(mode, id).filter((c) =>
       (!c.boon || (boons[c.boon] ?? 0) >= (c.from ?? 1)) &&
       (!c.attunement || attunements.includes(c.attunement)) &&
       (!c.familiar || c.familiar === build.familiar) &&
@@ -500,7 +511,7 @@ export function effectsOf(profession: Profession, build: Build, { boons = {}, at
   return effects
 }
 
-export function totals(profession: Profession, build: Build, gear: GearFile, set: number, active: Active = {}): Totals {
+export function totals(profession: Profession, build: Build, gear: AllGear, set: number, active: Active = {}): Totals {
   const sum = Object.fromEntries(ALL_ATTRIBUTES.map((a) => [a, 0])) as Record<Attribute, number>
   for (const a of ['Power', 'Precision', 'Toughness', 'Vitality'] as const) sum[a] = 1000
   const add = (points: Points = {}) => {
@@ -516,38 +527,44 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
   const find = (list: Upgrade[], id: number | null) => list.find((u) => u.id === id)
 
   const weapons = weaponPieces(profession, build, set)
+  const { mode } = build
+  const rarity = rarityIn(mode)
   let defense = 0
   const worn = build.underwater ? PIECES.map((p) => (p.slot === 'Helm' ? BREATHER : p)) : PIECES
   for (const { place, slot: id } of [...worn, ...weapons]) {
     const slot = findSlot(gear, id)
-    const stat = gear.stats.find((s) => s.id === build.gear.stats[place])
-    if (stat) add(pointsOf(stat, slot))
-    // An armour piece without a combination isn't worn yet; a shield is, once it's the weapon.
-    if (slot.kind === 'Armor' && stat) defense += slot.defense![`${RARITY}/${WEIGHTS[profession.id]}`]
-    if (slot.kind === 'Weapon') defense += slot.defense?.[RARITY] ?? 0
+    const stat = mode === 'pvp' ? undefined : gear.stats.find((s) => s.id === build.gear.stats[place])
+    if (stat) add(pointsOf(statIn(mode, stat), slot))
+    // An armour piece without a combination isn't worn yet; a shield is, once it's the weapon. PvP dresses everybody.
+    if (slot.kind === 'Armor' && (stat || mode === 'pvp')) defense += slot.defense![`${rarity}/${WEIGHTS[profession.id]}`]
+    if (slot.kind === 'Weapon') defense += slot.defense?.[rarity] ?? 0
   }
+  if (mode === 'pvp') add(gear.pvp?.amulets.find((a) => a.id === build.pvp.amulet)?.attributes)
 
-  for (const { id, count } of build.gear.runes) {
-    for (const text of find(gear.runes, id)?.bonuses?.slice(0, count) ?? []) apply(parseRuneBonus(text))
+  const [runes, upgrades, sigilsOf] = mode === 'pvp'
+    ? [[{ id: build.pvp.rune, count: RUNES }], gear.pvp, build.pvp.sigils] as const
+    : [build.gear.runes, gear, build.gear.sigils] as const
+  for (const { id, count } of runes) {
+    for (const text of find(upgrades?.runes ?? [], id)?.bonuses?.slice(0, count) ?? []) apply(parseRuneBonus(text))
   }
   // Two sigils of the same kind don't add up.
-  const sigils = new Set(weapons.flatMap((w) => w.sigils.map((i) => build.gear.sigils[set][i])))
-  for (const id of sigils) apply(parseSigil(find(gear.sigils, id)?.description ?? ''))
+  const sigils = new Set(weapons.flatMap((w) => w.sigils.map((i) => sigilsOf[set][i])))
+  for (const id of sigils) apply(parseSigil(find(upgrades?.sigils ?? [], id)?.description ?? ''))
 
   const chosen = activeTraits(profession, build)
-  const traits = chosen.flatMap((id) => TRAITS[id] ?? [])
+  const traits = chosen.flatMap((id) => traitIn(mode, id) ?? [])
   for (const trait of traits) {
     add(trait.add)
     critChance += trait.critChance ?? 0
     if (trait.wielding && weapons.some((w) => trait.wielding!.weapons.includes(w.slot))) add(trait.wielding.add)
   }
-  if (chosen.includes(LEGEND_TRAIT)) for (const legend of build.legends) add(LEGENDS[legend ?? ''])
+  if (chosen.includes(LEGEND_TRAIT)) for (const legend of build.legends) add(legendIn(mode, legend ?? ''))
 
   const effects = effectsOf(profession, build, active)
   for (const { critChance: more } of effects) critChance += more
   const pointsOfEffects = (converted: boolean) => {
     for (const { kind, id, points } of effects) {
-      const counts = kind === 'trait' && !CONDITIONAL[id as number].some((c) => c.perStack)
+      const counts = kind === 'trait' && !conditionalIn(mode, id as number).some((c) => c.perStack)
       if (counts === converted) add(points)
     }
   }

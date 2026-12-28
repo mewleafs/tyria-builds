@@ -88,9 +88,9 @@ test('takes underwater only what works there', () => {
 })
 
 test('weapon strength for the damage of a skill, only when it is known', () => {
-  assert.equal(strengthOf(gear, { slot: 'Heal', weapon_type: 'None' }), 690.5)
-  assert.equal(strengthOf(gear, { slot: 'Weapon_1', weapon_type: 'Greatsword' }), 1100)
-  assert.equal(strengthOf(gear, { slot: 'Weapon_1', weapon_type: 'None' }), undefined)
+  assert.equal(strengthOf(gear, 'pve', { slot: 'Heal', weapon_type: 'None' }), 690.5)
+  assert.equal(strengthOf(gear, 'pve', { slot: 'Weapon_1', weapon_type: 'Greatsword' }), 1100)
+  assert.equal(strengthOf(gear, 'pve', { slot: 'Weapon_1', weapon_type: 'None' }), undefined)
 })
 
 test('names and icons that the interface writes by hand match the data', () => {

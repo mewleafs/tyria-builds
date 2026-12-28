@@ -81,7 +81,9 @@ export function Attributes({ profession, now, stacks, brief, children }: {
             {sum.situational.map((id) => profession.traits.get(id)!.name).join(', ')}.
           </p>
         )}
-        <p>{t('Nivel 80 con equipo ascendido o legendario, sin infusiones ni comida.', 'Level 80 with ascended or legendary gear, without infusions or food.')}</p>
+        <p>{now.view.mode === 'pvp'
+          ? t('Con lo que PvP da a todos: nivel 80 y equipo exótico.', 'With what PvP gives everybody: level 80 and exotic gear.')
+          : t('Nivel 80 con equipo ascendido o legendario, sin infusiones ni comida.', 'Level 80 with ascended or legendary gear, without infusions or food.')}</p>
       </div>
     </aside>
   )

@@ -24,6 +24,13 @@ test('the lists are the ones in the code', () => {
   places.forEach((place, i) => assert.deepEqual(stored(`#Thief.1.....${'-'.repeat(i)}4h`).gear.stats, { [place]: 161 }))
 })
 
+test('the mode and the PvP gear are where it says', () => {
+  const build = stored('#Thief.1..........1.a-b-c-d-e-f-g')
+  assert.equal(build.mode, 'pvp')
+  assert.deepEqual(build.pvp, { amulet: 10, rune: 11, relic: 12, sigils: [[13, 14], [15, 16]] })
+  assert.equal(stored('#Thief.1..........2').mode, 'wvw')
+})
+
 test('the example makes the link at the top, and everything in it exists', async () => {
   const [, example] = /```\n(https:\S+)\n```/.exec(doc)!
   const [, code] = /```js\n([\s\S]+?)```/.exec(doc)!

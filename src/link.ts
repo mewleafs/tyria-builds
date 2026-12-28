@@ -1,12 +1,13 @@
 // A whole build in the part of the address after the "#", so that reloading or sharing it keeps the build.
 //
-//   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<runes>.<relic>.<morphs>.<familiar>
+//   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<runes>.<relic>.<morphs>.<familiar>.<mode>.<pvp>
 //
 // The 1 is the version. Sections go between dots and their values between dashes, in base 36; nothing means not chosen.
 // Links must keep working for years: only add to the end of these lists and of each section. For any other
 // change, use a new version and keep reading the old one.
 
 import type { Build } from './game.ts'
+import type { Mode } from './modes.ts'
 
 const VERSION = '1'
 
@@ -21,6 +22,8 @@ const PLACES = [
   'HelmAquatic', 'main1', 'off1', 'water1', 'main2', 'off2', 'water2',
 ]
 const LEGEND = 'Legend'
+/** PvE goes without a number. */
+const MODES: Mode[] = ['pvp', 'wvw']
 
 type Value = number | null | undefined
 
@@ -61,7 +64,7 @@ export function toLink(profession: string, build: Build): string {
     ...pets,
     ...sigils.flat(),
   ])
-  const { gear, water } = build
+  const { gear, water, pvp } = build
   return `#${[
     profession,
     VERSION,
@@ -74,6 +77,8 @@ export function toLink(profession: string, build: Build): string {
     write([gear.relic]),
     write(build.morphs),
     write([code(ELEMENTS, build.familiar)]),
+    write([code(MODES, build.mode)]),
+    write([pvp.amulet, pvp.rune, pvp.relic, ...pvp.sigils.flat()]),
   ].join('.').replace(/\.+$/, '')}`
 }
 
@@ -82,7 +87,7 @@ export function fromLink(hash: string): { profession: string; stored: unknown } 
   // Some apps escape the "~" when a link is sent.
   const [profession, version, ...sections] = hash.replace(/^#/, '').replace(/%7e/gi, '~').split('.')
   if (!/^[A-Za-z]+$/.test(profession) || version !== VERSION) return undefined
-  const [race, specs, land, water, stats, runes, relic, morphs, familiar] = Array.from({ length: 9 }, (_, i) => read(sections[i]))
+  const [race, specs, land, water, stats, runes, relic, morphs, familiar, mode, pvp] = Array.from({ length: 11 }, (_, i) => read(sections[i]))
   const loadout = (v: Value[]) => ({
     weapons: [0, 2].map((i) => ({ main: name(WEAPONS, v[i]), off: name(WEAPONS, v[i + 1]) })),
     skills: v.slice(4, 9),
@@ -106,6 +111,8 @@ export function fromLink(hash: string): { profession: string; stored: unknown } 
       },
       morphs,
       familiar: name(ELEMENTS, familiar[0]),
+      mode: name(MODES, mode[0]),
+      pvp: { amulet: pvp[0], rune: pvp[1], relic: pvp[2], sigils: chunks(pvp.slice(3, 7), 2) },
     },
   }
 }

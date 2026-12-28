@@ -5,7 +5,19 @@ import type { Fact } from '../scripts/data/types.ts'
 import type { Build, Profession, Skill, Trait } from './game.ts'
 import { activeTraits } from './gear.ts'
 import type { Mechanics } from './mechanics.ts'
+import { factsIn, isPartial, type Mode, type ModesFile } from './modes.ts'
+import { lang } from './i18n.ts'
 import { boonId } from './words.ts'
+
+/** The profession with every skill and trait as it is in a mode. `partial` marks those with some number still from PvE. */
+export function inMode(profession: Profession, mode: Mode, modes: ModesFile): Profession {
+  const all = <T extends Skill | Trait>(kind: 'skills' | 'traits', records: Map<number, T>) =>
+    new Map([...records].map(([id, record]) => {
+      const own = factsIn(mode, kind, record, modes, lang())
+      return [id, isPartial(mode, kind, id, modes) ? { ...own, partial: true } : own]
+    }))
+  return { ...profession, skills: all('skills', profession.skills), traits: all('traits', profession.traits) }
+}
 
 export type LiveFact = Fact & { changed?: true }
 type WithFacts = { facts?: Fact[]; traited_facts?: Fact[] }

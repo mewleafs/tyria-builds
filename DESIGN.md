@@ -204,6 +204,8 @@ One component (`Popover`, `Options`) for everything. Above 56rem it opens beside
 ### Gear
 Pieces sit at both sides, as in the game's equipment panel, and the middle shows the options for the selected one. Runes and sigils are separate buttons on their piece. The weapon set that isn't in use is dimmed.
 
+In PvP the panel is one list on the left (amulet, rune, relic, weapons with their sigils) and what is being changed on the right.
+
 ### Attributes
 A raised number is green, with the icon of what raises it beside its name; "Activo ahora" lists each source and its gain. After a change, the difference shows beside the number for 1.8 seconds.
 
@@ -225,7 +227,7 @@ Short and only to explain: a chooser rises (0.18s), a sheet slides up (0.28s), w
 ### Artwork and logo
 - Official paintings and icons from `render.guildwars2.com`, or the Spanish wiki for the few it lacks. They load from there and aren't stored here.
 - Interface marks (plus, arrow, land, water) are our own line SVGs.
-- The logo is our own vector: five hexagons, like trait nodes, joined into a T (`Logo.tsx`, `public/favicon.svg`).
+- The logo is our own vector: a T of three trait nodes that is also a sword, with a gem in the profession's colour, red when there is none (`Logo.tsx`, `public/favicon.svg`).
 
 ## Do's and Don'ts
 

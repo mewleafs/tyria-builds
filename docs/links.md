@@ -9,7 +9,7 @@ https://tyriabuilds.com/#Guardian.1.3.16-hm-i5-hp-1a-hd-gy-h0-r-1j3-1ez-1ib.4--a
 ## Format
 
 ```
-#<Profession>.1.<race>.<specializations>.<land>.<water>.<stats>.<runes>.<relic>.<morphs>.<familiar>
+#<Profession>.1.<race>.<specializations>.<land>.<water>.<stats>.<runes>.<relic>.<morphs>.<familiar>.<mode>.<pvp>
 ```
 
 - `1` is the version of the format. Links of a version keep working for good.
@@ -31,6 +31,8 @@ https://tyriabuilds.com/#Guardian.1.3.16-hm-i5-hp-1a-hd-gy-h0-r-1j3-1ez-1ib.4--a
 | Relic | Relic ID |
 | Morphs | Only for the engineer's Amalgam: the IDs of the skills in F2, F3 and F4 |
 | Familiar | Only for the elementalist's Evoker: `1` fire, `2` water, `3` air, `4` earth |
+| Mode | Empty for PvE, `1` PvP, `2` WvW |
+| PvP | The gear that PvP uses: amulet ID, rune ID, relic ID and four sigils, two for each weapon set. Stats, runes, relic and the sigils of the loadouts only count in PvE and WvW |
 
 ### Loadouts
 
@@ -82,8 +84,9 @@ They are the official Guild Wars 2 API's. The site serves the same data that it 
 |---|---|
 | `https://tyriabuilds.com/data/en/professions/<Profession>.json` | `specializations` (with their `major_traits`, three for each tier in order), `traits`, `skills`, `profession.weapons` (what each weapon can be), `profession.skills` (which slot each skill goes in), `legends`, `pets`, `races` |
 | `https://tyriabuilds.com/data/en/gear.json` | `stats`, `runes`, `sigils`, `relics` |
+| `https://tyriabuilds.com/data/pvp.json` | PvP's `amulets`, `runes` and `sigils`, with other IDs, in both languages. Its relics are those of `gear.json`, except `missingRelics` |
 
-A skill with a `specialization` needs that elite specialization in the third place. One with `NoUnderwater` among its `flags` doesn't work underwater.
+A skill with a `specialization` needs that elite specialization in the third place. One with `NoUnderwater` among its `flags` doesn't work underwater. PvP has no race skills and no underwater combat.
 
 ## Example
 

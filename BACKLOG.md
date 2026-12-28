@@ -3,7 +3,6 @@
 Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 
 ## Now
-- [ ] PvP and WvW: their values from the wiki, a mode selector that changes the numbers, PvP amulets and runes
 
 ## Owner
 - [ ] Check three doubtful totals in the game: the warrior's Great Fortitude, the engineer's Blast Shield and the evoker's fox and hare
@@ -12,4 +11,5 @@ Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 ## Later
 - [ ] Food and utility items
 - [ ] Infusions
+- [ ] Show each relic's numbers in every mode: `public/data/modes.json` has them, with the wiki's English labels
 - [ ] Situational bonuses that no boon or form controls (health thresholds, position, kind of foe)

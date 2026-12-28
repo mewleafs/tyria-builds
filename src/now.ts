@@ -1,13 +1,14 @@
 // What the character has on the bar right now: the build as seen through what is in use. No
 // interface code here.
 
-import type { GearFile } from '../scripts/data/types.ts'
 import {
   hasSpec, legendOptions, skillOptions, viewOf, fromView, weaponSkills, setLegend, setSkill, type Build, type Profession, type Skill,
 } from './game.ts'
-import { boonsThatCount, findSlot, totals, type Totals } from './gear.ts'
+import type { Mode } from './modes.ts'
+import { boonsThatCount, findSlot, rarityIn, totals, type Totals } from './gear.ts'
 import { boonSources, NO_WEAPON } from './live.ts'
 import { inUse, mechanics, petOptions, setPet, WEAVER, type KeySkill, type SetRow } from './mechanics.ts'
+import type { AllGear } from './pvp.ts'
 import type { Play } from './state.ts'
 import { t } from './i18n.ts'
 import { ELEMENTS } from './words.ts'
@@ -58,7 +59,7 @@ const formOf = (play: Play) => {
   return { id, bar: Number(bar ?? 0) }
 }
 
-export function now(profession: Profession, build: Build, play: Play, gear: GearFile): Now {
+export function now(profession: Profession, build: Build, play: Play, gear: AllGear): Now {
   const view = viewOf(build, play.underwater)
   const elementalist = profession.id === 'Elementalist'
   const attunements: Now['attunements'] = [play.attunements[0], play.attunements[hasSpec(build, WEAVER) ? 1 : 0]]
@@ -150,11 +151,11 @@ export const attune = (play: Play, element: string): Play =>
 export const swapTo = (play: Play, set: number): Play => ({ ...play, set, form: null })
 
 /** Average weapon strength for a skill, when it's known: the game's kits and professions have their own. */
-export function strengthOf(gear: GearFile, skill: { slot?: unknown; weapon_type?: unknown }): number | undefined {
+export function strengthOf(gear: AllGear, mode: Mode, skill: { slot?: unknown; weapon_type?: unknown }): number | undefined {
   if (['Heal', 'Utility', 'Elite'].includes(skill.slot as string)) return NO_WEAPON
   const weapon = gear.slots.find((s) => s.id === skill.weapon_type)
   if (weapon?.kind !== 'Weapon') return undefined
-  const [low, high] = findSlot(gear, weapon.id).strength!.Ascended
+  const [low, high] = findSlot(gear, weapon.id).strength![rarityIn(mode)]
   return (low + high) / 2
 }
 

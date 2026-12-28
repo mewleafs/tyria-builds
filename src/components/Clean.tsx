@@ -1,15 +1,18 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import type { GearFile, Stat, Upgrade } from '../../scripts/data/types.ts'
+import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import type { Build, Profession } from '../game.ts'
 import { ARMOUR, BREATHER, findSlot, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
 import { say, t } from '../i18n.ts'
 import { now as nowOf, type Cell, type Now } from '../now.ts'
+import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
 import { petName, race, weapon } from '../words.ts'
 import { Attributes } from './Attributes.tsx'
+import { MODES } from './Character.tsx'
 import { RELIC_AT, shortName, statName } from './Gear.tsx'
 import { Plain, weaponName } from './Hud.tsx'
 import { Logo } from './Logo.tsx'
+import { amuletName } from './PvpGear.tsx'
 import { Strip } from './Traits.tsx'
 
 /** How long the pointer has to rest before the way out hides, so that it isn't in the picture. */
@@ -18,7 +21,7 @@ const REST_MS = 2000
 /** The whole build on one screen and nothing to press, for videos and screenshots. */
 export function Clean({ profession, gear, build, now, play, onExit }: {
   profession: Profession
-  gear: GearFile
+  gear: AllGear
   build: Build
   now: Now
   play: Play
@@ -60,7 +63,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         <img src={profession.icon} alt="" />
         <div>
           <h1>{elite?.name ?? profession.name}</h1>
-          <p>{[elite && profession.name, build.race && race(build.race), play.underwater && t('Bajo el agua', 'Underwater')].filter(Boolean).join(' · ')}</p>
+          <p>{[MODES[build.mode], elite && profession.name, build.race && race(build.race), play.underwater && t('Bajo el agua', 'Underwater')].filter(Boolean).join(' · ')}</p>
         </div>
         <button type="button" className="button" onClick={onExit}>{t('Salir', 'Exit')} <kbd>Esc</kbd></button>
         <p className="clean-brand"><Logo /><b>TyriaBuilds</b></p>
@@ -91,12 +94,38 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
 }
 
 /** What each piece has, in the order of the game's panel. */
-function GearList({ profession, gear, view }: { profession: Profession; gear: GearFile; view: Build }) {
+function GearList({ profession, gear, view }: { profession: Profession; gear: AllGear; view: Build }) {
   const statOf = (place: string) => gear.stats.find((s) => s.id === view.gear.stats[place])
   const find = (list: Upgrade[], id: number | null) => list.find((u) => u.id === id)
   const piece = ({ place, slot, name }: (typeof ARMOUR)[number]) => {
     const icons = findSlot(gear, slot).icon
     return <Line key={place} icon={icons[WEIGHTS[profession.id]] ?? icons.any} name={say(name)} stat={statOf(place)} />
+  }
+  const { pvp } = view
+  const weapons = (sigils: Upgrade[], chosen: Build['gear']['sigils']) => [0, 1].map((set) => (
+    <ul key={set}>
+      {weaponPieces(profession, view, set).map(({ place, slot, sigils: places }) => (
+        <Line key={place} plain={view.mode === 'pvp'} icon={findSlot(gear, slot).icon.any} name={weapon(slot)} {...(view.mode === 'pvp' ? { text: weapon(slot) } : { stat: statOf(place) })}>
+          {places.flatMap((i) => find(sigils, chosen[set][i]) ?? []).map((sigil, i) => (
+            <span key={i} className="clean-sigil"><img src={sigil.icon} alt="" />{shortName(sigil)}</span>
+          ))}
+        </Line>
+      ))}
+    </ul>
+  ))
+  if (view.mode === 'pvp') {
+    const amulet = gear.pvp!.amulets.find((a) => a.id === pvp.amulet)
+    const [rune, relic] = [find(gear.pvp!.runes, pvp.rune), find(gear.pvp!.relics, pvp.relic)]
+    return (
+      <section className="sheet clean-gear" aria-label={t('Equipo', 'Gear')}>
+        <ul>
+          {amulet && <Line icon={amulet.icon} plain name={t('Amuleto', 'Amulet')} text={amuletName(amulet)} />}
+          {rune && <Line icon={rune.icon} plain name={t('Runa', 'Rune')} text={shortName(rune)} />}
+        </ul>
+        <ul>{relic && <Line icon={relic.icon} plain name={t('Reliquia', 'Relic')} text={shortName(relic)} />}</ul>
+        {weapons(gear.pvp!.sigils, pvp.sigils)}
+      </section>
+    )
   }
   const relic = find(gear.relics, view.gear.relic)
   const runes = view.gear.runes.flatMap(({ id, count }) => {
@@ -114,23 +143,14 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Ge
         {relic && <Line icon={relic.icon} plain name={t('Reliquia', 'Relic')} text={shortName(relic)} />}
         {TRINKETS.slice(RELIC_AT).map(piece)}
       </ul>
-      {[0, 1].map((set) => (
-        <ul key={set}>
-          {weaponPieces(profession, view, set).map(({ place, slot, sigils }) => (
-            <Line key={place} icon={findSlot(gear, slot).icon.any} name={weapon(slot)} stat={statOf(place)}>
-              {sigils.flatMap((i) => find(gear.sigils, view.gear.sigils[set][i]) ?? []).map((sigil, i) => (
-                <span key={i} className="clean-sigil"><img src={sigil.icon} alt="" />{shortName(sigil)}</span>
-              ))}
-            </Line>
-          ))}
-        </ul>
-      ))}
+      {weapons(gear.sigils, view.gear.sigils)}
     </section>
   )
 }
 
 function Line({ icon, name, stat, text, plain, children }: {
   icon?: string
+  /** Under the main text, unless they say the same. */
   name: string
   stat?: Stat
   text?: string
@@ -140,7 +160,7 @@ function Line({ icon, name, stat, text, plain, children }: {
   return (
     <li>
       <img src={icon} alt="" className={plain ? 'plain' : undefined} />
-      <span><b>{text ?? (stat ? statName(stat) : t('Sin atributos', 'No stats'))}</b><small>{name}</small>{children}</span>
+      <span><b>{text ?? (stat ? statName(stat) : t('Sin atributos', 'No stats'))}</b>{text !== name && <small>{name}</small>}{children}</span>
     </li>
   )
 }

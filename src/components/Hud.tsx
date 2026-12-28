@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import type { GearFile } from '../../scripts/data/types.ts'
 import {
   isTwoHanded, legendOptions, setLegend, setSkill, setWeapon, skillOptions, weaponOptions, type Build, type Profession, type WeaponSet,
 } from '../game.ts'
@@ -8,6 +7,7 @@ import { t } from '../i18n.ts'
 import { BOON_ICONS } from '../icons.ts'
 import { choiceOptions, petOptions, petSkill, setChoice, setPet } from '../mechanics.ts'
 import { attune, isDry, swapTo, takeUnderwater, toggleForm, type Cell, type KeyCell, type Now } from '../now.ts'
+import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
 import { boon as boonName, byName, legendName, petName, points, race as raceName, weapon as nameOfWeapon } from '../words.ts'
 import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
@@ -17,7 +17,7 @@ import { Words } from './Words.tsx'
 
 export interface HudProps {
   profession: Profession
-  gear: GearFile
+  gear: AllGear
   build: Build
   now: Now
   play: Play
@@ -123,7 +123,7 @@ function WeaponPlate({ profession, gear, now: { view, form }, play, onView, onPl
 /** Both hands at once, because one limits the other. */
 export function WeaponOptions({ profession, gear, view, set, onView }: {
   profession: Profession
-  gear: GearFile
+  gear: AllGear
   view: Build
   set: number
   onView: (view: Build) => void
@@ -234,6 +234,7 @@ function PetPlate({ profession, now: { view }, play, onView, onPlay, slot }: Hud
 
 export function Environment({ profession, build, play, onBuild, onPlay }: Pick<HudProps, 'profession' | 'build' | 'play' | 'onBuild' | 'onPlay'>) {
   const go = (underwater: boolean) => onPlay({ ...play, underwater, form: null })
+  if (build.mode === 'pvp') return null // Its maps have no underwater combat.
   const canCopy = play.underwater && isDry(build) && !isDry(takeUnderwater(profession, build))
   return (
     <>

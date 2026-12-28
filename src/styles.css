@@ -147,7 +147,10 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 
 .top { display: flex; align-items: center; gap: 0 clamp(1rem, 2.2vw, 2rem); padding: 0.625rem var(--side) 0; }
 .brand { display: flex; align-items: center; gap: 0.625rem; color: inherit; text-decoration: none; }
-.brand .logo { height: 2.5rem; fill: none; stroke: none; }
+.logo { stroke: none; }
+.gem { fill: oklch(0.6 0.19 28); transition: fill 0.3s; }
+[data-profession] .gem { fill: oklch(0.66 0.15 var(--h)); }
+.brand .logo { height: 3rem; }
 .brand h1, .brand b { display: block; font: 700 1.5rem/1 var(--serif); }
 .brand p { margin-top: 0.2rem; font-size: 0.875rem; line-height: 1; color: var(--soft); white-space: nowrap; }
 
@@ -356,6 +359,7 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 .gear-set h3 { margin: 0.375rem 0 0.125rem; color: var(--ink); }
 .gear-set .up { font-weight: 500; }
 
+.pvp-gear { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); }
 .item { display: flex; align-items: center; gap: 0.25rem; }
 .item > button:first-child { flex: 1; min-width: 0; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0.625rem; align-items: center; padding: 0.1875rem; border-radius: var(--radius); line-height: 1.1; }
 .item > button:first-child:hover { background: var(--raised); }
@@ -584,8 +588,8 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .credits { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.25rem; font-size: 1.0625rem; }
 .credits b { color: var(--ink); }
 .credits ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
-.credits a { color: var(--ink); text-underline-offset: 0.2em; text-decoration-color: var(--edge); }
-.credits a:hover { color: var(--gold); text-decoration-color: currentColor; }
+.legal a, .credits a { color: var(--ink); text-underline-offset: 0.2em; text-decoration-color: var(--edge); }
+.legal a:hover, .credits a:hover { color: var(--gold); text-decoration-color: currentColor; }
 
 /* Clean view: the whole build in one picture. On a wide screen it's drawn at 1600 × 900 and scaled to
    the window (`data-fit`), so a video or a screenshot always gets the same. On a phone it just goes on. */
@@ -598,7 +602,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean header .button { margin-left: auto; transition: opacity 0.3s; }
 .clean header kbd { font: inherit; color: var(--soft); }
 .clean .clean-brand { display: none; align-items: center; gap: 0.5rem; }
-.clean-brand .logo { height: 1.75rem; }
+.clean-brand .logo { height: 2.25rem; }
 .clean-brand b { font: 700 1.25rem/1 var(--serif); color: var(--ink); }
 .clean-main { display: grid; gap: 1rem; }
 .clean .majors button, .clean-bars .skill { cursor: default; }
@@ -672,16 +676,28 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .stats dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.75rem; }
   .active { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gear { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) minmax(0, 15rem); gap: 1.125rem; }
+  .pvp-gear { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); }
 }
 
 @media (max-width: 59.99rem) {
   .gear { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pvp-gear { grid-template-columns: minmax(0, 1fr); }
   .whole { grid-row: 1; grid-column: 1 / -1; justify-self: start; }
 }
 
+@media (max-width: 86rem) {
+  .app:has(.who) .brand p { display: none; }
+  .views button { padding-inline: 1.125rem; }
+}
+/* Two lines: the character and its tabs under the brand and the buttons. */
+@media (min-width: 56rem) and (max-width: 78rem) {
+  .top { flex-wrap: wrap; row-gap: 0.375rem; }
+  .actions { margin-left: auto; }
+  .who, .views { order: 1; }
+  .who { flex: 1 1 calc(100% - 20rem); }
+}
 @media (max-width: 67rem) {
   .brand p { display: none; }
-  .views button { padding-inline: 1.125rem; }
 }
 
 /* Phone, and tablet held upright: one part at a time, chosen at the bottom of the screen. */
@@ -691,14 +707,16 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .legal { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
   .top { position: relative; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
   .brand { flex: 1; }
-  .brand .logo { height: 1.75rem; }
+  .brand .logo { height: 2.25rem; }
   .brand h1 { font-size: 1.25rem; }
   .app:has(.who) .brand > div { display: block; }
   .actions { order: 2; width: 100%; }
   .actions > * { flex: 1; }
   .actions .button { min-height: 2.5rem; justify-content: center; }
-  .who { order: 3; width: 100%; }
-  .who > div { flex: 1; }
+  .who { order: 3; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.375rem 0.625rem; }
+  .who > img { width: 2.25rem; height: 2.25rem; }
+  .who > div { display: contents; }
+  .who > div > div { grid-column: 1 / -1; flex-wrap: wrap; margin: 0; }
   .drop { min-height: 2.5rem; padding-inline: 0.75rem; }
   .views {
     position: fixed;
@@ -780,6 +798,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .weapon-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .weapon-options .options { grid-template-columns: minmax(0, 1fr); }
   .gear { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pvp-gear { grid-template-columns: minmax(0, 1fr); }
   /* Always three, so that each row is one weight of armour. */
   .professions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .professions button { flex-direction: column; justify-content: center; min-height: 7.75rem; padding: 0.5rem 0.25rem 0.5rem 34%; font-size: 1.125rem; text-align: center; }
