@@ -6,17 +6,19 @@ Guild Wars 2 build editor in Spanish, made to replace gw2skills.net in the owner
 - **Static site on GitHub Pages.** No server, accounts or database. A build is stored in its share link, after the `#`, with a format version number so old links keep working.
 - **Spanish only.** The site's own interface is written in Spanish. Code, docs and commits are in English; the README is in Spanish.
 - **Saved data, never live API calls.** `npm run data` (about a minute) saves the data in `public/data`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
-- **Repository and address:** `mewleafs/tyria-builds`, published on every push to `main` by `.github/workflows/publish.yml`. GitHub Pages redirects to the custom domain `tyriabuilds.com`. Paths are relative (`base: './'`), so the site works at the domain and at `mewleafs.github.io/tyria-builds`.
+- **Repository and address:** `mewleafs/tyria-builds`, published from the `publish` branch by `.github/workflows/publish.yml`. GitHub Pages redirects to the custom domain `tyriabuilds.com`. Paths are relative (`base: './'`), so the site works at the domain and at `mewleafs.github.io/tyria-builds`.
 - **PvE first.** PvP and WvW come after version 1 has been shown to Spanish-speaking guilds.
 - **Own code and design.** Don't copy code, layout or assets from gw2skills.net.
 - **Commits are by mewleafs only.** Author and committer use the mewleafs name and email, set in this repository's own Git config because the computer's global identity is another one. Check `git var GIT_AUTHOR_IDENT` before the first commit in a new clone. No attribution lines.
-- **Planned stack:** Vite + TypeScript + React.
+- **Never push or publish without the owner's word.** New work is shown locally first (`npm run dev`), for the owner to judge. "Push" means pushing to `main`, which doesn't touch the site. "Publish" means merging `main` into `publish` and pushing that branch, which updates the live site.
+- **Stack:** Vite + TypeScript + React.
 
 ## Brand
 - **Name:** TyriaBuilds, one word. It is not a Leafs product: no Leafs name, logo or styling. At most a small "Creado por Mewleafs" in the footer, if the owner asks for it.
 - **Browser tab:** `TyriaBuilds · Fansite no oficial de Guild Wars 2`
 - **Tagline:** `Editor de builds de Guild Wars 2 en español`
-- **Look:** clearly Guild Wars 2 (painterly fantasy, profession colours, the game's own skill and trait icons), but with our own logo. Never use the game's logos or the dragon emblem.
+- **Look:** clearly Guild Wars 2 (its specialization paintings, profession colours and official icons), but with our own logo. Never use the game's logos or the dragon emblem.
+- **No AI-generated images.** Artwork is official or none; the logo is a vector drawn by hand in code (`src/components/Logo.tsx`, `public/favicon.svg`).
 
 ## ArenaNet's rules
 Source: https://www.arena.net/en/legal/content-terms-of-use (version of 2025-10-28). Recheck before publishing.

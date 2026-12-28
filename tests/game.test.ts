@@ -1,0 +1,101 @@
+// The build rules, checked against the real saved data of every profession.
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import {
+  emptyBuild, isTwoHanded, legendOptions, setSkill, setSpec, setWeapon, skillOptions, specOptions, toProfession,
+  toggleTrait, weaponOptions, weaponSkills,
+} from '../src/game.ts'
+import { describeFact, hyphenate, parseText, WEAPONS } from '../src/words.ts'
+
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
+const files = await Promise.all(ids.map((id) => read(`professions/${id}.json`)))
+const professions = files.map(toProfession)
+const get = (id: string) => professions.find((p) => p.id === id)!
+
+test('every land weapon gives its skills, in every profession', () => {
+  for (const p of professions) {
+    for (const attunement of p.id === 'Elementalist' ? ['Fire', 'Water', 'Air', 'Earth'] : [undefined]) {
+      for (const main of weaponOptions(p, 'main')) {
+        const skills = weaponSkills(p, { main, off: null }, attunement)
+        const expected = isTwoHanded(p, main) ? 5 : 3
+        assert.equal(skills.filter(Boolean).length, expected, `${p.id} ${main} ${attunement}`)
+        assert.ok(WEAPONS[main], `no name for ${main}`)
+      }
+      for (const off of weaponOptions(p, 'off')) {
+        const [, , , four, five] = weaponSkills(p, { main: null, off }, attunement)
+        assert.ok(four && five, `${p.id} ${off} ${attunement}`)
+      }
+    }
+  }
+})
+
+test('shows the original skill, not what it turns into or its underwater version', () => {
+  assert.equal(weaponSkills(get('Warrior'), { main: 'Spear', off: null })[0]!.name, 'Lanzamiento poderoso')
+  assert.equal(weaponSkills(get('Revenant'), { main: null, off: 'Sword' })[3]!.name, 'Preparación de duelista')
+  assert.equal(weaponSkills(get('Mesmer'), { main: 'Sword', off: null })[2]!.name, 'Salto ilusorio')
+})
+
+test("a thief's third skill depends on both hands", () => {
+  const third = (off: string | null) => weaponSkills(get('Thief'), { main: 'Dagger', off })[2]!.name
+  assert.deepEqual([third('Dagger'), third('Pistol'), third(null)], ['Brote de muerte', 'Disparo de las sombras', 'Colmillos giratorios'])
+})
+
+test('a two-handed weapon empties the other hand', () => {
+  const warrior = get('Warrior')
+  const both = setWeapon(warrior, setWeapon(warrior, emptyBuild(), 0, 'main', 'Axe'), 0, 'off', 'Shield')
+  assert.deepEqual(setWeapon(warrior, both, 0, 'main', 'Greatsword').weapons[0], { main: 'Greatsword', off: null })
+})
+
+test('elite specializations only fit in the third line, and none can repeat', () => {
+  const guardian = get('Guardian')
+  assert.equal(specOptions(guardian, emptyBuild(), 0).length, 5)
+  assert.equal(specOptions(guardian, emptyBuild(), 2).length, 9)
+  const [first] = specOptions(guardian, emptyBuild(), 0)
+  assert.ok(!specOptions(guardian, setSpec(guardian, emptyBuild(), 0, first.id), 1).includes(first))
+})
+
+test('removing an elite specialization also removes its skills', () => {
+  const warrior = get('Warrior')
+  const berserker = setSpec(warrior, emptyBuild(), 2, 18)
+  const heal = skillOptions(warrior, berserker, 0).find((s) => s.specialization === 18)!
+  assert.ok(!skillOptions(warrior, emptyBuild(), 0).includes(heal))
+  const build = setSkill(berserker, 0, heal.id)
+  assert.equal(setSpec(warrior, build, 2, null).skills[0], null)
+  assert.equal(setSpec(warrior, build, 0, 4).skills[0], heal.id)
+})
+
+test('a trait can be picked, swapped and cleared', () => {
+  const warrior = get('Warrior')
+  const [a, b] = warrior.specializations.get(4)!.major_traits
+  let build = toggleTrait(setSpec(warrior, emptyBuild(), 0, 4), 0, 0, a)
+  assert.equal(build.specs[0]!.traits[0], a)
+  build = toggleTrait(build, 0, 0, b)
+  assert.equal(build.specs[0]!.traits[0], b)
+  assert.equal(toggleTrait(build, 0, 0, b).specs[0]!.traits[0], null)
+})
+
+test('elite legends need their specialization', () => {
+  const revenant = get('Revenant')
+  assert.equal(legendOptions(revenant, emptyBuild(), 0).length, 4)
+  assert.equal(legendOptions(revenant, setSpec(revenant, emptyBuild(), 2, 63), 0).length, 5)
+})
+
+test('every fact of every skill and trait reads as finished text', () => {
+  for (const file of files) {
+    for (const record of [...file.skills, ...file.traits]) {
+      for (const fact of record.facts ?? []) {
+        const text = describeFact(fact)
+        assert.ok(text === null || !/undefined|NaN|null|: $/.test(text), `${record.name}: ${text} ${JSON.stringify(fact)}`)
+      }
+      for (const { text } of parseText(record.description ?? '')) assert.ok(!/[<>]/.test(text), record.name)
+    }
+  }
+  assert.equal(describeFact({ type: 'Buff', status: 'Vulnerabilidad', duration: 8, apply_count: 5 }), 'Vulnerabilidad ×5 (8 s)')
+})
+
+test('only long words can break, and only at a syllable', () => {
+  assert.equal(hyphenate('Sello de furia'), 'Sello de furia')
+  assert.equal(hyphenate('Desencantador fantasmal').replaceAll('\u00AD', '-'), 'De-sen-can-ta-dor fantasmal')
+})

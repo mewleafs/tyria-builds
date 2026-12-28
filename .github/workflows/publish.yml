@@ -1,9 +1,9 @@
 name: Publish
 
+# Only the `publish` branch reaches the live site; pushing to `main` never does.
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [publish]
 
 permissions:
   contents: read

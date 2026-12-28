@@ -12,14 +12,15 @@ Version 1 is M1 to M6, PvE only.
 
 ## M2 · Site and brand
 - [x] Vite + TypeScript + React project with tests
-- [ ] TyriaBuilds logo and Guild Wars 2 look, designed for phones and for reading on video
-- [ ] Fansite tab title, footer notice and data date
+- [x] TyriaBuilds logo and Guild Wars 2 look, designed for phones and for reading on video (recorded in `DESIGN.md`)
+- [x] Fansite tab title, footer notice and data date
 
 ## M3 · Build
-- [ ] Profession, three specializations and traits
-- [ ] Weapon sets with their skills, plus healing, utility and elite skills
-- [ ] Profession mechanics: attunements, kits, pets, legends, shrouds and the rest
-- [ ] Skill and trait tooltips in Spanish
+- [x] Profession, three specializations and traits
+- [x] Weapon sets with their skills, plus healing, utility and elite skills
+- [ ] Weaver's dual attunement skills, and each race's own skills
+- [ ] Profession mechanics: kits, pets, shrouds and the rest (attunements and legends are done)
+- [x] Skill and trait tooltips in Spanish
 
 ## M4 · Gear and stats
 - [ ] Armour, trinkets and weapons with their stat combinations
@@ -33,7 +34,8 @@ Version 1 is M1 to M6, PvE only.
 - [ ] Clean view of a build for videos and screenshots
 
 ## M6 · Publish
-- [x] Publish automatically on each push to `main`
+- [x] Publish automatically on each push to the `publish` branch
+- [ ] Owner: allow the `publish` branch in GitHub's Settings, Environments, `github-pages`
 - [ ] Owner: point `tyriabuilds.com` at GitHub Pages in the domain's DNS, then turn on "Enforce HTTPS"
 - [ ] Recheck ArenaNet's rules and choose a licence for our code
 - [ ] Show it to Spanish-speaking guilds and decide on M7 from their answers

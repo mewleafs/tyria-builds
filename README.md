@@ -20,7 +20,7 @@ Con [Node.js](https://nodejs.org) 24 o posterior, después de un parche del jueg
 npm run data
 ```
 
-Tarda cerca de un minuto y muestra qué cambió. Si la descarga llega incompleta, no guarda nada. Después, haz commit y push de `public/data`.
+Tarda cerca de un minuto y muestra qué cambió. Si la descarga llega incompleta, no guarda nada. Después, haz commit de `public/data` y push a `main`. El sitio se actualiza al pasar `main` a la rama `publish`.
 
 Para correr las pruebas: `npm test`.
 

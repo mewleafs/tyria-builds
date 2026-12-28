@@ -1,0 +1,99 @@
+// Interface words for things the API only gives as codes. Weapons and attributes use the names
+// that the game's own items and texts use in Spanish.
+
+import type { Fact } from '../scripts/data/types.ts'
+
+export const WEAPONS: Record<string, string> = {
+  Axe: 'Hacha', Dagger: 'Daga', Focus: 'Foco', Greatsword: 'Mandoble', Hammer: 'Martillo',
+  Longbow: 'Arco largo', Mace: 'Maza', Pistol: 'Pistola', Rifle: 'Rifle', Scepter: 'Cetro',
+  Shield: 'Escudo', Shortbow: 'Arco corto', Spear: 'Lanza', Staff: 'Báculo', Sword: 'Espada',
+  Torch: 'Antorcha', Warhorn: 'Cuerno de guerra',
+}
+
+export const ATTUNEMENTS: Record<string, string> = { Fire: 'Fuego', Water: 'Agua', Air: 'Aire', Earth: 'Tierra' }
+
+export const ATTRIBUTES: Record<string, string> = {
+  Power: 'Potencia', Precision: 'Precisión', Toughness: 'Dureza', Vitality: 'Vitalidad',
+  CritDamage: 'Ferocidad', ConditionDamage: 'Daño de condición', ConditionDuration: 'Pericia',
+  BoonDuration: 'Concentración', Healing: 'Poder de curación',
+}
+
+const FIELDS: Record<string, string> = {
+  Fire: 'fuego', Ice: 'hielo', Light: 'luz', Lightning: 'relámpagos', Water: 'agua', Smoke: 'humo',
+  Dark: 'oscuridad', Poison: 'veneno', Ethereal: 'etéreo',
+}
+
+const FINISHERS: Record<string, string> = {
+  Leap: 'salto', Blast: 'descarga', Projectile: 'proyectil', Whirl: 'torbellino',
+}
+
+const number = (value: unknown) => Number(value).toLocaleString('es', { maximumFractionDigits: 2 })
+
+/** One line of a tooltip, such as "Vulnerabilidad ×5 (8 s)". Null when there is nothing to say. */
+export function describeFact(fact: Fact): string | null {
+  const label = fact.text ?? (fact.target ? ATTRIBUTES[fact.target as string] : undefined)
+  const withValue = (value: string) => (label ? `${label}: ${value}` : value)
+  switch (fact.type) {
+    case 'Buff':
+    case 'PrefixedBuff': {
+      if (!fact.status) return null
+      const stacks = Number(fact.apply_count) > 1 ? ` ×${fact.apply_count}` : ''
+      const time = fact.duration ? ` (${number(fact.duration)} s)` : ''
+      return `${fact.status}${stacks}${time}`
+    }
+    case 'Damage': {
+      const hits = Number(fact.hit_count) > 1 ? `${fact.hit_count} × ` : ''
+      return withValue(`${hits}${number(fact.dmg_multiplier)}`)
+    }
+    case 'AttributeAdjust':
+      return fact.value === undefined ? label ?? null : withValue(`${Number(fact.value) > 0 ? '+' : ''}${number(fact.value)}`)
+    case 'BuffConversion':
+      return `${number(fact.percent)} % de ${ATTRIBUTES[fact.source as string]} pasa a ${ATTRIBUTES[fact.target as string]}`
+    case 'ComboField':
+      return withValue(FIELDS[fact.field_type as string] ?? '')
+    case 'ComboFinisher': {
+      const chance = Number(fact.percent) < 100 ? ` (${number(fact.percent)} %)` : ''
+      return withValue(`${FINISHERS[fact.finisher_type as string] ?? ''}${chance}`)
+    }
+    case 'Recharge':
+      return withValue(`${number(fact.value)} s`)
+    case 'Time':
+    case 'Duration':
+      return withValue(`${number(fact.duration)} s`)
+    case 'Range':
+    case 'Number':
+      return withValue(number(fact.value))
+    case 'Distance':
+    case 'Radius':
+      return withValue(number(fact.distance))
+  }
+  return fact.percent === undefined ? label ?? null : withValue(`${number(fact.percent)} %`)
+}
+
+/** Lets long words break at a syllable: "Encantamiento" doesn't fit under an icon. */
+export function hyphenate(name: string): string {
+  // Between a vowel and "consonant + vowel" (ta-mien), or after n, r, l or s (can-ta).
+  const syllable = /(?<=\p{L}[aeiouáéíóú]|[aeiouáéíóú][nrls])(?=[bcdfgjlmnñpqrstvz][aeiouáéíóú]\p{L})/giu
+  return name.replace(/\p{L}{11,}/gu, (word) => word.replace(syllable, '\u00AD'))
+}
+
+export interface TextPart {
+  text: string
+  /** The game's own markup: "abilitytype" for the kind of skill, "reminder" for side notes. */
+  tone?: string
+}
+
+/** Splits a description on the game's markup: `<c=@reminder>…</c>` and `<br>`. */
+export function parseText(source: string): TextPart[] {
+  const parts: TextPart[] = []
+  let tone: string | undefined
+  for (const piece of source.split(/(<[^>]+>)/)) {
+    if (piece.startsWith('<')) {
+      if (/^<br/i.test(piece)) parts.push({ text: '\n' })
+      else tone = /^<c=@?(\w+)>/i.exec(piece)?.[1].toLowerCase()
+    } else if (piece) {
+      parts.push(tone ? { text: piece, tone } : { text: piece })
+    }
+  }
+  return parts
+}
