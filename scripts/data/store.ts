@@ -7,7 +7,7 @@ import type { GearFile, Output, ProfessionFile } from './types.ts'
 interface Index {
   /** Day of the last update that changed something, shown on the site. */
   updated: string
-  professions: { id: string; name: string; code: number; icon: string; icon_big: string }[]
+  professions: { id: string; name: string; code: number; icon: string; icon_big: string; art: string }[]
 }
 
 export async function load(dir: string): Promise<Output | undefined> {
@@ -27,8 +27,9 @@ export async function load(dir: string): Promise<Output | undefined> {
 export async function save(dir: string, { professions, gear }: Output, updated: string): Promise<void> {
   const index: Index = {
     updated,
-    professions: Object.values(professions).map(({ profession: { id, name, code, icon, icon_big } }) =>
-      ({ id, name, code, icon, icon_big })),
+    professions: Object.values(professions).map(({ profession: { id, name, code, icon, icon_big }, specializations }) =>
+      // The first elite specialization's painting shows somebody of that profession.
+      ({ id, name, code, icon, icon_big, art: String(specializations.find((s) => s.elite)?.background ?? '') })),
   }
   // The index goes last: it is what says that the rest is there.
   const files: [string, object][] = [

@@ -3,7 +3,7 @@
 // here. They were checked against the data and the English wiki on 2026-12-28. No interface code.
 
 import {
-  AMALGAM, EVOKER, hasSpec, hasTrait, replace, type Build, type Pet, type Profession, type Skill,
+  AMALGAM, EVOKER, hasSpec, hasTrait, isLandOnly, replace, type Build, type Pet, type Profession, type Skill,
 } from './game.ts'
 import { wikiSkills } from './wiki-skills.ts'
 import { ATTUNEMENTS, WEAPONS } from './words.ts'
@@ -25,6 +25,8 @@ export interface SkillSet {
   id: string
   name: string
   rows: SetRow[]
+  /** It takes the place of the healing, utility and elite skills instead. */
+  slots?: true
 }
 
 export interface SetRow {
@@ -43,7 +45,8 @@ export interface Mechanics {
 }
 
 export const WEAVER = 56
-const TEMPEST = 48, CATALYST = 67
+const TEMPEST = 48
+const CATALYST = 67
 const SCRAPPER = 43, HOLOSMITH = 57, MECHANIST = 70
 const DRAGONHUNTER = 27, FIREBRAND = 62, WILLBENDER = 65, LUMINARY = 81
 const CHRONOMANCER = 40, MIRAGE = 59, VIRTUOSO = 66, TROUBADOUR = 73
@@ -57,8 +60,27 @@ type Rules = (profession: Profession, build: Build, attunement: string) => Mecha
 
 export const mechanics: Rules = (profession, build, attunement) => {
   const own = RULES[profession.id](profession, build, attunement)
-  return { ...own, sets: [...own.sets, ...chosenSets(profession, build)] }
+  const sets = [...own.sets, ...chosenSets(profession, build)]
+  if (!build.underwater) return { ...own, sets }
+  const blocked = own.keys.filter(({ skill }) => skill && isLandOnly(skill))
+  const usable = (skill: Skill | null) => (skill && !isLandOnly(skill) ? skill : null)
+  return {
+    ...own,
+    keys: own.keys.map((k) => (blocked.includes(k) ? { key: k.key, skill: null, empty: 'No funciona bajo el agua' } : k)),
+    sets: sets
+      .filter(({ id }) => !blocked.some(({ skill }) => String(skill!.id) === id))
+      .map((set) => ({ ...set, rows: set.rows.map((row) => ({ ...row, skills: row.skills.map(usable) })) }))
+      .filter(({ rows }) => rows.some(({ skills }) => skills.some(Boolean))),
+  }
 }
+
+/** The build with only what is in use: one weapon set, one legend and one pet. */
+export const inUse = (build: Build, { set, legend, pet }: { set: number; legend: number; pet: number }): Build => ({
+  ...build,
+  weapons: [build.weapons[set], { main: null, off: null }],
+  legends: [build.legends[legend], null],
+  pets: [build.pets[pet], null],
+})
 
 // Helpers
 
@@ -86,11 +108,9 @@ const perWeapon = (profession: Profession, build: Build, trait: number): SetRow[
   mainWeapons(build).flatMap((weapon) => {
     const skill = profession.traits.get(trait)!.skills!
       .map((s) => profession.skills.get(s.id)!)
-      .find((s) => s.weapon_type === weapon && isLand(s))
+      .find((s) => s.weapon_type === weapon && isLandOnly(s) !== Boolean(build.underwater))
     return skill ? [{ label: WEAPONS[weapon], skills: [skill] }] : []
   })
-
-const isLand = (skill: Skill) => ((skill.flags ?? []) as string[]).includes('NoUnderwater')
 
 /** Daredevils and vindicators change what dodging does with a trait. */
 const dodge = (profession: Profession, build: Build, skills: Record<number, number>): KeySkill[] =>
@@ -116,11 +136,11 @@ const guardian: Rules = (profession, build) => {
 }
 
 /** The burst skill of a main-hand weapon: the elite specialization's own, or else the basic one. */
-export function burst(profession: Profession, weapon: string, spec?: number): Skill | null {
+export function burst(profession: Profession, weapon: string, spec?: number, underwater = false): Skill | null {
   const all = profession.slotSkills
     .filter((s) => s.slot === 'Profession_1')
     .map((s) => profession.skills.get(s.id)!)
-    .filter((s) => s.weapon_type === weapon && isLand(s))
+    .filter((s) => s.weapon_type === weapon && isLandOnly(s) !== underwater)
   const pick = (own?: number) => all
     .filter((s) => s.specialization === own)
     // Staff and spear also list what the burst turns into; the one with a next step is the first.
@@ -140,7 +160,7 @@ const warrior: Rules = (profession, build) => {
   const bursts: KeySkill[] = weapons.length
     ? weapons.map((w) => ({
       key: 'F1',
-      skill: burst(profession, w, hasSpec(build, SPELLBREAKER) ? SPELLBREAKER : undefined),
+      skill: burst(profession, w, hasSpec(build, SPELLBREAKER) ? SPELLBREAKER : undefined, build.underwater),
       from: WEAPONS[w],
     }))
     : [{ key: 'F1', skill: null, empty: 'Elige un arma principal' }]
@@ -152,7 +172,7 @@ const warrior: Rules = (profession, build) => {
     sets: hasSpec(build, BERSERKER) && weapons.length
       ? [{
         ...openedBy(profession, 30435),
-        rows: weapons.map((w) => ({ label: WEAPONS[w], keys: ['F1'], skills: [burst(profession, w, BERSERKER)] })),
+        rows: weapons.map((w) => ({ label: WEAPONS[w], keys: ['F1'], skills: [burst(profession, w, BERSERKER, build.underwater)] })),
       }]
       : [],
     notes: [],
@@ -333,10 +353,10 @@ export function mergedSkills(profession: Profession, pet: number): Skill[] {
   return [...beast, archetype].flat().map((id) => profession.skills.get(id)!)
 }
 
-/** The pet's own skill, in its land version. */
-export function petSkill(profession: Profession, pet: Pet): Skill {
+/** The pet's own skill, in its land or underwater version. */
+export function petSkill(profession: Profession, pet: Pet, underwater = false): Skill {
   const skills = pet.skills.map((s) => profession.skills.get(s.id)!)
-  return skills.find(isLand) ?? skills[0]
+  return skills.find((s) => isLandOnly(s) !== underwater) ?? skills[0]
 }
 
 /** Every pet is "adolescente" or "juvenil", so next to its skills the word says nothing. */
@@ -345,7 +365,7 @@ const shortName = (pet: Pet) => pet.name.replace(/ (adolescente|juvenil)/, '')
 const ranger: Rules = (profession, build) => {
   const pets = build.pets.flatMap((id) => (id === null ? [] : profession.pets.get(id)!))
   const keys: KeySkill[] = pets.length
-    ? pets.map((pet) => ({ key: 'F2', skill: petSkill(profession, pet), from: shortName(pet) }))
+    ? pets.map((pet) => ({ key: 'F2', skill: petSkill(profession, pet, build.underwater), from: shortName(pet) }))
     : [{ key: 'F2', skill: null, empty: 'Elige una mascota' }]
   const sets: SkillSet[] = []
   if (hasSpec(build, DRUID)) {
@@ -378,7 +398,7 @@ const ranger: Rules = (profession, build) => {
     keys,
     sets,
     // Not in the data; the names are the Spanish wiki's.
-    notes: ['F1, F3 y F4 son órdenes a la mascota, iguales en todas las builds: Atacar a mi objetivo, Volver a mí e Intercambiar mascotas.'],
+    notes: ['F1, F3 y F4 dan órdenes a la mascota.'],
   }
 }
 
@@ -415,7 +435,7 @@ const revenant: Rules = (profession, build) => {
       const fourth = hasTrait(build, 2257) ? [81369] : hasTrait(build, 2238) ? [81450] : []
       keys.push(...keysFrom(profession, fourth, 4))
       const other = [alliance.heal, ...alliance.utilities, alliance.elite].map((id) => profession.skills.get(id)!.flip_skill!)
-      sets.push(openedBy(profession, 81410, other))
+      sets.push({ ...openedBy(profession, 81410, other), slots: true })
     }
     keys.push(...dodge(profession, build, { 2259: 62693, 2243: 62859, 2255: 62689 }))
   }
@@ -492,17 +512,17 @@ function chosenSets(profession: Profession, build: Build): SkillSet[] {
     const skills = byIds(profession, ids).filter((s): s is Skill => s !== null && !NOT_IN_SET.includes(s.id))
     // Elixir X turns into one of two forms at random; the weapon tells their skills apart.
     const forms = [...new Set(skills.map((s) => s.weapon_type))]
-    const rows = forms.map((form) => ({ skills: bar(skills.filter((s) => s.weapon_type === form)) }))
+    const rows = forms.map((form) => ({ skills: bar(skills.filter((s) => s.weapon_type === form), build.underwater) }))
     return [{ id: String(opener.id), name: opener.name, rows }]
   })
 }
 
-/** One skill per key: the land version, never the second step of a chain. */
-function bar(skills: Skill[]): Skill[] {
+/** One skill per key: the version for land or for water, never the second step of a chain. */
+function bar(skills: Skill[], underwater = false): Skill[] {
   const later = new Set(skills.map((s) => s.flip_skill))
   return [1, 2, 3, 4, 5].flatMap((n) => skills
     .filter((s) => String(s.slot).endsWith(`_${n}`) && !s.prev_chain && !later.has(s.id))
-    .sort((a, b) => Number(isLand(b)) - Number(isLand(a)) || a.id - b.id)
+    .sort((a, b) => Number(isLandOnly(a) === underwater) - Number(isLandOnly(b) === underwater) || a.id - b.id)
     .slice(0, 1))
 }
 
@@ -510,7 +530,9 @@ function bar(skills: Skill[]): Skill[] {
 
 export const petOptions = (profession: Profession, build: Build, slot: number): Pet[] =>
   [...profession.pets.values()]
-    .filter((p) => !AQUATIC_PETS.includes(p.id) && p.id !== build.pets[1 - slot])
+    .filter((p) => p.id !== build.pets[1 - slot] && (build.underwater
+      ? p.skills.some((s) => !isLandOnly(profession.skills.get(s.id)!))
+      : !AQUATIC_PETS.includes(p.id)))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
 
 export const setPet = (build: Build, slot: number, id: number | null): Build =>

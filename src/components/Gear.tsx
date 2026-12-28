@@ -1,24 +1,39 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { GearFile, Stat, Upgrade } from '../../scripts/data/types.ts'
-import type { Build, Profession } from '../game.ts'
+import { viewOf, type Build, type Profession } from '../game.ts'
 import {
-  addRune, ARMOUR, freeRunes, removeRune, replaceRune, setAllStats, setRelic, setRuneCount, setSigil, setStat,
-  statOptions, TRINKETS, weaponPieces, type Piece,
+  addRune, ARMOUR, BREATHER, findSlot, freeRunes, removeRune, replaceRune, setAllStats, setRelic, setRuneCount, setSigil,
+  setStat, statOptions, TRINKETS, weaponPieces, WEIGHTS, type Piece,
 } from '../gear.ts'
+import type { Play } from '../state.ts'
 import { ATTRIBUTES, WEAPONS } from '../words.ts'
+import { WeaponOptions } from './Hud.tsx'
+import { Icon, Options, Minus, Plus } from './Options.tsx'
+import { moveWithArrows, Sheet, useNarrow } from './Popover.tsx'
 import { GameText } from './Tooltip.tsx'
-import '../gear.css'
 
 interface Props {
   profession: Profession
   build: Build
   gear: GearFile
+  play: Play
   onChange: (build: Build) => void
+  /** Changes the weapons and sigils of land or water. */
+  onView: (view: Build) => void
 }
 
+/** What the middle is showing. */
+type Selection =
+  | { kind: 'all' }
+  | { kind: 'piece'; piece: Piece }
+  | { kind: 'weapon'; underwater: boolean; set: number; place?: string }
+  | { kind: 'rune'; index: number }
+  | { kind: 'sigil'; underwater: boolean; set: number; index: number }
+  | { kind: 'relic' }
+
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 /** "de berserker" → "Berserker", so that lists can be sorted and searched by the word that matters. */
 const statName = ({ name }: Stat) => capital(name.replace(/^de /i, ''))
-const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 const byName = <T,>(name: (item: T) => string) => (a: T, b: T) => name(a).localeCompare(name(b), 'es')
 const list = new Intl.ListFormat('es')
 
@@ -29,229 +44,349 @@ function statText({ attributes }: Stat): string {
   return capital(list.format(sorted.map((a) => ATTRIBUTES[a.attribute].toLowerCase())))
 }
 
+const sigilText = (names: string[]) => (names.length ? `${names.length > 1 ? 'Sellos' : 'Sello'}: ${names.join(', ')}` : undefined)
+
+/** Each piece where the game's equipment panel has it, and what is being changed in the middle. */
 export function Gear(props: Props) {
-  const { profession, build, gear, onChange } = props
-  const chosen = new Set(Object.values(build.gear.stats))
-  const used = gear.stats.filter((s) => chosen.has(s.id))
-  const [changing, setChanging] = useState(false)
-  const open = changing || !used.length
-  const everywhere = gear.stats.filter((s) => s.slots.length === 4).sort(byName(statName))
-
-  return (
-    <section aria-labelledby="gear-title" className="gear">
-      <div className="title-row">
-        <h2 id="gear-title">Equipo</h2>
-        {used.length > 0 && (
-          <button type="button" className="quiet" aria-expanded={open} onClick={() => setChanging(!open)}>
-            {open ? 'Cerrar' : 'Cambiar todo el equipo'}
-          </button>
-        )}
-      </div>
-      {open && (
-        <div className="stat-chooser">
-          <h3 id="all-stats">Elige una combinación para todo el equipo</h3>
-          <div className="picker" role="group" aria-labelledby="all-stats">
-            {everywhere.map((stat) => (
-              <button
-                key={stat.id}
-                type="button"
-                aria-pressed={used.length === 1 && used[0] === stat}
-                onClick={() => { onChange(setAllStats(build, stat.id)); setChanging(false) }}
-              >
-                <span><b>{statName(stat)}</b><small>{statText(stat)}</small></span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {!open && (
-        <ul className="stats-used">
-          {used.map((stat) => <li key={stat.id}><b>{statName(stat)}:</b> {statText(stat).toLowerCase()}</li>)}
-        </ul>
-      )}
-
-      <div className="gear-columns">
-        <div>
-          <h3>Armadura</h3>
-          <Rows {...props} pieces={ARMOUR} />
-          <Runes {...props} />
-        </div>
-        <div>
-          <h3>Espaldar y abalorios</h3>
-          <Rows {...props} pieces={TRINKETS} />
-          <h3>Reliquia</h3>
-          <UpgradeSlot
-            kind="reliquia"
-            options={gear.relics}
-            value={build.gear.relic}
-            onPick={(id) => onChange(setRelic(build, id))}
-          />
-        </div>
-        <div>
-          <h3>Armas y sellos</h3>
-          {build.weapons.map((_, set) => {
-            const weapons = weaponPieces(profession, build, set)
-            return (
-              <div key={set} className="gear-set" role="group" aria-label={`Set de armas ${set + 1}`}>
-                {!weapons.length && <p className="hint">Set {set + 1}: elige antes sus armas, en la sección Armas.</p>}
-                {weapons.map(({ place, slot, sigils }) => (
-                  <div key={place}>
-                    <Rows {...props} pieces={[{ place, slot, name: WEAPONS[slot] }]} label={`, set ${set + 1}`} />
-                    {sigils.map((index) => (
-                      <UpgradeSlot
-                        key={index}
-                        kind="sello"
-                        options={gear.sigils}
-                        value={build.gear.sigils[set][index]}
-                        onPick={(id) => onChange(setSigil(build, set, index, id))}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )
-          })}
-        </div>
-      </div>
-    </section>
+  const { profession, build, gear, play } = props
+  const [selection, setSelection] = useState<Selection>({ kind: 'all' })
+  const [sheet, setSheet] = useState(false)
+  const narrow = useNarrow()
+  const select = (next: Selection) => { setSelection(next); setSheet(true) }
+  const same = (other: Selection) => JSON.stringify(other) === JSON.stringify(selection) && (!narrow || sheet)
+  const nameOf = (list: Upgrade[], id: number | null) => list.filter((u) => u.id === id).map(shortName)
+  const relic = gear.relics.find((r) => r.id === build.gear.relic)
+  const runes = build.gear.runes.flatMap(({ id, count }, index) => Array.from({ length: count }, () => ({ id, index })))
+  const runeOn = (i: number) => (
+    <Gem
+      upgrade={gear.runes.find((r) => r.id === runes[i]?.id)}
+      kind="runa"
+      on={same({ kind: 'rune', index: runes[i]?.index ?? build.gear.runes.length })}
+      onClick={() => select({ kind: 'rune', index: runes[i]?.index ?? build.gear.runes.length })}
+    />
   )
-}
-
-/** One line per piece, with its combination. */
-function Rows({ build, gear, onChange, pieces, label = '' }: Props & { pieces: Piece[]; label?: string }) {
-  return (
-    <ul className="pieces">
-      {pieces.map(({ place, slot, name }) => (
-        <li key={place}>
-          <label>
-            <span>{name}<span className="sr-only">{label}</span></span>
-            <select
-              value={build.gear.stats[place] ?? ''}
-              onChange={(e) => onChange(setStat(build, place, e.target.value ? Number(e.target.value) : null))}
+  const piece = (p: Piece, gem?: ReactNode, dim?: boolean) => (
+    <Item
+      key={p.place}
+      icon={findSlot(gear, p.slot).icon[WEIGHTS[profession.id]] ?? findSlot(gear, p.slot).icon.any}
+      name={p.name}
+      stat={gear.stats.find((s) => s.id === build.gear.stats[p.place])}
+      on={same({ kind: 'piece', piece: p })}
+      dim={dim}
+      onClick={() => select({ kind: 'piece', piece: p })}
+    >
+      {gem}
+    </Item>
+  )
+  const weapons = (underwater: boolean) => {
+    const view = viewOf(build, underwater)
+    return [0, 1].map((set) => {
+      const used = play.underwater === underwater && play.set === set
+      const pieces = weaponPieces(profession, view, set)
+      return (
+        <div key={set} className="gear-set" role="group" aria-label={`${underwater ? 'Set acuático' : 'Set'} ${set + 1}`}>
+          <h3>{underwater ? 'Set acuático' : 'Set'} {set + 1}{used && <span className="up"> en uso</span>}</h3>
+          {pieces.map(({ place, slot, sigils }) => (
+            <Item
+              key={place}
+              icon={findSlot(gear, slot).icon.any}
+              name={WEAPONS[slot]}
+              stat={gear.stats.find((s) => s.id === build.gear.stats[place])}
+              on={same({ kind: 'weapon', underwater, set, place })}
+              dim={!used}
+              extra={sigilText(sigils.flatMap((index) => nameOf(gear.sigils, view.gear.sigils[set][index])))}
+              onClick={() => select({ kind: 'weapon', underwater, set, place })}
             >
-              <option value="">Sin elegir</option>
-              {statOptions(gear, slot).sort(byName(statName)).map((s) => <option key={s.id} value={s.id}>{statName(s)}</option>)}
-            </select>
-          </label>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function Runes({ build, gear, onChange }: Props) {
-  const { runes } = build.gear
-  const free = freeRunes(build)
-  const options = (own?: number) => gear.runes.filter((r) => r.id === own || !runes.some((x) => x.id === r.id))
-  return (
-    <>
-      <h3>Runas</h3>
-      {runes.map(({ id, count }, i) => (
-        <UpgradeSlot
-          key={i}
-          kind="runa"
-          options={options(id)}
-          value={id}
-          count={count}
-          onPick={(next) => onChange(next === null ? removeRune(build, id) : replaceRune(build, id, next))}
-        >
-          <select
-            className="count"
-            aria-label={`Cantidad de ${gear.runes.find((r) => r.id === id)!.name}`}
-            value={count}
-            onChange={(e) => onChange(setRuneCount(build, id, Number(e.target.value)))}
-          >
-            {Array.from({ length: count + free }, (_, n) => <option key={n} value={n + 1}>×{n + 1}</option>)}
-          </select>
-        </UpgradeSlot>
-      ))}
-      {free > 0 && (
-        <UpgradeSlot
-          key={`new-${runes.length}`}
-          kind="runa"
-          empty={runes.length ? `Elegir otra runa para ${free === 1 ? 'el hueco que queda' : `los ${free} huecos que quedan`}` : undefined}
-          options={options()}
-          value={null}
-          onPick={(id) => { if (id !== null) onChange(addRune(build, id)) }}
-        />
-      )}
-    </>
-  )
-}
-
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-const upgradeText = ({ bonuses, description }: Upgrade) => bonuses?.join(' · ') ?? description ?? ''
-
-/** A rune, sigil or relic: what is chosen, with its text, and a list to search by name or effect. */
-function UpgradeSlot({ kind, options, value, count, empty, onPick, children }: {
-  kind: 'runa' | 'sello' | 'reliquia'
-  options: Upgrade[]
-  value: number | null
-  /** How many runes of this kind there are: the later bonuses need more. */
-  count?: number
-  empty?: string
-  onPick: (id: number | null) => void
-  children?: ReactNode
-}) {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const head = useRef<HTMLButtonElement>(null)
-  const chosen = options.find((o) => o.id === value)
-  const words = plain(search).split(/\s+/)
-  const found = options
-    .filter((o) => { const text = plain(`${o.name} ${upgradeText(o)}`); return words.every((w) => text.includes(w)) })
-    .sort(byName((o) => o.name))
-  const close = () => {
-    setOpen(false)
-    setSearch('')
-    head.current?.focus() // The list with the focus is about to go.
-  }
-  const pick = (id: number | null) => { onPick(id); close() }
-
-  return (
-    <div className="upgrade">
-      <div className="upgrade-head">
-        <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {chosen ? <img src={chosen.icon} alt="" width="40" height="40" /> : <span className="hole"><Plus /></span>}
-          <span>{chosen?.name ?? empty ?? `Elegir ${kind}`}</span>
-        </button>
-        {children}
-      </div>
-      {chosen?.bonuses && (
-        <ol className="bonuses">
-          {chosen.bonuses.map((text, i) => <li key={i} className={i < count! ? undefined : 'missing'}>{text}</li>)}
-        </ol>
-      )}
-      {chosen?.description && <p className="upgrade-text"><GameText source={chosen.description} /></p>}
-      {open && (
-        <div className="upgrade-chooser">
-          <div className="upgrade-search">
-            <input
-              type="search"
-              autoFocus
-              placeholder="Buscar por nombre o efecto"
-              aria-label={`Buscar ${kind} por nombre o efecto`}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape' && !search) close() }}
-            />
-            {chosen && <button type="button" className="quiet" onClick={() => pick(null)}>Quitar</button>}
-          </div>
-          <div className="picker" role="group" aria-label={`Opciones de ${kind}`}>
-            {found.map((option) => (
-              <button key={option.id} type="button" aria-pressed={option.id === value} onClick={() => pick(option.id)}>
-                <img src={option.icon} alt="" width="40" height="40" loading="lazy" />
-                <span><b>{option.name}</b><small><GameText source={upgradeText(option)} /></small></span>
-              </button>
-            ))}
-            {!found.length && <p>No hay ninguna {kind === 'sello' ? 'opción' : kind} con ese texto.</p>}
-          </div>
+              {sigils.map((index) => (
+                <Gem
+                  key={index}
+                  upgrade={gear.sigils.find((s) => s.id === view.gear.sigils[set][index])}
+                  kind="sello"
+                  on={same({ kind: 'sigil', underwater, set, index })}
+                  onClick={() => select({ kind: 'sigil', underwater, set, index })}
+                />
+              ))}
+            </Item>
+          ))}
+          {!pieces.length && (
+            <Item name="Elige armas" on={same({ kind: 'weapon', underwater, set })} onClick={() => select({ kind: 'weapon', underwater, set })} />
+          )}
         </div>
+      )
+    })
+  }
+  const detail = <Detail {...props} selection={selection} onSelect={setSelection} />
+
+  return (
+    <div className="gear">
+      <div className="gear-side">
+        <section>
+          <h2>Armadura</h2>
+          {build.gear.runes.length > 0 && (
+            <p className="rune-names">Runas: {build.gear.runes.flatMap(({ id, count }) => nameOf(gear.runes, id).map((name) => `${name} (${count})`)).join(', ')}</p>
+          )}
+          {ARMOUR.map((p, i) => piece(p, runeOn(i), play.underwater && p.place === 'Helm'))}
+        </section>
+        <section>
+          <h2>Armas</h2>
+          {weapons(false)}
+        </section>
+      </div>
+      {narrow ? (
+        <>
+          <button type="button" className="button whole" onClick={() => select({ kind: 'all' })}>Cambiar todo el equipo</button>
+          {sheet && <Sheet label={titleOf(selection)} onClose={() => setSheet(false)}><div className="gear-detail">{detail}</div></Sheet>}
+        </>
+      ) : (
+        <section className="gear-detail" aria-label={titleOf(selection)} onKeyDown={moveWithArrows}>
+          <div>
+            <div className="gear-title">
+              <h2>{titleOf(selection)}</h2>
+              {selection.kind !== 'all' && (
+                <button type="button" className="button" onClick={() => setSelection({ kind: 'all' })}>Todo el equipo</button>
+              )}
+            </div>
+            {detail}
+          </div>
+        </section>
       )}
+      <div className="gear-side">
+        <section>
+          <h2>Espalda y abalorios</h2>
+          {TRINKETS.map((p) => piece(p))}
+          <Item name={relic?.name ?? 'Reliquia'} icon={relic?.icon} plain on={same({ kind: 'relic' })} label={relic && 'Reliquia'} onClick={() => select({ kind: 'relic' })} />
+        </section>
+        <section>
+          <h2>Bajo el agua</h2>
+          {piece(BREATHER, undefined, !play.underwater)}
+          {weapons(true)}
+        </section>
+      </div>
     </div>
   )
 }
 
-function Plus() {
-  return <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+const titleOf = (s: Selection): string => {
+  switch (s.kind) {
+    case 'all': return 'Todo el equipo'
+    case 'piece': return s.piece.name
+    case 'weapon': return `${s.underwater ? 'Set acuático' : 'Set de armas'} ${s.set + 1}`
+    case 'rune': return 'Runas'
+    case 'sigil': return `Sello ${s.index + 1} del ${s.underwater ? 'set acuático' : 'set'} ${s.set + 1}`
+    case 'relic': return 'Reliquia'
+  }
+}
+
+/** A piece with its combination; the runes and sigils on it are their own buttons. */
+function Item({ icon, name, stat, label, extra, on, dim, plain, onClick, children }: {
+  icon?: string
+  name: string
+  stat?: Stat
+  /** A second line for what has no combination. */
+  label?: string
+  /** The names of its sigils. */
+  extra?: string
+  on: boolean
+  dim?: boolean
+  /** Not an ascended piece, so it goes without the pink frame. */
+  plain?: boolean
+  onClick: () => void
+  children?: ReactNode
+}) {
+  return (
+    <div className="item" data-dim={dim || undefined}>
+      <button type="button" aria-pressed={on} onClick={onClick}>
+        {icon ? <img src={icon} alt="" className={plain ? 'plain' : undefined} /> : <span className="hole"><Plus /></span>}
+        <span><b>{name}</b><small>{label ?? (stat ? statName(stat) : icon ? 'Sin atributos' : 'Sin elegir')}</small>{extra && <small>{extra}</small>}</span>
+      </button>
+      {children}
+    </div>
+  )
+}
+
+function Gem({ upgrade, kind, on, onClick }: { upgrade?: Upgrade; kind: string; on: boolean; onClick: () => void }) {
+  const name = upgrade ? `${capital(kind)}: ${upgrade.name}` : `Elegir ${kind}`
+  return (
+    <button type="button" className="gem" aria-pressed={on} aria-label={name} title={name} onClick={onClick}>
+      {upgrade ? <img src={upgrade.icon} alt="" /> : <span className="hole"><Plus /></span>}
+    </button>
+  )
+}
+
+function Detail({ selection, ...props }: Props & { selection: Selection; onSelect: (s: Selection) => void }) {
+  const { profession, build, gear, onChange, onView } = props
+  switch (selection.kind) {
+    case 'all': {
+      const chosen = new Set(Object.values(build.gear.stats))
+      const [only] = chosen
+      return (
+        <Stats
+          key="all"
+          hint="La combinación que elijas va a todas las piezas y armas. Después puedes cambiar cada una."
+          stats={gear.stats.filter((s) => s.slots.length === 4)}
+          value={chosen.size === 1 ? only : null}
+          onPick={(id) => onChange(setAllStats(build, id))}
+        />
+      )
+    }
+    case 'piece':
+      return <PieceStats key={selection.piece.place} {...props} place={selection.piece.place} slot={selection.piece.slot} />
+    case 'weapon': {
+      const view = viewOf(build, selection.underwater)
+      const pieces = weaponPieces(profession, view, selection.set)
+      const piece = pieces.find((p) => p.place === selection.place) ?? pieces[0]
+      return (
+        <>
+          <WeaponOptions profession={profession} gear={gear} view={view} set={selection.set} onView={onView} />
+          {piece && (
+            <>
+              <h3>Atributos: {WEAPONS[piece.slot].toLowerCase()}</h3>
+              <PieceStats key={piece.place} {...props} place={piece.place} slot={piece.slot} />
+            </>
+          )}
+        </>
+      )
+    }
+    case 'rune':
+      return <Runes key="rune" {...props} index={selection.index} />
+    case 'sigil': {
+      const { set, index } = selection
+      const view = viewOf(build, selection.underwater)
+      return (
+        <Upgrades
+          key={JSON.stringify(selection)}
+          kind="sello"
+          options={gear.sigils}
+          value={view.gear.sigils[set][index]}
+          onPick={(id) => onView(setSigil(view, set, index, id))}
+        />
+      )
+    }
+    case 'relic':
+      return <Upgrades key="relic" kind="reliquia" options={gear.relics} value={build.gear.relic} onPick={(id) => onChange(setRelic(build, id))} />
+  }
+}
+
+function PieceStats({ build, gear, onChange, place, slot }: Props & { place: string; slot: string }) {
+  return (
+    <Stats
+      stats={statOptions(gear, slot)}
+      value={build.gear.stats[place] ?? null}
+      onPick={(id) => onChange(setStat(build, place, id))}
+      onClear={() => onChange(setStat(build, place, null))}
+    />
+  )
+}
+
+function Stats({ stats, value, hint, onPick, onClear }: {
+  stats: Stat[]
+  value: number | null
+  hint?: string
+  onPick: (id: number) => void
+  onClear?: () => void
+}) {
+  return (
+    <>
+      {hint && <p className="hint">{hint}</p>}
+      <Options
+        search="Buscar por nombre o atributo"
+        columns={2}
+        groups={[{ options: [...stats].sort(byName(statName)).map((s) => ({ value: s.id, name: statName(s), sub: statText(s) })) }]}
+        value={value}
+        onPick={(id) => onPick(id as number)}
+        onClear={onClear}
+      />
+    </>
+  )
+}
+
+const upgradeText = ({ bonuses, description }: Upgrade) => (bonuses ? sumUp(bonuses).join(' · ') : description ?? '').replace(/<[^>]+>/g, ' ')
+
+/** Adds up what six runes repeat: "+25 de potencia" and "+50 de potencia" read as "+75 de potencia". */
+function sumUp(bonuses: string[]): string[] {
+  const sums = new Map<string, number>()
+  for (const text of bonuses) {
+    const [, amount, rest] = /^([+-]\s*\d+)\s*(%? ?.+?)\.?$/.exec(text) ?? [, '', text]
+    sums.set(rest!, (sums.get(rest!) ?? 0) + Number(amount!.replace(/\s/g, '')))
+  }
+  return [...sums].map(([rest, sum]) => (sum ? `${sum > 0 ? '+' : ''}${sum} ${rest}` : rest))
+}
+
+/** In a list where everything is a superior rune or sigil, only the end of the name tells them apart. */
+const shortName = ({ name }: Upgrade) => capital(name.replace(/^(Runa|Sello|Reliquia) (superior )?(del? (la |las |los |el )?)?/i, '') || name)
+
+/** A list of runes, sigils or relics to search by name or effect, with what is chosen on top. */
+function Upgrades({ kind, options, value, onPick }: {
+  kind: string
+  options: Upgrade[]
+  value: number | null
+  onPick: (id: number | null) => void
+}) {
+  const chosen = options.find((o) => o.id === value)
+  return (
+    <>
+      {chosen && kind !== 'runa' && (
+        <div className="chosen">
+          <Icon src={chosen.icon!} />
+          <div><b>{chosen.name}</b><p><GameText source={chosen.description ?? ''} /></p></div>
+        </div>
+      )}
+      <Options
+        stay={kind === 'runa'}
+        search={`Buscar ${kind} por nombre o efecto`}
+        columns={2}
+        groups={[{ options: [...options].sort(byName(shortName)).map((o) => ({ value: o.id, name: shortName(o), icon: o.icon, sub: upgradeText(o) })) }]}
+        value={value}
+        onPick={(id) => onPick(id as number)}
+        onClear={kind === 'runa' ? undefined : () => onPick(null)}
+      />
+    </>
+  )
+}
+
+/** Up to six runes in all, of one kind or several. The later bonuses of each need more of them. */
+function Runes({ build, gear, onChange, onSelect, index }: Props & { index: number; onSelect: (s: Selection) => void }) {
+  const { runes } = build.gear
+  const free = freeRunes(build)
+  const current = runes[index]
+  const target = current ?? (free ? null : runes[0])
+  const pick = (id: number) => {
+    if (target) return onChange(replaceRune(build, target.id, id))
+    onChange(addRune(build, id))
+    onSelect({ kind: 'rune', index: runes.length })
+  }
+  return (
+    <>
+      <div className="runes">
+        {runes.map(({ id, count }, i) => {
+          const rune = gear.runes.find((r) => r.id === id)!
+          return (
+            <div key={id} className="rune" data-on={target?.id === id}>
+              <button type="button" aria-pressed={target?.id === id} onClick={() => onSelect({ kind: 'rune', index: i })}>
+                <Icon src={rune.icon!} /><b>{rune.name}</b>
+              </button>
+              <div className="stepper" role="group" aria-label={`Cantidad de ${rune.name}`}>
+                <button type="button" aria-label="Una menos" disabled={count === 1} onClick={() => onChange(setRuneCount(build, id, count - 1))}><Minus /></button>
+                <output>{count} de 6</output>
+                <button type="button" aria-label="Una más" disabled={!free} onClick={() => onChange(setRuneCount(build, id, count + 1))}><Plus /></button>
+              </div>
+              <button type="button" className="button" onClick={() => { onChange(removeRune(build, id)); onSelect({ kind: 'rune', index: 0 }) }}>
+                Quitar<span className="sr-only"> {rune.name}</span>
+              </button>
+              <ol>{rune.bonuses?.map((text, n) => <li key={n} data-missing={n >= count || undefined}>{text}</li>)}</ol>
+            </div>
+          )
+        })}
+      </div>
+      {free > 0 && runes.length > 0 && (target
+        ? <button type="button" className="button" onClick={() => onSelect({ kind: 'rune', index: runes.length })}>Añadir otra runa ({free} {free === 1 ? 'hueco' : 'huecos'})</button>
+        : <p className="hint">Elige otra runa para {free === 1 ? 'el hueco que queda' : `los ${free} huecos que quedan`}.</p>)}
+      <Upgrades
+        kind="runa"
+        options={gear.runes.filter((r) => r.id === target?.id || !runes.some((x) => x.id === r.id))}
+        value={target?.id ?? null}
+        onPick={(id) => { if (id !== null) pick(id) }}
+      />
+    </>
+  )
 }

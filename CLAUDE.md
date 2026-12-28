@@ -45,3 +45,7 @@ Checked against `https://api.guildwars2.com/v2` with `lang=es` on 2026-12-28.
 - Descriptions carry the game's markup (`<c=@abilitytype>…</c>`, `<br>`), which the site must interpret.
 - `skills_by_palette` (professions, schema `2019-12-19` or later) maps the IDs used in the game's build codes.
 - The API has no PvP/WvW values where checked: Fireball (5491) returns only the PvE damage multiplier 1.4, while the English wiki lists 0.666 for PvP/WvW.
+- The API doesn't give what a signet's passive or a boon adds to the attributes, nor which traits need a boon, form or weapon. Those numbers (`SIGNETS`, `BOON_POINTS`, `CONDITIONAL` in `src/gear.ts`) come from the Spanish wiki and gw2skills.net, read on 2026-12-28, and `npm run data` won't refresh them.
+- Damage in tooltips = weapon strength × power × the fact's `dmg_multiplier` × hits / 2597 (standard armour). Skills without a weapon use a strength of 690.5.
+- `traited_facts` on skills and traits hold the values a chosen trait changes; `src/live.ts` applies them.
+- A build has two loadouts, land and water: weapons, skills, legends and pets are separate, traits and most gear are shared. The breather replaces the helmet underwater.

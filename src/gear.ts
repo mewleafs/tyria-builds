@@ -37,11 +37,18 @@ export const TRINKETS: Piece[] = [
   { place: 'Ring2', slot: 'Ring', name: 'Anillo 2' },
 ]
 
-const PIECES = [...ARMOUR, ...TRINKETS]
-const weaponPlace = (set: number, hand: 'main' | 'off') => `${hand}${set + 1}`
-const WEAPON_PLACES = [0, 1].flatMap((set) => [weaponPlace(set, 'main'), weaponPlace(set, 'off')])
+/** It takes the helm's place underwater. Runes go by how many there are, so it carries the helm's. */
+export const BREATHER: Piece = { place: 'HelmAquatic', slot: 'HelmAquatic', name: 'Respirador' }
 
-const WEIGHTS: Record<string, string> = {
+const PIECES = [...ARMOUR, ...TRINKETS]
+/** Every underwater weapon needs both hands. */
+const weaponPlace = (set: number, hand: 'main' | 'off', underwater = false) => `${underwater ? 'water' : hand}${set + 1}`
+const WEAPON_PLACES = [0, 1].flatMap((set) =>
+  [weaponPlace(set, 'main'), weaponPlace(set, 'off'), weaponPlace(set, 'main', true)])
+/** Every place that takes a combination. */
+export const PLACES = [...PIECES.map((p) => p.place), BREATHER.place, ...WEAPON_PLACES]
+
+export const WEIGHTS: Record<string, string> = {
   Guardian: 'Heavy', Warrior: 'Heavy', Revenant: 'Heavy',
   Engineer: 'Medium', Ranger: 'Medium', Thief: 'Medium',
   Elementalist: 'Light', Mesmer: 'Light', Necromancer: 'Light',
@@ -65,8 +72,7 @@ export function setStat(build: Build, place: string, stat: number | null): Build
 
 /** Weapons too, even before they are chosen. */
 export function setAllStats(build: Build, stat: number): Build {
-  const places = [...PIECES.map((p) => p.place), ...WEAPON_PLACES]
-  return withGear(build, { stats: Object.fromEntries(places.map((place) => [place, stat])) })
+  return withGear(build, { stats: Object.fromEntries(PLACES.map((place) => [place, stat])) })
 }
 
 /** The combinations that a kind of gear can have. A few old ones only exist on trinkets. */
@@ -109,12 +115,12 @@ export const setRelic = (build: Build, relic: number | null): Build => withGear(
 export function weaponPieces(profession: Profession, build: Build, set: number) {
   const { main, off } = build.weapons[set]
   return [
-    ...(main ? [{ place: weaponPlace(set, 'main'), slot: main, sigils: isTwoHanded(profession, main) ? [0, 1] : [0] }] : []),
+    ...(main ? [{ place: weaponPlace(set, 'main', build.underwater), slot: main, sigils: isTwoHanded(profession, main) ? [0, 1] : [0] }] : []),
     ...(off ? [{ place: weaponPlace(set, 'off'), slot: off, sigils: [1] }] : []),
   ]
 }
 
-const findSlot = (gear: GearFile, id: string): Slot => gear.slots.find((s) => s.id === id)!
+export const findSlot = (gear: GearFile, id: string): Slot => gear.slots.find((s) => s.id === id)!
 
 /** What a combination gives on a piece, as the game shows it on the item. */
 export function pointsOf(stat: Stat, slot: Slot): Points {
@@ -293,6 +299,84 @@ export const TRAITS: Record<number, TraitBonus> = {
   2418: { add: { BoonDuration: 180 } },
 }
 
+/** What is going on while you play: boons with their stacks, attunements and the form taken. */
+export interface Active {
+  boons?: Record<string, number>
+  attunements?: string[]
+  /** The ID of the skill set in use, such as a shroud's. */
+  form?: string
+}
+
+interface Conditional {
+  boon?: string
+  /** Stacks needed. */
+  from?: number
+  attunement?: string
+  form?: string
+  add?: Points
+  /** Every point again for each stack. */
+  perStack?: true
+  critChance?: number
+}
+
+/**
+ * Traits that only count with a boon, an attunement or a form. PvE numbers: where the data lists
+ * several, gw2skills.net (data revision of 2026-11-10, read on 2026-12-28) told which one it is.
+ */
+export const CONDITIONAL: Record<number, Conditional[]> = {
+  214: [{ boon: 'Furia', add: { CritDamage: 180 } }],
+  223: [{ attunement: 'Air', add: { CritDamage: 150 } }],
+  320: [{ attunement: 'Fire', add: { Power: 150 } }],
+  334: [{ boon: 'Poder', from: 10, add: { Power: 150 } }, { boon: 'Poder', from: 10, attunement: 'Fire', add: { Power: 150 } }],
+  2081: [
+    { attunement: 'Fire', add: { Power: 200 } }, { attunement: 'Water', add: { Healing: 200 } },
+    { attunement: 'Air', add: { CritDamage: 200 } }, { attunement: 'Earth', add: { ConditionDamage: 200 } },
+  ],
+  519: [{ boon: 'Regeneración', add: { Power: 250, Healing: 250 } }],
+  536: [{ boon: 'Furia', critChance: 15 }],
+  1849: [{ boon: 'Poder', perStack: true, add: { Power: 30 } }],
+  1923: [{ boon: 'Furia', add: { CritDamage: 150 } }],
+  1683: [{ boon: 'Resolución', critChance: 25 }],
+  1865: [{ boon: 'Regeneración', add: { BoonDuration: 250, ConditionDuration: 100 } }],
+  2193: [{ boon: 'Furia', critChance: 15 }],
+  2207: [{ boon: 'Furia', add: { ConditionDuration: 150 } }],
+  915: [{ boon: 'Poder', perStack: true, add: { Power: 10 } }],
+  2021: [{ form: '30792', add: { CritDamage: 300 } }],
+  1888: [{ boon: 'Furia', critChance: 15, add: { CritDamage: 250 } }],
+  1719: [{ boon: 'Furia', critChance: 25 }],
+  1904: [{ boon: 'Furia', add: { CritDamage: 250 } }],
+  1342: [{ boon: 'Furia', critChance: 5 }],
+  1343: [{ boon: 'Furia', add: { ConditionDamage: 180 } }],
+  1453: [{ boon: 'Poder', perStack: true, add: { Power: 10 } }],
+}
+
+/** Boons that change an attribute by themselves, per stack, in PvE. */
+const BOON_POINTS: Record<string, { add?: Points; critChance?: number }> = {
+  Poder: { add: { Power: 30, ConditionDamage: 30 } },
+  Furia: { critChance: 25 },
+}
+export const MIGHT = 'Poder'
+export const MAX_STACKS = 25
+
+/**
+ * What a signet gives while it's equipped and ready. The data only says it in words; the numbers are
+ * from the Spanish wiki and gw2skills.net, read on 2026-12-28.
+ */
+export const SIGNETS: Record<number, Points> = {
+  9093: { Power: 180 }, 9151: { ConditionDamage: 180 }, 9163: { BoonDuration: 120 }, // Guardian
+  5542: { Precision: 180 }, // Elementalist
+  10232: { ConditionDamage: 180 }, 10234: { ConditionDuration: 180 }, // Mesmer
+  10622: { Power: 180 }, // Necromancer
+  12491: { CritDamage: 180 }, 12500: { Toughness: 180 }, // Ranger
+  13046: { Power: 180 }, 13062: { Precision: 180 }, // Thief
+  14404: { Power: 180 }, 14410: { Precision: 180 }, // Warrior
+}
+/** Guardian's "Inscripciones perfectas" makes them 20 % better. */
+const BETTER_SIGNETS = 579
+
+export const signetPoints = (id: number, traits: Set<number>): Points | undefined =>
+  SIGNETS[id] && times(SIGNETS[id], traits.has(BETTER_SIGNETS) ? 1.2 : 1)
+
 /** Conduit's "Vínculos fortalecidos" gives attributes for each equipped legend. Wiki numbers too. */
 const LEGEND_TRAIT = 2331
 const LEGENDS: Record<string, Points> = {
@@ -304,20 +388,20 @@ const LEGENDS: Record<string, Points> = {
 }
 
 /**
- * Traits that change an attribute only at times: with a boon, an attunement, some health, a shroud,
- * a kind of foe… The panel names them, so that nobody thinks that they are counted. Some also have
- * a fixed part in `TRAITS`.
+ * Traits that change an attribute at times that the editor can't tell: some health, a kind of foe,
+ * just after a dodge… The panel names them, so that nobody thinks that they are counted. Some also
+ * have a part in `TRAITS` or `CONDITIONAL`.
  */
 export const SITUATIONAL = new Set([
-  214, 223, 263, 320, 334, 1503, 1511, 2081, 2177, 2249, 2250, 2252, // Elementalist
-  519, 536, 1541, 1849, 1892, 1914, 1923, 2334, // Engineer
-  568, 1683, // Guardian
-  667, 708, 723, 1865, 1927, 2193, 2207, 2353, // Mesmer
-  810, 855, 915, 1931, 2021, 2031, 2121, 2183, // Necromancer
-  1011, 1068, 1888, 2056, 2127, // Ranger
-  1719, 1765, 2142, 2331, // Revenant
-  1215, 1268, 1281, 1704, 1833, 1904, 2093, // Thief
-  1315, 1336, 1342, 1343, 1344, 1346, 1453, 2011, 2046, 2049, 2236, // Warrior
+  263, 1503, 1511, 2177, 2249, 2250, 2252, // Elementalist
+  1541, 1892, 1914, 2334, // Engineer
+  568, // Guardian
+  667, 708, 723, 1927, 2353, // Mesmer
+  810, 855, 1931, 2031, 2121, 2183, // Necromancer
+  1011, 1068, 2056, 2127, // Ranger
+  1765, 2142, 2331, // Revenant
+  1215, 1268, 1281, 1704, 1833, 2093, // Thief
+  1315, 1336, 1343, 1344, 1346, 2011, 2046, 2049, 2236, // Warrior
 ])
 
 /** The fixed traits of each specialization and the ones that were picked. */
@@ -339,11 +423,60 @@ export interface Totals {
   boonDuration: number
   /** Conditions, boons and control effects that last longer than the general duration says. */
   durations: { name: string; value: number }[]
+  /** What adds to the attributes right now, and wouldn't at another time. */
+  effects: Effect[]
   /** Active traits whose bonus depends on the situation, and isn't here. */
   situational: number[]
 }
 
-export function totals(profession: Profession, build: Build, gear: GearFile, set: number): Totals {
+export interface Effect {
+  kind: 'signet' | 'boon' | 'trait'
+  /** The signet's or trait's ID, or the boon's name. */
+  id: number | string
+  points: Points
+  critChance: number
+}
+
+/** The boons that change some attribute of this build, by themselves or through a trait. */
+export function boonsThatCount(profession: Profession, build: Build): Set<string> {
+  const reacting = activeTraits(profession, build).flatMap((id) => CONDITIONAL[id] ?? []).flatMap((c) => c.boon ?? [])
+  return new Set([...Object.keys(BOON_POINTS), ...reacting])
+}
+
+const times = (points: Points, n: number): Points =>
+  Object.fromEntries(Object.entries(points).map(([a, value]) => [a, Math.round(value * n)]))
+
+/** `build` can be a view: then it's the equipped skills, weapons and headgear of that place that count. */
+export function effectsOf(profession: Profession, build: Build, { boons = {}, attunements = [], form }: Active): Effect[] {
+  const traits = activeTraits(profession, build)
+  const effects: Effect[] = []
+  const active = new Set(traits)
+  for (const id of build.skills) {
+    const points = id !== null && signetPoints(id, active)
+    if (points) effects.push({ kind: 'signet', id, points, critChance: 0 })
+  }
+  for (const [id, stacks] of Object.entries(boons)) {
+    const { add = {}, critChance = 0 } = BOON_POINTS[id] ?? {}
+    if (stacks && BOON_POINTS[id]) effects.push({ kind: 'boon', id, points: times(add, stacks), critChance })
+  }
+  for (const id of traits) {
+    const met = (CONDITIONAL[id] ?? []).filter((c) =>
+      (!c.boon || (boons[c.boon] ?? 0) >= (c.from ?? 1)) &&
+      (!c.attunement || attunements.includes(c.attunement)) &&
+      (!c.form || c.form === form))
+    if (!met.length) continue
+    const points: Points = {}
+    for (const { add = {}, perStack, boon } of met) {
+      for (const [a, value] of Object.entries(times(add, perStack ? boons[boon!] : 1))) {
+        points[a as Attribute] = (points[a as Attribute] ?? 0) + value
+      }
+    }
+    effects.push({ kind: 'trait', id, points, critChance: met.reduce((all, c) => all + (c.critChance ?? 0), 0) })
+  }
+  return effects
+}
+
+export function totals(profession: Profession, build: Build, gear: GearFile, set: number, active: Active = {}): Totals {
   const sum = Object.fromEntries(ALL_ATTRIBUTES.map((a) => [a, 0])) as Record<Attribute, number>
   for (const a of ['Power', 'Precision', 'Toughness', 'Vitality'] as const) sum[a] = 1000
   const add = (points: Points = {}) => {
@@ -360,7 +493,8 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
 
   const weapons = weaponPieces(profession, build, set)
   let defense = 0
-  for (const { place, slot: id } of [...PIECES, ...weapons]) {
+  const worn = build.underwater ? PIECES.map((p) => (p.slot === 'Helm' ? BREATHER : p)) : PIECES
+  for (const { place, slot: id } of [...worn, ...weapons]) {
     const slot = findSlot(gear, id)
     const stat = gear.stats.find((s) => s.id === build.gear.stats[place])
     if (stat) add(pointsOf(stat, slot))
@@ -376,14 +510,20 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
   const sigils = new Set(weapons.flatMap((w) => w.sigils.map((i) => build.gear.sigils[set][i])))
   for (const id of sigils) apply(parseSigil(find(gear.sigils, id)?.description ?? ''))
 
-  const active = activeTraits(profession, build)
-  const traits = active.flatMap((id) => TRAITS[id] ?? [])
+  const chosen = activeTraits(profession, build)
+  const traits = chosen.flatMap((id) => TRAITS[id] ?? [])
   for (const trait of traits) {
     add(trait.add)
     critChance += trait.critChance ?? 0
     if (trait.wielding && weapons.some((w) => trait.wielding!.weapons.includes(w.slot))) add(trait.wielding.add)
   }
-  if (active.includes(LEGEND_TRAIT)) for (const legend of build.legends) add(LEGENDS[legend ?? ''])
+  if (chosen.includes(LEGEND_TRAIT)) for (const legend of build.legends) add(LEGENDS[legend ?? ''])
+
+  const effects = effectsOf(profession, build, active)
+  for (const { points, critChance: more } of effects) {
+    add(points)
+    critChance += more
+  }
 
   // Conversions read the sum before any other conversion.
   const before = { ...sum }
@@ -399,14 +539,15 @@ export function totals(profession: Profession, build: Build, gear: GearFile, set
     attributes: sum,
     health: Math.round(health * (1 + traits.reduce((all, t) => all + (t.health ?? 0), 0) / 100)),
     armor: sum.Toughness + defense,
-    critChance: 5 + (sum.Precision - 1000) / 21 + critChance,
+    critChance: Math.min(100, 5 + (sum.Precision - 1000) / 21 + critChance),
     critDamage: 150 + sum.CritDamage / 15,
-    // The game stops at 100 %.
+    // The game stops at 100 %, also for the critical chance.
     conditionDuration: Math.min(100, conditionDuration),
     boonDuration: Math.min(100, boonDuration),
     durations: Object.entries(longer)
       .filter(([name]) => LASTING.indexOf(name) > 1)
       .map(([name, value]) => ({ name, value: Math.min(100, general(name) + value) })),
-    situational: active.filter((id) => SITUATIONAL.has(id)),
+    effects,
+    situational: chosen.filter((id) => SITUATIONAL.has(id)),
   }
 }

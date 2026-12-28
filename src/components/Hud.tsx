@@ -1,0 +1,402 @@
+import type { ReactNode } from 'react'
+import type { GearFile } from '../../scripts/data/types.ts'
+import {
+  isTwoHanded, legendOptions, setLegend, setSkill, setWeapon, skillOptions, weaponOptions, type Build, type Profession, type WeaponSet,
+} from '../game.ts'
+import { findSlot, MAX_STACKS, MIGHT } from '../gear.ts'
+import { BOON_ICONS } from '../icons.ts'
+import { choiceOptions, petOptions, petSkill, setChoice, setPet } from '../mechanics.ts'
+import { attune, isDry, swapTo, takeUnderwater, toggleForm, type Cell, type KeyCell, type Now } from '../now.ts'
+import type { Play } from '../state.ts'
+import { points, RACES, WEAPONS } from '../words.ts'
+import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
+import { Popover } from './Popover.tsx'
+import { boonInfo, useDetails } from './Tooltip.tsx'
+import { Words } from './Words.tsx'
+
+export interface HudProps {
+  profession: Profession
+  gear: GearFile
+  build: Build
+  now: Now
+  play: Play
+  onBuild: (build: Build) => void
+  /** Changes the choices of land or water, whichever is showing. */
+  onView: (view: Build) => void
+  onPlay: (play: Play) => void
+}
+
+export function Hud(props: HudProps) {
+  const { profession, now } = props
+  return (
+    <section className="hud" aria-label="Barra de habilidades">
+      <div className="hud-weapons">
+        {[0, 1].map((set) => <WeaponPlate key={set} {...props} set={set} />)}
+        <FormPlate {...props} />
+      </div>
+      <div className="hud-left">
+        <ul className="keys">
+          {now.keys.map((k, i) => <li key={i}><Key {...props} cell={k} /></li>)}
+          {/* In the room that the keys leave, so that it doesn't make the bar taller. */}
+          {now.notes.length > 0 && <li className="hint" style={{ gridColumn: `${(now.keys.length % 5) + 1} / -1` }}>{now.notes.join(' ')}</li>}
+        </ul>
+        <ul className="bar">{now.bar.map((cell) => <li key={cell.key}><Plain cell={cell} /></li>)}</ul>
+      </div>
+      <div className="orb"><b>{points(now.totals.health)}</b><span>Salud</span></div>
+      <div className="hud-right">
+        <Boons {...props} />
+        <ul className="bar">{now.slots.map((cell, i) => <li key={cell.key}><Slot {...props} cell={cell} slot={i} /></li>)}</ul>
+      </div>
+      <div className="hud-side">
+        {profession.legends.length > 0 && [0, 1].map((slot) => <LegendPlate key={slot} {...props} slot={slot} />)}
+        {profession.pets.size > 0 && [0, 1].map((slot) => <PetPlate key={slot} {...props} slot={slot} />)}
+        <Environment {...props} />
+      </div>
+    </section>
+  )
+}
+
+/** Something that comes in twos, like weapon sets: one click uses it; another, or the arrow, changes what it is. */
+function Plate({ active, inForm, label, name, badge, icons, onUse, choose, children, width }: {
+  active: boolean
+  /** The first click only leaves the form. */
+  inForm?: boolean
+  label: string
+  /** Null while there is nothing chosen. */
+  name: string | null
+  badge: string
+  icons: ReactNode
+  onUse: () => void
+  choose: string
+  children: ReactNode
+  width?: number
+}) {
+  return (
+    <Popover
+      label={label}
+      width={width}
+      trigger={(props, open) => (
+        <div className="plate" data-active={active}>
+          <button
+            type="button"
+            className="plate-use"
+            aria-pressed={active}
+            aria-label={name ? `${label}: ${name}` : `${label}: ${choose}`}
+            onClick={() => { onUse(); if (!name || (active && !inForm)) open() }}
+          >
+            <em>{badge}</em>
+            <span>{name ? <Words>{name}</Words> : choose}</span>
+            {icons}
+          </button>
+          <button {...props} className="plate-change" aria-label={`Cambiar ${label.toLowerCase()}`}><Down /></button>
+        </div>
+      )}
+    >
+      {children}
+    </Popover>
+  )
+}
+
+export const weaponName = ({ main, off }: WeaponSet) =>
+  [main, off].filter((w) => w !== null).map((w, i) => (i ? WEAPONS[w].toLowerCase() : WEAPONS[w])).join(' y ') || null
+
+function WeaponPlate({ profession, gear, now: { view, form }, play, onView, onPlay, set }: HudProps & { set: number }) {
+  const weapons = view.weapons[set]
+  return (
+    <Plate
+      active={play.set === set}
+      inForm={Boolean(form)}
+      label={`Set de armas ${set + 1}`}
+      name={weaponName(weapons)}
+      choose="Elige armas"
+      badge={String(set + 1)}
+      icons={<span className="plate-icons">{[weapons.main, weapons.off].map((w, i) => w && <img key={i} src={findSlot(gear, w).icon.any} alt="" />)}</span>}
+      onUse={() => onPlay(swapTo(play, set))}
+      width={view.underwater ? 24 : 40}
+    >
+      <WeaponOptions profession={profession} gear={gear} view={view} set={set} onView={onView} />
+    </Plate>
+  )
+}
+
+/** Both hands at once, because one limits the other. */
+export function WeaponOptions({ profession, gear, view, set, onView }: {
+  profession: Profession
+  gear: GearFile
+  view: Build
+  set: number
+  onView: (view: Build) => void
+}) {
+  const { main, off } = view.weapons[set]
+  const pick = (hand: 'main' | 'off', id: string | null) => onView(setWeapon(profession, view, set, hand, id))
+  const options = (hand: 'main' | 'off', two?: boolean) => weaponOptions(profession, hand, view.underwater)
+    .filter((id) => two === undefined || isTwoHanded(profession, id) === two)
+    .map((id) => ({ value: id, name: WEAPONS[id], icon: findSlot(gear, id).icon.any }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  const hands: { hand: 'main' | 'off'; value: string | null; group: Group }[] = view.underwater
+    ? [{ hand: 'main', value: main, group: { title: 'Arma acuática', options: options('main') } }]
+    : [
+      { hand: 'main', value: main, group: { title: 'Mano principal', options: options('main', false) } },
+      { hand: 'off', value: off, group: { title: 'Mano secundaria', options: options('off') } },
+      { hand: 'main', value: main, group: { title: 'A dos manos', options: options('main', true) } },
+    ]
+  return (
+    <div className="weapon-options">
+      {hands.filter(({ group }) => group.options.length).map(({ hand, value, group }) => (
+        <Options
+          key={group.title} stay columns={1} groups={[group]} value={value}
+          onPick={(id) => pick(hand, id as string)} onClear={() => pick(hand, null)}
+        />
+      ))}
+      {/* Always there, so that the first pick doesn't move the rest under the pointer. */}
+      <button
+        type="button"
+        className="button"
+        disabled={!main && !off}
+        onClick={() => onView(setWeapon(profession, setWeapon(profession, view, set, 'main', null), set, 'off', null))}
+      >
+        Quitar armas
+      </button>
+    </div>
+  )
+}
+
+/** What has taken the place of some skills, with the way back. */
+function FormPlate({ now: { form }, play, onPlay }: HudProps) {
+  if (!form) return null
+  return (
+    <div className="plate form" data-active="true" role="status">
+      <span><Words>{form.name}</Words></span>
+      {form.bars > 1 && (
+        <button type="button" className="button" onClick={() => onPlay({ ...play, form: `${form.id}/${(form.bar + 1) % form.bars}` })}>
+          Barra {form.bar + 1} de {form.bars}
+        </button>
+      )}
+      <button type="button" className="button" onClick={() => onPlay({ ...play, form: null })}>Salir</button>
+    </div>
+  )
+}
+
+function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, slot }: HudProps & { slot: number }) {
+  const swap = (id: string) => profession.skills.get(profession.legends.find((l) => l.id === id)!.swap)!
+  const id = view.legends[slot]
+  return (
+    <Plate
+      active={play.legend === slot}
+      inForm={Boolean(form)}
+      label={`Leyenda ${slot + 1}`}
+      name={id && swap(id).name.replace(/^Postura de /, '').replace(/^./, (c) => c.toUpperCase())}
+      choose="Elige leyenda"
+      badge={String(slot + 1)}
+      icons={id && <span className="plate-icons"><img src={swap(id).icon as string} alt="" /></span>}
+      onUse={() => onPlay({ ...play, legend: slot, form: null })}
+      width={34}
+    >
+      <Options
+        groups={[{ options: legendOptions(profession, view, slot).map((l) => ({ value: l.id, name: swap(l.id).name, icon: swap(l.id).icon as string, info: swap(l.id) })) }]}
+        value={id}
+        onPick={(next) => onView(setLegend(view, slot, next as string))}
+        onClear={() => onView(setLegend(view, slot, null))}
+      />
+    </Plate>
+  )
+}
+
+const YOUNG = / (adolescente|juvenil)/
+
+function PetPlate({ profession, now: { view }, play, onView, onPlay, slot }: HudProps & { slot: number }) {
+  const id = view.pets[slot]
+  const pet = id === null ? undefined : profession.pets.get(id)
+  return (
+    <Plate
+      active={play.pet === slot}
+      label={`Mascota ${slot + 1}`}
+      name={pet ? pet.name.replace(YOUNG, '') : null}
+      choose="Elige mascota"
+      badge={String(slot + 1)}
+      icons={pet && <span className="plate-icons"><Icon src={pet.icon} zoom /></span>}
+      onUse={() => onPlay({ ...play, pet: slot })}
+      width={48}
+    >
+      <Options
+        search="Buscar mascota o habilidad"
+        groups={[{
+          options: petOptions(profession, view, slot).map((p) => ({
+            value: p.id, name: p.name.replace(YOUNG, ''), icon: p.icon, zoom: true, sub: petSkill(profession, p, view.underwater).name, info: p,
+          })),
+        }]}
+        value={id}
+        onPick={(next) => onView(setPet(view, slot, next as number))}
+        onClear={() => onView(setPet(view, slot, null))}
+      />
+    </Plate>
+  )
+}
+
+export function Environment({ profession, build, play, onBuild, onPlay }: Pick<HudProps, 'profession' | 'build' | 'play' | 'onBuild' | 'onPlay'>) {
+  const go = (underwater: boolean) => onPlay({ ...play, underwater, form: null })
+  const canCopy = play.underwater && isDry(build) && !isDry(takeUnderwater(profession, build))
+  return (
+    <>
+      <div className="segments" role="group" aria-label="Entorno">
+        <button type="button" aria-pressed={!play.underwater} onClick={() => go(false)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 8l4 6 3-4 5 9z" /></svg>Tierra
+        </button>
+        <button type="button" aria-pressed={play.underwater} onClick={() => go(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0" /></svg>Agua
+        </button>
+      </div>
+      {canCopy && (
+        <button type="button" className="button" onClick={() => onBuild(takeUnderwater(profession, build))}>
+          Copiar habilidades de tierra
+        </button>
+      )}
+    </>
+  )
+}
+
+/** The boons that change the attributes of this build. Your group can give them too. */
+export function Boons({ now: { counting, gives }, play, onPlay }: Pick<HudProps, 'now' | 'play' | 'onPlay'>) {
+  const set = (boon: string, stacks: number) => onPlay({ ...play, boons: { ...play.boons, [boon]: stacks } })
+  const might = play.boons[MIGHT] ?? 0
+  const details = useDetails(false)
+  const from = (boon: string) => details(boonInfo(boon, gives.get(boon)))
+  return (
+    <div className="boons" role="group" aria-label="Bendiciones activas">
+      <div className="might" data-on={might > 0}>
+        <button type="button" aria-pressed={might > 0} aria-label={might ? 'Quitar Poder' : `Poder al máximo, ${MAX_STACKS} acumulaciones`} onClick={() => set(MIGHT, might ? 0 : MAX_STACKS)} {...from(MIGHT)}>
+          <img src={BOON_ICONS[MIGHT]} alt="" />
+        </button>
+        <label>
+          <span>{MIGHT} <output>×{might}</output></span>
+          <input
+            type="range" min="0" max={MAX_STACKS} value={might} aria-label="Acumulaciones de Poder"
+            style={{ '--fill': `${(might / MAX_STACKS) * 100}%` } as React.CSSProperties}
+            onChange={(e) => set(MIGHT, Number(e.target.value))}
+          />
+        </label>
+      </div>
+      {counting.filter((b) => b !== MIGHT).map((boon) => (
+        <button key={boon} type="button" className="boon" aria-pressed={Boolean(play.boons[boon])} onClick={() => set(boon, play.boons[boon] ? 0 : 1)} {...from(boon)}>
+          <img src={BOON_ICONS[boon]} alt="" />{boon}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Skills
+
+/** `change` for what opens a chooser: a plus while it's empty, then an arrow. */
+function Face({ cell: { key, skill, empty, name }, change }: { cell: KeyCell; change?: boolean }) {
+  return (
+    <>
+      {skill ? <img src={skill.icon as string} alt="" /> : <span className="hole">{change && <Plus />}</span>}
+      {skill && change && <i className="mark"><Down /></i>}
+      {key && <kbd>{key}</kbd>}
+      <span><Words>{name ?? skill?.name ?? empty ?? ''}</Words></span>
+    </>
+  )
+}
+
+/** A skill that comes with something else, such as a weapon: only to read about it. */
+function Plain({ cell }: { cell: KeyCell }) {
+  const details = useDetails()
+  if (!cell.skill) return <span className="skill empty"><Face cell={cell} /></span>
+  return <button type="button" className="skill" {...details(cell.skill)}><Face cell={cell} /></button>
+}
+
+function Key(props: HudProps & { cell: KeyCell }) {
+  const { profession, build, now, play, onBuild, onPlay, cell } = props
+  const details = useDetails()
+  const { choice, opens, attunes, list, skill } = cell
+  if (list) {
+    return (
+      <Popover label={cell.name!} width={34} trigger={(p) => <button {...p} className="skill"><Face cell={cell} /></button>}>
+        {list.map(({ label, skills }, i) => (
+          <div key={i} className="read-only">
+            {label && <h3>{label}</h3>}
+            <ul className="bar">{skills.map((s) => <li key={s!.id}><Plain cell={{ key: '', skill: s }} /></li>)}</ul>
+          </div>
+        ))}
+      </Popover>
+    )
+  }
+  if (choice) {
+    const options = choiceOptions(profession, build, choice)
+    return (
+      <Popover
+        label={choice.kind === 'morph' ? `Protocolo de ${cell.key}` : 'Familiar'}
+        width={34}
+        trigger={(p) => <button {...p} className={skill ? 'skill can-change' : 'skill empty'} {...details(skill)}><Face cell={cell} change /></button>}
+      >
+        <Options
+          groups={[{ options: options.map((o) => ({ value: o.value, name: o.skill.name, icon: o.skill.icon as string, sub: o.from, info: o.skill })) }]}
+          value={options.find((o) => o.chosen)?.value ?? null}
+          onPick={(value) => onBuild(setChoice(build, choice, value))}
+          onClear={() => onBuild(setChoice(build, choice, null))}
+        />
+      </Popover>
+    )
+  }
+  const act = attunes ? () => onPlay(attune(play, attunes)) : opens ? () => onPlay(toggleForm(play, opens)) : undefined
+  if (!act) return <Plain cell={cell} />
+  const on = attunes ? now.attunements.includes(attunes) : now.form?.id === opens
+  const hand = attunes && now.attunements[0] !== now.attunements[1] && on
+    ? attunes === now.attunements[0] ? 'principal' : 'secundaria' : undefined
+  return (
+    <button type="button" className="skill does" aria-pressed={on} data-hand={hand} onClick={act} {...details(skill)}>
+      <Face cell={cell} />
+      {hand && <small>{hand}</small>}
+    </button>
+  )
+}
+
+const SLOT_NAMES = ['Curación', 'Utilidad 1', 'Utilidad 2', 'Utilidad 3', 'Élite']
+
+function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudProps & { cell: Cell; slot: number }) {
+  const details = useDetails(false)
+  const { view, form } = now
+  if (profession.legends.length) return <Plain cell={cell} />
+  const race = profession.races.find((r) => r.id === build.race)
+  const all = skillOptions(profession, view, slot)
+  const isRace = (id: number) => race?.skills.includes(id)
+  const elites = build.specs.flatMap((s) => profession.specializations.get(s?.id ?? 0) ?? []).filter((s) => s.elite)
+  const option = (skill: (typeof all)[number]) => ({ value: skill.id, name: skill.name, icon: skill.icon as string, info: skill })
+  const everyGroup: Group[] = [
+    ...elites.map((s) => ({ title: s.name, options: all.filter((k) => k.specialization === s.id).map(option) })),
+    { title: profession.name, options: all.filter((s) => !s.specialization && !isRace(s.id)).map(option) },
+    {
+      title: race ? `Raza: ${RACES[race.id].toLowerCase()}` : 'Raza',
+      options: all.filter((s) => isRace(s.id)).map(option),
+      hint: race ? 'Tu raza no tiene ninguna para este hueco.' : 'Elige tu raza arriba, junto a la profesión, para ver aquí sus habilidades.',
+    },
+  ]
+  const groups = everyGroup.filter((g) => g.options.length || g.hint)
+  const { opens, skill } = cell
+  const open = opens !== undefined && form?.id === opens
+  return (
+    <div className="slot">
+      <Popover
+        label={SLOT_NAMES[slot]}
+        trigger={(p) => (
+          <button {...p} className={skill ? 'skill can-change' : 'skill empty'} aria-label={skill ? `${SLOT_NAMES[slot]}: ${skill.name}. Cambiar` : `Elegir ${SLOT_NAMES[slot].toLowerCase()}`} {...details(skill)}>
+            <Face cell={cell} change />
+          </button>
+        )}
+      >
+        <Options
+          groups={groups}
+          value={view.skills[slot]}
+          onPick={(id) => onView(setSkill(view, slot, id as number))}
+          onClear={() => onView(setSkill(view, slot, null))}
+        />
+      </Popover>
+      {opens && (
+        <button type="button" className="use" aria-pressed={open} onClick={() => onPlay(toggleForm(play, opens))}>
+          {open ? 'Salir' : 'Usar'}<span className="sr-only"> {skill!.name}</span>
+        </button>
+      )}
+    </div>
+  )
+}

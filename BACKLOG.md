@@ -28,8 +28,21 @@ Version 1 is M1 to M6, PvE only.
 - [x] Live attributes, including the fixed bonuses from traits
 - [ ] Check the totals against the game with at least one build per profession
 
+## M4b · One character, as in the game
+Agreed with the owner on 2026-12-28 from a mock-up. Traits and gear are two tabs over a skill bar that never leaves the screen.
+- [x] One active state: weapon set, legend, pet, attunement, form (kit, shroud) and land or underwater, as when playing
+- [x] Live attributes: active set, signets, boons and the traits that depend on them, saying where each bonus comes from
+- [x] Tooltips change with the chosen traits and the current power
+- [x] Underwater: its own weapons, breather, sigils, skills, legends and pets
+- [x] Profession and race at the top, as a character; race skills in their own group
+- [x] Gear laid out like the game's equipment panel
+- [x] New look close to the game's interface, on desktop and phone
+- [x] The address always holds the build, so reloading keeps it, and every change can be undone
+- [x] Without a build in the address, the page starts at the first screen; "Nueva build" and the logo go back to it
+- [ ] Owner: check the order of the gear slots, and that might also raises converted attributes, against the game
+
 ## M5 · Share
-- [ ] Share link that holds the whole build
+- [x] Share link that holds the whole build (`src/link.ts`)
 - [ ] Import and export the game's build codes (they carry no gear, so say so)
 - [ ] Clean view of a build for videos and screenshots
 
@@ -48,5 +61,4 @@ Version 1 is M1 to M6, PvE only.
 ## Later
 - [ ] Food and utility items
 - [ ] Infusions
-- [ ] Underwater combat
-- [ ] Situational bonuses (boons, health thresholds and similar)
+- [ ] Situational bonuses that no boon or form controls (health thresholds, position, kind of foe)

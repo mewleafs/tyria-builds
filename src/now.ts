@@ -1,0 +1,173 @@
+// What the character has on the bar right now: the build as seen through what is in use. No
+// interface code here.
+
+import type { GearFile } from '../scripts/data/types.ts'
+import {
+  hasSpec, legendOptions, skillOptions, viewOf, fromView, weaponSkills, setLegend, setSkill, type Build, type Profession, type Skill,
+} from './game.ts'
+import { boonsThatCount, findSlot, totals, type Totals } from './gear.ts'
+import { boonSources, NO_WEAPON } from './live.ts'
+import { inUse, mechanics, petOptions, setPet, WEAVER, type KeySkill, type SetRow } from './mechanics.ts'
+import type { Play } from './state.ts'
+import { ATTUNEMENTS } from './words.ts'
+
+export interface Cell {
+  key: string
+  skill: Skill | null
+  empty?: string
+  /** The skill set that this skill opens and closes. */
+  opens?: string
+}
+
+export interface KeyCell extends Cell {
+  from?: string
+  /** Shown in place of the skill's own name. */
+  name?: string
+  choice?: KeySkill['choice']
+  attunes?: string
+  /** Skills that this key may hold, to read about them. */
+  list?: SetRow[]
+}
+
+export interface Now {
+  view: Build
+  attunements: [main: string, off: string]
+  bar: Cell[]
+  slots: Cell[]
+  keys: KeyCell[]
+  notes: string[]
+  /** What replaces skills right now. `bars` is how many bars it has, and `bar` which one shows. */
+  form: { id: string; name: string; bar: number; bars: number } | null
+  /** The boons that the build gives, with the skills and traits that do. */
+  gives: Map<string, string[]>
+  /** The boons that change its attributes. */
+  counting: string[]
+  totals: Totals
+}
+
+const ELEMENTS = Object.keys(ATTUNEMENTS)
+const ATTUNE_SKILLS: Record<number, string> = { 5492: 'Fire', 5493: 'Water', 5494: 'Air', 5495: 'Earth' }
+/** Sets that open with a skill whose ID isn't the set's own. */
+const OPENERS: Record<string, number> = { 'true-nature': 29371 }
+/** Sets that only say what a key may hold. */
+const LISTS = ['stolen', 'artifacts']
+const OVERLOADS = 'overloads'
+
+const formOf = (play: Play) => {
+  const [id, bar] = (play.form ?? '').split('/')
+  return { id, bar: Number(bar ?? 0) }
+}
+
+export function now(profession: Profession, build: Build, play: Play, gear: GearFile): Now {
+  const view = viewOf(build, play.underwater)
+  const elementalist = profession.id === 'Elementalist'
+  const attunements: Now['attunements'] = [play.attunements[0], play.attunements[hasSpec(build, WEAVER) ? 1 : 0]]
+  const skillsOf = (set: number, [main, off] = attunements) => (elementalist
+    ? weaponSkills(profession, view.weapons[set], main, off, play.underwater)
+    : weaponSkills(profession, view.weapons[set], undefined, undefined, play.underwater))
+
+  const active = mechanics(profession, inUse(view, play), attunements[0])
+  const openers = new Map(active.sets.map(({ id }) => [OPENERS[id] ?? Number(id), id]))
+  const opens = (skill: Skill | null) => (skill ? openers.get(skill.id) : undefined)
+  const wanted = formOf(play)
+  const set = active.sets.find((s) => s.id === wanted.id && s.id !== OVERLOADS && !LISTS.includes(s.id))
+  const row = set && (set.rows[wanted.bar] ?? set.rows[0])
+
+  const legend = profession.legends.find((l) => l.id === view.legends[play.legend])
+  const slotSkills = profession.legends.length
+    ? legend ? [legend.heal, ...legend.utilities, legend.elite] : [null, null, null, null, null]
+    : view.skills
+  let slots: Cell[] = slotSkills.map((id, i) => {
+    const skill = id === null ? null : profession.skills.get(id)!
+    return { key: String((i + 6) % 10), skill, empty: SLOTS[i], opens: opens(skill) }
+  })
+  let bar: Cell[] = skillsOf(play.set).map((skill, i) => ({ key: String(i + 1), skill }))
+  let keys: KeyCell[] = active.keys.map((k) => ({
+    ...k, opens: opens(k.skill), attunes: k.skill ? ATTUNE_SKILLS[k.skill.id] : undefined,
+  }))
+
+  // Once attuned, a tempest's key overloads.
+  const overloads = active.sets.find((s) => s.id === OVERLOADS)
+  if (overloads) {
+    keys = keys.map((k) => (k.attunes === attunements[0] ? { ...k, skill: overloads.rows[0].skills[ELEMENTS.indexOf(k.attunes)] } : k))
+  }
+  for (const list of active.sets.filter((s) => LISTS.includes(s.id))) {
+    const skills = list.rows.flatMap((r) => r.skills)
+    keys.splice(1, 0, skills.length === 1
+      ? { key: 'F2', skill: skills[0] }
+      : { key: 'F2', skill: skills[0], name: list.name, list: list.rows })
+  }
+  const shown = new Set([...keys, ...slots].map((c) => c.opens))
+  for (const other of active.sets) {
+    if (shown.has(other.id) || other.id === OVERLOADS || LISTS.includes(other.id)) continue
+    keys.push({ key: '', skill: other.rows[0].skills[0], name: other.name, opens: other.id })
+  }
+
+  if (set && row) {
+    if (row.keys) {
+      keys = keys.map((k) => {
+        const i = row.keys!.indexOf(k.key)
+        return i < 0 || !row.skills[i] ? k : { ...k, skill: row.skills[i], from: undefined }
+      })
+      const missing = row.keys.flatMap((key, i) => (keys.some((k) => k.key === key) ? [] : [{ key, skill: row.skills[i] }]))
+      keys = [...missing, ...keys].sort((a, b) => rank(a.key) - rank(b.key))
+    } else if (set.slots) {
+      slots = slots.map((cell, i) => ({ ...cell, skill: row.skills[i] ?? null }))
+    } else if (row.skills.length === 1) {
+      bar = bar.map((cell, i) => (i ? cell : { ...cell, skill: row.skills[0] })) // An ambush replaces the first skill.
+    } else {
+      bar = bar.map((cell, i) => ({ ...cell, skill: row.skills[i] ?? null }))
+    }
+  }
+
+  const everyWeaponSkill = [0, 1].flatMap((i) =>
+    (elementalist ? ELEMENTS.flatMap((e) => skillsOf(i, [e, e])) : skillsOf(i)))
+  const counting = [...boonsThatCount(profession, view)]
+  return {
+    view, attunements, bar, slots, keys, counting,
+    notes: active.notes,
+    form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length } : null,
+    gives: boonSources(profession, view, everyWeaponSkill, mechanics(profession, view, attunements[0])),
+    totals: totals(profession, view, gear, play.set, {
+      boons: Object.fromEntries(Object.entries(play.boons).filter(([id]) => counting.includes(id))),
+      attunements: elementalist ? [...new Set(attunements)] : [],
+      form: set?.id,
+    }),
+  }
+}
+
+const SLOTS = ['Curación', 'Utilidad', 'Utilidad', 'Utilidad', 'Élite']
+const rank = (key: string) => (key.startsWith('F') ? Number(key.slice(1)) : 99)
+
+/** Opens a set of skills, or closes it when it was open. */
+export const toggleForm = (play: Play, id: string): Play => ({ ...play, form: formOf(play).id === id ? null : id })
+
+/** Attuning moves a weaver's main attunement to the off hand, as in the game. */
+export const attune = (play: Play, element: string): Play =>
+  ({ ...play, attunements: [element, play.attunements[0]], form: null })
+
+/** What takes the place of the weapon skills goes away with them. */
+export const swapTo = (play: Play, set: number): Play => ({ ...play, set, form: null })
+
+/** Average weapon strength for a skill, when it's known: the game's kits and professions have their own. */
+export function strengthOf(gear: GearFile, skill: { slot?: unknown; weapon_type?: unknown }): number | undefined {
+  if (['Heal', 'Utility', 'Elite'].includes(skill.slot as string)) return NO_WEAPON
+  const weapon = gear.slots.find((s) => s.id === skill.weapon_type)
+  if (weapon?.kind !== 'Weapon') return undefined
+  const [low, high] = findSlot(gear, weapon.id).strength!.Ascended
+  return (low + high) / 2
+}
+
+export const isDry = (build: Build) => {
+  const { skills, legends, pets } = build.water
+  return [...skills, ...legends, ...pets].every((x) => x === null)
+}
+
+/** Takes underwater the skills, legends and pets from land that also work there. */
+export function takeUnderwater(profession: Profession, build: Build): Build {
+  let view = viewOf(build, true)
+  build.skills.forEach((id, i) => { if (skillOptions(profession, view, i).some((s) => s.id === id)) view = setSkill(view, i, id) })
+  build.legends.forEach((id, i) => { if (legendOptions(profession, view, i).some((l) => l.id === id)) view = setLegend(view, i, id) })
+  build.pets.forEach((id, i) => { if (petOptions(profession, view, i).some((p) => p.id === id)) view = setPet(view, i, id) })
+  return fromView(build, view)
+}

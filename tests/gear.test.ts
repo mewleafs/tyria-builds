@@ -4,10 +4,12 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { Fact, GearFile } from '../scripts/data/types.ts'
 import {
-  activeTraits, addRune, ARMOUR, freeRunes, parseRuneBonus, parseSigil, removeRune, replaceRune, setAllStats,
-  setRelic, setRuneCount, setSigil, setStat, SITUATIONAL, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
+  activeTraits, addRune, ARMOUR, boonsThatCount, CONDITIONAL, freeRunes, parseRuneBonus, parseSigil, removeRune, replaceRune, setAllStats,
+  setRelic, setRuneCount, setSigil, setStat, SIGNETS, SITUATIONAL, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
 } from '../src/gear.ts'
-import { emptyBuild, setLegend, setSpec, setWeapon, toggleTrait, toProfession, weaponOptions, type Build } from '../src/game.ts'
+import {
+  emptyBuild, fromView, setLegend, setSkill, setSpec, setWeapon, toggleTrait, toProfession, viewOf, weaponOptions, type Build,
+} from '../src/game.ts'
 
 const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
 const gear: GearFile = await read('gear.json')
@@ -103,7 +105,7 @@ test('old trinket combinations are not offered for armour or weapons', () => {
 
 test('one combination everywhere, then a different piece', () => {
   const build = setStat(setAllStats(emptyBuild(), stat('de berserker')), 'Amulet', stat('de víbora'))
-  assert.equal(Object.keys(build.gear.stats).length, 16)
+  assert.equal(Object.keys(build.gear.stats).length, 19)
   assert.equal(sum('Thief', build).attributes.ConditionDamage, 133)
   assert.equal(setStat(build, 'Amulet', null).gear.stats.Amulet, undefined)
 })
@@ -187,7 +189,7 @@ test('health percentage and the legends of a conduit', () => {
 
 test('names the traits that are not counted', () => {
   const build = wear('Guardian', 'de berserker', 'Sword', null, [[16, [1683]]])
-  assert.deepEqual(sum('Guardian', build).situational.sort((a, b) => a - b), [568, 1683])
+  assert.deepEqual(sum('Guardian', build).situational.sort((a, b) => a - b), [568])
   assert.ok(activeTraits(get('Guardian'), build).includes(568))
 })
 
@@ -231,7 +233,7 @@ test('every trait that touches an attribute was looked at', () => {
   const missed: string[] = []
   for (const p of professions) {
     for (const { id, name, facts } of p.traits.values()) {
-      if (TRAITS[id] || SITUATIONAL.has(id) || notYours.has(id)) continue
+      if (TRAITS[id] || CONDITIONAL[id] || SITUATIONAL.has(id) || notYours.has(id)) continue
       const touches = (facts ?? []).some((f) =>
         f.type === 'BuffConversion' ||
         (f.type === 'AttributeAdjust' && !(f.target === 'Healing' && !/^Poder/.test(f.text ?? '')) ) ||
@@ -240,4 +242,76 @@ test('every trait that touches an attribute was looked at', () => {
     }
   }
   assert.deepEqual(missed, [])
+})
+
+test("each conditional trait's numbers are still in the saved data", () => {
+  const traits = new Map(professions.flatMap((p) => [...p.traits]))
+  // The API names Weaver's four attunement bonuses but gives no numbers.
+  for (const [id, conditions] of Object.entries(CONDITIONAL).filter(([id]) => id !== '2081')) {
+    const facts = (traits.get(Number(id))?.facts ?? []) as Fact[]
+    for (const { add = {}, critChance } of conditions) {
+      for (const [attribute, value] of Object.entries(add)) {
+        assert.ok(facts.some((f) => f.type === 'AttributeAdjust' && f.target === attribute && f.value === value), `${id}: ${attribute} ${value}`)
+      }
+      if (critChance) assert.ok(facts.some((f) => f.type === 'Percent' && f.percent === critChance), `${id}: ${critChance} %`)
+    }
+  }
+})
+
+test('every signet with a number exists, and its text speaks of that attribute', () => {
+  const WORDS: Record<string, RegExp> = {
+    Power: /potencia/i, Precision: /precisión|crítico/i, Toughness: /dureza/i, CritDamage: /ferocidad/i,
+    ConditionDamage: /daño de condición/i, ConditionDuration: /pericia/i, BoonDuration: /concentración/i,
+  }
+  const skills = new Map(professions.flatMap((p) => [...p.skills]))
+  for (const [id, points] of Object.entries(SIGNETS)) {
+    const passive = skills.get(Number(id))!.description!.split(/Sello activo/)[0]
+    for (const attribute of Object.keys(points)) assert.match(passive, WORDS[attribute], `${id} ${passive}`)
+  }
+})
+
+test('signets count while equipped, and a trait makes them better', () => {
+  const p = get('Guardian')
+  const plain = wear('Guardian', 'de berserker', 'Greatsword')
+  const signet = setSkill(plain, 1, 9093)
+  assert.equal(sum('Guardian', signet).attributes.Power - sum('Guardian', plain).attributes.Power, 180)
+  const better = toggleTrait(setSpec(p, signet, 0, 16), 0, 2, 579)
+  assert.equal(totals(p, better, gear, 0).effects[0].points.Power, 216)
+})
+
+test('boons raise attributes, and so do the traits that wait for them', () => {
+  const p = get('Warrior')
+  const plain = wear('Warrior', 'de berserker', 'Greatsword')
+  const now = (build: Build, boons: Record<string, number>) => totals(p, build, gear, 0, { boons })
+  assert.equal(now(plain, { Poder: 25 }).attributes.Power, 2382 + 750)
+  assert.equal(now(plain, { Poder: 25 }).attributes.ConditionDamage, 750)
+  assert.equal(round(now(plain, { Furia: 1 }).critChance), 75.71)
+  // "Fuerza titánica": 10 more power with each stack of might.
+  const pinnacle = wear('Warrior', 'de berserker', 'Greatsword', null, [[4, []]])
+  assert.equal(now(pinnacle, { Poder: 10 }).attributes.Power, 2382 + 400)
+  assert.deepEqual([...boonsThatCount(p, plain)], ['Poder', 'Furia'])
+  assert.ok(boonsThatCount(get('Guardian'), wear('Guardian', 'de berserker', 'Sword', null, [[16, [1683]]])).has('Resolución'))
+})
+
+test('the attunement and the shroud count only while they last', () => {
+  const p = get('Elementalist')
+  const line = [...p.specializations.values()].find((s) => [...s.minor_traits, ...s.major_traits].includes(320))!.id
+  const build = setSpec(p, emptyBuild(), 0, line)
+  const power = (attunements: string[]) => totals(p, build, gear, 0, { attunements }).attributes.Power
+  assert.deepEqual([power(['Fire']), power(['Water'])], [1150, 1000])
+})
+
+test('underwater, the breather and the underwater weapon take the place of the others', () => {
+  const p = get('Guardian')
+  const land = setSigil(wear('Guardian', 'de berserker', 'Greatsword'), 0, 0, sigil('de malicia'))
+  let view = viewOf(land, true)
+  assert.deepEqual(weaponPieces(p, view, 0), [])
+  view = setWeapon(p, view, 0, 'main', 'Trident')
+  assert.deepEqual(weaponPieces(p, view, 0), [{ place: 'water1', slot: 'Trident', sigils: [0, 1] }])
+  const build = fromView(land, view)
+  assert.equal(build.weapons[0].main, 'Greatsword')
+  assert.equal(build.water.weapons[0].main, 'Trident')
+  assert.deepEqual([sum('Guardian', build).conditionDuration, sum('Guardian', viewOf(build, true)).conditionDuration], [10, 0])
+  const bare = viewOf(setStat(build, 'HelmAquatic', null), true)
+  assert.equal(sum('Guardian', viewOf(build, true)).attributes.Power - sum('Guardian', bare).attributes.Power, 63)
 })

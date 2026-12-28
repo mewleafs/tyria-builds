@@ -20,7 +20,7 @@ Used with the game open next to it, on a recorded or streamed desktop screen, an
 
 ## Capabilities and Constraints
 - Static site with saved game data; see `CLAUDE.md` for the technical decisions and `BACKLOG.md` for what exists.
-- PvE first. Game text is only ArenaNet's official Spanish, never translated by us.
+- PvE first. Game text is ArenaNet's official Spanish, then the Spanish wiki's; our own translation is the last resort (order in `CLAUDE.md`).
 
 ## Brand Commitments
 - TyriaBuilds, with its own logo, clearly branded for Guild Wars 2. Not a Leafs product.

@@ -82,6 +82,9 @@ export function findProblems(next: Output, previous?: Output): string[] {
   }
   for (const slot of next.gear.slots) {
     expect(slot.adjustment.Exotic && slot.adjustment.Ascended, `gear: ${slot.id} lacks stat amounts`)
+    for (const key of slot.kind === 'Armor' ? ['Heavy', 'Light', 'Medium'] : ['any']) {
+      expect(slot.icon[key], `gear: ${slot.id} lacks its ${key} icon`)
+    }
   }
 
   const before: Lists | undefined = previous && lists(previous)

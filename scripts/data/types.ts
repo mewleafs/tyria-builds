@@ -147,6 +147,8 @@ export interface Slot {
   /** "Coat", "Ring", "Back", or a weapon named as in the profession's `weapons`. */
   id: string
   kind: 'Armor' | 'Weapon' | 'Trinket' | 'Back'
+  /** The picture of an ascended piece: armour by weight ("Heavy"), the rest under "any". */
+  icon: Record<string, string>
   adjustment: Record<string, number>
   /** Armour by rarity and weight ("Ascended/Heavy"); shields by rarity. */
   defense?: Record<string, number>

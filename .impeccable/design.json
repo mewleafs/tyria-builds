@@ -1,0 +1,432 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T16:14:37Z",
+  "title": "Design System: TyriaBuilds",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Page charcoal",
+        "canonical": "oklch(0.165 0.006 70)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 70)",
+          "oklch(0.26 0.004 70)",
+          "oklch(0.38 0.005 70)",
+          "oklch(0.5 0.006 70)",
+          "oklch(0.62 0.006 70)",
+          "oklch(0.74 0.005 70)",
+          "oklch(0.85 0.003 70)",
+          "oklch(0.95 0.002 70)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Sheet charcoal",
+        "canonical": "oklch(0.225 0.011 55)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 55)",
+          "oklch(0.26 0.008 55)",
+          "oklch(0.38 0.01 55)",
+          "oklch(0.5 0.011 55)",
+          "oklch(0.62 0.011 55)",
+          "oklch(0.74 0.009 55)",
+          "oklch(0.85 0.006 55)",
+          "oklch(0.95 0.003 55)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised charcoal",
+        "canonical": "oklch(0.3 0.016 60)",
+        "tonalRamp": [
+          "oklch(0.15 0.007 60)",
+          "oklch(0.26 0.011 60)",
+          "oklch(0.38 0.014 60)",
+          "oklch(0.5 0.016 60)",
+          "oklch(0.62 0.016 60)",
+          "oklch(0.74 0.014 60)",
+          "oklch(0.85 0.009 60)",
+          "oklch(0.95 0.004 60)"
+        ]
+      },
+      "deep": {
+        "role": "neutral",
+        "displayName": "Popover charcoal",
+        "canonical": "oklch(0.14 0.008 50)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 50)",
+          "oklch(0.26 0.006 50)",
+          "oklch(0.38 0.007 50)",
+          "oklch(0.5 0.008 50)",
+          "oklch(0.62 0.008 50)",
+          "oklch(0.74 0.007 50)",
+          "oklch(0.85 0.004 50)",
+          "oklch(0.95 0.002 50)"
+        ]
+      },
+      "hud": {
+        "role": "neutral",
+        "displayName": "Skill bar charcoal",
+        "canonical": "oklch(0.13 0.005 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 80)",
+          "oklch(0.26 0.003 80)",
+          "oklch(0.38 0.005 80)",
+          "oklch(0.5 0.005 80)",
+          "oklch(0.62 0.005 80)",
+          "oklch(0.74 0.004 80)",
+          "oklch(0.85 0.003 80)",
+          "oklch(0.95 0.001 80)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "canonical": "oklch(0.38 0.018 65)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 65)",
+          "oklch(0.26 0.013 65)",
+          "oklch(0.38 0.016 65)",
+          "oklch(0.5 0.018 65)",
+          "oklch(0.62 0.018 65)",
+          "oklch(0.74 0.015 65)",
+          "oklch(0.85 0.01 65)",
+          "oklch(0.95 0.004 65)"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Painted edge",
+        "canonical": "oklch(0.54 0.03 70)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 70)",
+          "oklch(0.26 0.021 70)",
+          "oklch(0.38 0.027 70)",
+          "oklch(0.5 0.03 70)",
+          "oklch(0.62 0.03 70)",
+          "oklch(0.74 0.025 70)",
+          "oklch(0.85 0.017 70)",
+          "oklch(0.95 0.007 70)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Cream text",
+        "canonical": "oklch(0.95 0.014 85)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 85)",
+          "oklch(0.26 0.01 85)",
+          "oklch(0.38 0.013 85)",
+          "oklch(0.5 0.014 85)",
+          "oklch(0.62 0.014 85)",
+          "oklch(0.74 0.012 85)",
+          "oklch(0.85 0.008 85)",
+          "oklch(0.95 0.004 85)"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft text",
+        "canonical": "oklch(0.8 0.022 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.01 80)",
+          "oklch(0.26 0.015 80)",
+          "oklch(0.38 0.02 80)",
+          "oklch(0.5 0.022 80)",
+          "oklch(0.62 0.022 80)",
+          "oklch(0.74 0.019 80)",
+          "oklch(0.85 0.012 80)",
+          "oklch(0.95 0.005 80)"
+        ]
+      },
+      "gold": {
+        "role": "primary",
+        "displayName": "Gold",
+        "canonical": "oklch(0.85 0.095 84)",
+        "tonalRamp": [
+          "oklch(0.15 0.043 84)",
+          "oklch(0.26 0.066 84)",
+          "oklch(0.38 0.086 84)",
+          "oklch(0.5 0.095 84)",
+          "oklch(0.62 0.095 84)",
+          "oklch(0.74 0.081 84)",
+          "oklch(0.85 0.052 84)",
+          "oklch(0.95 0.024 84)"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Brick red",
+        "canonical": "oklch(0.42 0.135 27)",
+        "tonalRamp": [
+          "oklch(0.15 0.061 27)",
+          "oklch(0.26 0.095 27)",
+          "oklch(0.38 0.122 27)",
+          "oklch(0.5 0.135 27)",
+          "oklch(0.62 0.135 27)",
+          "oklch(0.74 0.115 27)",
+          "oklch(0.85 0.074 27)",
+          "oklch(0.95 0.034 27)"
+        ]
+      },
+      "up": {
+        "role": "secondary",
+        "displayName": "Rising green",
+        "canonical": "oklch(0.83 0.17 142)",
+        "tonalRamp": [
+          "oklch(0.15 0.077 142)",
+          "oklch(0.26 0.119 142)",
+          "oklch(0.38 0.153 142)",
+          "oklch(0.5 0.17 142)",
+          "oklch(0.62 0.17 142)",
+          "oklch(0.74 0.145 142)",
+          "oklch(0.85 0.094 142)",
+          "oklch(0.95 0.043 142)"
+        ]
+      },
+      "down": {
+        "role": "secondary",
+        "displayName": "Falling orange",
+        "canonical": "oklch(0.76 0.13 35)",
+        "tonalRamp": [
+          "oklch(0.15 0.059 35)",
+          "oklch(0.26 0.091 35)",
+          "oklch(0.38 0.117 35)",
+          "oklch(0.5 0.13 35)",
+          "oklch(0.62 0.13 35)",
+          "oklch(0.74 0.111 35)",
+          "oklch(0.85 0.072 35)",
+          "oklch(0.95 0.033 35)"
+        ]
+      },
+      "ascended": {
+        "role": "tertiary",
+        "displayName": "Ascended pink",
+        "canonical": "oklch(0.7 0.21 358)",
+        "tonalRamp": [
+          "oklch(0.15 0.095 358)",
+          "oklch(0.26 0.147 358)",
+          "oklch(0.38 0.189 358)",
+          "oklch(0.5 0.21 358)",
+          "oklch(0.62 0.21 358)",
+          "oklch(0.74 0.178 358)",
+          "oklch(0.85 0.116 358)",
+          "oklch(0.95 0.052 358)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The first screen's title."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Wordmark, character, specializations and professions."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Gold headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Almost everything."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Skill names, second lines and legal text."
+      },
+      "key-label": {
+        "displayName": "Key label",
+        "purpose": "F keys and their names."
+      }
+    },
+    "shadows": [
+      {
+        "name": "popover",
+        "value": "0 14px 34px #000a",
+        "purpose": "Choosers."
+      },
+      {
+        "name": "details",
+        "value": "0 10px 26px #000a",
+        "purpose": "The box that explains a skill or trait."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Almost every transition."
+      },
+      {
+        "name": "rise",
+        "value": "0.18s",
+        "purpose": "A chooser opens."
+      },
+      {
+        "name": "sheet",
+        "value": "0.28s",
+        "purpose": "A sheet slides up; 0.25s for details."
+      },
+      {
+        "name": "water",
+        "value": "0.5s",
+        "purpose": "The page background changes to its underwater tint."
+      },
+      {
+        "name": "change",
+        "value": "1.8s",
+        "purpose": "The difference shown beside an attribute."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "plate-icons",
+        "value": "96rem"
+      },
+      {
+        "name": "wide",
+        "value": "80rem"
+      },
+      {
+        "name": "tagline",
+        "value": "67rem"
+      },
+      {
+        "name": "gear-sheet",
+        "value": "60rem"
+      },
+      {
+        "name": "phone",
+        "value": "56rem"
+      },
+      {
+        "name": "tablet-columns",
+        "value": "40rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Every plain action, such as Vaciar build.",
+      "html": "<button class=\"ds-button\">Vaciar build</button>",
+      "css": ".ds-button { font: 500 1.0625rem/1.25 'Alegreya Sans', sans-serif; color: var(--ink); cursor: pointer; font-size: 1rem; min-height: 2rem; padding: 0.125rem 0.625rem; border: 1px solid var(--edge); border-radius: 3px; background: var(--panel); } .ds-button:hover:not(:disabled), .ds-button:active:not(:disabled) { border-color: var(--gold); background: var(--raised); } .ds-button:disabled { opacity: 0.45; cursor: default; } .ds-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Segments",
+      "kind": "button",
+      "refersTo": "segment-active",
+      "description": "One choice out of a few: land or water, race on the first screen.",
+      "html": "<div class=\"ds-segments\"><button aria-pressed=\"true\">Tierra</button><button aria-pressed=\"false\">Agua</button></div>",
+      "css": ".ds-segments { display: flex; width: 15.5rem; } .ds-segments button { font: 500 1.0625rem/1.25 'Alegreya Sans', sans-serif; color: var(--ink); cursor: pointer; flex: 1; min-height: 2.25rem; border: 1px solid var(--line); background: none; color: var(--soft); } .ds-segments button:first-child { border-radius: 3px 0 0 3px; } .ds-segments button:last-child { border-radius: 0 3px 3px 0; margin-left: -1px; } .ds-segments button:hover, .ds-segments button:active { color: var(--ink); border-color: var(--edge); } .ds-segments [aria-pressed='true'] { position: relative; background: var(--raised); border-color: var(--gold); color: var(--ink); font-weight: 700; } .ds-segments button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "The open part of the build sits on a red brush stroke.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><svg width=\"0\" height=\"0\" aria-hidden=\"true\"><filter id=\"ds-brush\" x=\"-10%\" y=\"-20%\" width=\"120%\" height=\"140%\"><feTurbulence type=\"fractalNoise\" baseFrequency=\".012 .19\" numOctaves=\"3\" seed=\"9\"/><feDisplacementMap in=\"SourceGraphic\" scale=\"22\"/></filter></svg><button role=\"tab\" aria-selected=\"true\">Rasgos</button><button role=\"tab\" aria-selected=\"false\">Equipo</button></div>",
+      "css": ".ds-tabs { display: flex; } .ds-tabs button { font: 500 1.0625rem/1.25 'Alegreya Sans', sans-serif; color: var(--ink); cursor: pointer; position: relative; isolation: isolate; padding: 0.75rem 1.75rem 0.8rem; border: 0; background: none; font-size: 1.25rem; font-weight: 700; color: var(--soft); } .ds-tabs button:hover, .ds-tabs button:active, .ds-tabs [aria-selected='true'] { color: var(--ink); } .ds-tabs [aria-selected='true']::before { content: ''; position: absolute; inset: 0.3rem 0.1rem 0.2rem; z-index: -1; background: var(--red); filter: url(#ds-brush); } .ds-tabs button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Plate",
+      "kind": "custom",
+      "refersTo": "plate-active",
+      "description": "A weapon set, legend or pet: click to use it, arrow to change it.",
+      "html": "<div class=\"ds-plates\"><div class=\"ds-plate\" data-active=\"true\"><button><em>1</em>Espada y daga</button><button aria-label=\"Cambiar set 1\"><svg viewBox=\"0 0 12 8\" aria-hidden=\"true\"><path d=\"M1.5 1.5 6 6l4.5-4.5\"/></svg></button></div><div class=\"ds-plate\"><button><em>2</em>Báculo</button><button aria-label=\"Cambiar set 2\"><svg viewBox=\"0 0 12 8\" aria-hidden=\"true\"><path d=\"M1.5 1.5 6 6l4.5-4.5\"/></svg></button></div></div>",
+      "css": ".ds-plates { display: grid; gap: 0.375rem; width: 15.5rem; } .ds-plate { display: flex; border: 1px solid var(--line); border-radius: 3px; color: var(--soft); } .ds-plate:hover { border-color: var(--edge); } .ds-plate[data-active] { background: var(--raised); border-color: var(--gold); color: var(--ink); font-weight: 700; } .ds-plate button { font: 500 1.0625rem/1.02 'Alegreya Sans', sans-serif; font-weight: inherit; color: inherit; border: 0; background: none; cursor: pointer; } .ds-plate button:first-child { flex: 1; display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 0.5rem; } .ds-plate em { font: 700 1.125rem/1 'Alegreya Variable', serif; } .ds-plate button:last-child { width: 2rem; border-left: 1px solid var(--line); } .ds-plate button:last-child:hover, .ds-plate button:last-child:active { background: var(--raised); } .ds-plate svg { width: 0.75rem; color: var(--gold); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ds-plate button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Skill that can be changed",
+      "kind": "button",
+      "description": "Icon, key and name; the arrow says it opens a chooser. The real icon is official art.",
+      "html": "<button class=\"ds-skill\"><span class=\"ds-skill-art\"><svg viewBox=\"0 0 12 8\" aria-hidden=\"true\"><path d=\"M1.5 1.5 6 6l4.5-4.5\"/></svg></span><kbd>7</kbd>Sello de fuego</button>",
+      "css": ".ds-skill { position: relative; width: 5rem; padding: 0; border: 0; background: none; color: var(--ink); font: 500 0.9375rem/1.02 'Alegreya Sans', sans-serif; text-align: center; cursor: pointer; } .ds-skill-art { position: relative; display: block; width: 4.125rem; height: 4.125rem; margin: 0 auto 0.3rem; border: 1px solid #000; border-radius: 3px; background: var(--raised); box-shadow: 0 0 0 1px var(--edge); } .ds-skill svg { position: absolute; right: 0; bottom: 0; width: 1.25rem; box-sizing: border-box; padding: 0.3125rem 0.25rem; border-radius: 3px 0; background: #000c; color: var(--gold); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ds-skill kbd { position: absolute; left: 0.4375rem; top: 0; min-width: 1.25rem; border-radius: 3px 0; background: #000c; font: 700 0.9375rem/1.25 'Alegreya Sans', sans-serif; } .ds-skill:hover .ds-skill-art, .ds-skill:active .ds-skill-art { box-shadow: 0 0 0 2px var(--gold); } .ds-skill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Chooser option",
+      "kind": "custom",
+      "refersTo": "option-chosen",
+      "description": "One row in a popover or sheet, plain and chosen.",
+      "html": "<div class=\"ds-options\"><button aria-pressed=\"true\"><b>Berserker</b><small>Potencia, precisión y ferocidad</small></button><button aria-pressed=\"false\"><b>Caballero</b><small>Dureza, potencia y precisión</small></button></div>",
+      "css": ".ds-options { display: grid; gap: 0.125rem; width: 17rem; padding: 0.875rem 1rem 1rem; border: 1px solid var(--edge); border-radius: 4px; background: var(--deep); box-shadow: 0 14px 34px #000a; } .ds-options button { font: 500 1.0625rem/1.25 'Alegreya Sans', sans-serif; color: var(--ink); cursor: pointer; min-height: 2.25rem; padding: 0.1875rem 0.5rem; border: 0; border-radius: 3px; background: none; line-height: 1.08; text-align: left; } .ds-options b { font-weight: 500; } .ds-options small { display: block; margin-top: 0.1rem; font-size: 0.9375rem; color: var(--soft); } .ds-options button:hover, .ds-options button:active { background: var(--raised); } .ds-options [aria-pressed='true'] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--gold); } .ds-options [aria-pressed='true'] b { color: var(--gold); font-weight: 700; } .ds-options button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }"
+    },
+    {
+      "name": "Search",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Filters a long chooser.",
+      "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Buscar\" placeholder=\"Buscar por nombre o atributo\">",
+      "css": ".ds-search { font: 500 1.0625rem/1.25 'Alegreya Sans', sans-serif; width: 17rem; min-height: 2.25rem; padding: 0.25rem 0.75rem; box-sizing: border-box; border: 1px solid var(--edge); border-radius: 3px; background: var(--deep); color: var(--ink); caret-color: var(--gold); } .ds-search::placeholder { color: var(--soft); opacity: 1; } .ds-search:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Trait path",
+      "kind": "custom",
+      "description": "The fixed trait joined to the chosen one in the profession colour. The real icons and painting are official art.",
+      "html": "<div class=\"ds-path\"><i></i><svg viewBox=\"0 0 24 144\" aria-hidden=\"true\"><path d=\"M0 72L24 24\"/></svg><div><button aria-pressed=\"true\"><span></span>Hielo calmante</button><button aria-pressed=\"false\"><span></span>Esquirlas perforadoras</button><button aria-pressed=\"false\"><span></span>Al suelo y rueda</button></div></div>",
+      "css": ".ds-path { display: grid; grid-template-columns: 2.75rem 1.5rem 13rem; align-items: center; width: max-content; padding: 0.75rem; background: oklch(0.18 0.01 55); } .ds-path i { height: 2.75rem; background: var(--prof); clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); } .ds-path svg { width: 1.5rem; height: 9rem; fill: none; stroke: var(--prof); stroke-width: 3; } .ds-path div { display: grid; gap: 0.3rem; } .ds-path button { font: 500 1.0625rem/1.02 'Alegreya Sans', sans-serif; display: grid; grid-template-columns: 2.7rem 1fr; gap: 0.6rem; align-items: center; height: 2.7rem; padding: 0; border: 0; background: none; color: var(--soft); text-align: left; cursor: pointer; } .ds-path span { height: 2.7rem; border-radius: 3px; background: var(--raised); } .ds-path button:hover, .ds-path button:active { color: var(--ink); } .ds-path [aria-pressed='true'] { color: var(--ink); font-weight: 700; } .ds-path [aria-pressed='true'] span { background: var(--prof); box-shadow: 0 0 0 2px var(--prof); } .ds-path button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
+    },
+    {
+      "name": "Raised attribute",
+      "kind": "custom",
+      "description": "Green value with the icon of its source beside the name. The real icons are official art.",
+      "html": "<div class=\"ds-stat\"><span>Potencia <i></i></span><b>2.756</b></div>",
+      "css": ".ds-stat { font: 500 1.0625rem/1.25 'Alegreya Sans', sans-serif; display: flex; justify-content: space-between; width: 16rem; color: var(--ink); } .ds-stat i { display: inline-block; width: 1.25rem; height: 1.25rem; margin-left: 0.375rem; border-radius: 2px; background: var(--raised); vertical-align: middle; } .ds-stat b { color: var(--up); font-variant-numeric: lining-nums tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Hero Panel over the Skill Bar",
+    "overview": "You are playing one character, not filling in a form. Dark sheets with rough painted edges hold the traits, the gear and the attributes; the skill bar stays along the bottom, as in the game. Swap weapons, enter a shroud or dive, and the bar and the numbers change at once and say why.\n\nThe page is always dark, because it is used next to the open game and in videos. The colour comes from ArenaNet's own paintings and icons; the interface around them stays quiet.",
+    "keyCharacteristics": [
+      "One active state: one weapon set, one legend, one pet, land or water.",
+      "Every chosen specialization is a strip of its official painting, with the chosen traits lit along a path.",
+      "Names are always written on traits, skills and gear pieces, so a video viewer can read them.",
+      "Gold is chosen, green raises a number, dim is not in use."
+    ],
+    "rules": [
+      {
+        "name": "The One Meaning Rule",
+        "body": "Gold is chosen or changeable, green is raised or running, pink is ascended, red is the open tab. Don't borrow one for decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Water Rule",
+        "body": "Underwater, `data-water` on `<html>` turns the seven charcoals and lines blue (hues 225 to 238) and gives the orb a blue rim. Text and meaning colours stay the same.",
+        "section": "colors"
+      },
+      {
+        "name": "The Video Rule",
+        "body": "Nothing under 15px, except 14px on the F keys and the line under the wordmark.",
+        "section": "typography"
+      },
+      {
+        "name": "The Whole Name Rule",
+        "body": "Names wrap instead of being cut. A word breaks with a hyphen only if it is wider than its place (`Words.tsx`).",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do count and highlight only what is active, and dim what isn't.",
+      "Do show the source's icon beside any number that is raised.",
+      "Do open every new choice with the existing chooser, so it becomes a sheet on phones by itself.",
+      "Do put the arrow on every skill that can be changed, and only on those.",
+      "Do write the name of every trait, skill and piece on the page, not only on hover."
+    ],
+    "donts": [
+      "Don't add a light theme.",
+      "Don't use the profession colour on text, panels or buttons.",
+      "Don't put text under 15px anywhere new.",
+      "Don't use AI-generated images, the game's logos or the dragon emblem.",
+      "Don't replace the icon choosers with a page of stacked selects."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "81895041f6660ee2706f69da462176aa9abd42cf4668c63fbd25ae3686479b47"
+  }
+}

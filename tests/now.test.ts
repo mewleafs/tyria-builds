@@ -1,0 +1,105 @@
+// The bar as the character plays: attunements, forms, weapon sets and water.
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import { emptyBuild, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, toProfession, weaponOptions, type Build } from '../src/game.ts'
+import { WEIGHTS } from '../src/gear.ts'
+import { ATTRIBUTE_ICONS, BOON_ICONS } from '../src/icons.ts'
+import { BOONS } from '../src/live.ts'
+import { attune, isDry, now, strengthOf, swapTo, takeUnderwater, toggleForm } from '../src/now.ts'
+import { newPlay, type Play } from '../src/state.ts'
+import { ATTRIBUTES, RACES } from '../src/words.ts'
+
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const gear = await read('gear.json')
+const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
+const professions = await Promise.all(ids.map(async (id) => toProfession(await read(`professions/${id}.json`))))
+const get = (id: string) => professions.find((p) => p.id === id)!
+const names = (cells: { skill: { name: string } | null }[]) => cells.map((c) => c.skill?.name)
+const look = (id: string, build: Build, play: Partial<Play> = {}) => now(get(id), build, { ...newPlay(), ...play }, gear)
+
+test('the set in use gives the bar, and swapping leaves a kit', () => {
+  const p = get('Engineer')
+  const kit = skillOptions(p, emptyBuild(), 1).find((s) => s.name === 'Kit de granadas')!
+  const build = setSkill(setWeapon(p, emptyBuild(), 0, 'main', 'Rifle'), 1, kit.id)
+  const land = look('Engineer', build)
+  assert.equal(land.slots[1].opens, String(kit.id))
+  const play = toggleForm(newPlay(), String(kit.id))
+  const open = now(p, build, play, gear)
+  assert.equal(open.form?.name, 'Kit de granadas')
+  assert.notDeepEqual(names(open.bar), names(land.bar))
+  assert.equal(toggleForm(play, String(kit.id)).form, null)
+  assert.equal(swapTo(play, 1).form, null)
+  assert.equal(now(p, setSkill(build, 1, null), play, gear).form, null)
+})
+
+test('attuning changes the bar; a tempest overloads and a weaver keeps the old one in the off hand', () => {
+  const p = get('Elementalist')
+  const staff = setWeapon(p, emptyBuild(), 0, 'main', 'Staff')
+  const water = attune(newPlay(), 'Water')
+  assert.notDeepEqual(names(look('Elementalist', staff).bar), names(now(p, staff, water, gear).bar))
+  assert.deepEqual(now(p, staff, water, gear).attunements, ['Water', 'Water'])
+  const tempest = now(p, setSpec(p, staff, 2, 48), water, gear)
+  assert.deepEqual(names(tempest.keys), ['Sintonía con el fuego', 'Sobrecargar agua', 'Sintonía con el aire', 'Sintonía con la tierra'])
+  assert.deepEqual(now(p, setSpec(p, staff, 2, 56), water, gear).attunements, ['Water', 'Fire'])
+})
+
+test('forms change the keys, the slots or the first skill, as each one does', () => {
+  const berserker = setWeapon(get('Warrior'), setSpec(get('Warrior'), emptyBuild(), 2, 18), 0, 'main', 'Axe')
+  assert.deepEqual(names(look('Warrior', berserker).keys), ['Eviscerar', 'Berserker'])
+  assert.deepEqual(names(look('Warrior', berserker, { form: '30435' }).keys), ['Decapitar', 'Berserker'])
+  const mirage = setWeapon(get('Mesmer'), setSpec(get('Mesmer'), emptyBuild(), 2, 59), 0, 'main', 'Axe')
+  assert.equal(look('Mesmer', mirage).keys.at(-1)!.name, 'Emboscada')
+  assert.equal(names(look('Mesmer', mirage, { form: 'ambush' }).bar)[0], 'Hachas imaginarias')
+  const vindicator = setLegend(setSpec(get('Revenant'), emptyBuild(), 2, 69), 0, 'Legend7')
+  assert.equal(names(look('Revenant', vindicator, { form: '81410' }).slots)[4], 'Urna de san Viktor')
+  const galeshot = look('Ranger', setSpec(get('Ranger'), emptyBuild(), 2, 78), { form: '76787' })
+  assert.equal(galeshot.form?.bars, 2)
+  assert.equal(names(look('Ranger', setSpec(get('Ranger'), emptyBuild(), 2, 55), { form: '42944' }).keys).length, 2)
+})
+
+test('every form of every profession can be opened from something on screen', () => {
+  for (const p of professions) {
+    for (const spec of [null, ...[...p.specializations.values()].filter((s) => s.elite).map((s) => s.id)]) {
+      let build = setWeapon(p, setSpec(p, emptyBuild(), 2, spec), 0, 'main', weaponOptions(p, 'main')[0])
+      if (p.pets.size) build = { ...build, pets: [1, null] }
+      if (p.legends.length) build = setLegend(build, 0, 'Legend2')
+      for (const underwater of [false, true]) {
+        const start = { ...newPlay(), underwater }
+        const cells = now(p, build, start, gear)
+        for (const { opens } of [...cells.keys, ...cells.slots]) {
+          if (!opens) continue
+          const after = now(p, build, toggleForm(start, opens), gear)
+          assert.equal(after.form?.id, opens, `${p.id} ${spec}`)
+          assert.ok([...after.keys, ...after.slots].some((c) => c.opens === opens), `${p.id} ${spec}: ${opens} can't be closed`)
+        }
+      }
+    }
+  }
+})
+
+test('takes underwater only what works there', () => {
+  const p = get('Guardian')
+  let build = setRace(p, emptyBuild(), 'Human')
+  for (const slot of [0, 1, 2, 3, 4]) build = setSkill(build, slot, skillOptions(p, build, slot)[0].id)
+  const wet = takeUnderwater(p, build)
+  assert.ok(isDry(build) && !isDry(wet))
+  wet.water.skills.forEach((id, i) => assert.ok(id === null || id === build.skills[i]))
+  assert.deepEqual(wet.skills, build.skills)
+})
+
+test('weapon strength for the damage of a skill, only when it is known', () => {
+  assert.equal(strengthOf(gear, { slot: 'Heal', weapon_type: 'None' }), 690.5)
+  assert.equal(strengthOf(gear, { slot: 'Weapon_1', weapon_type: 'Greatsword' }), 1100)
+  assert.equal(strengthOf(gear, { slot: 'Weapon_1', weapon_type: 'None' }), undefined)
+})
+
+test('names and icons that the interface writes by hand match the data', () => {
+  const icons = new Set(professions.flatMap((p) => [...p.skills.values(), ...p.traits.values()].flatMap((r) => (r.facts ?? []).map((f) => f.icon))))
+  for (const boon of BOONS) assert.ok(icons.has(BOON_ICONS[boon]), boon)
+  for (const attribute of Object.keys(ATTRIBUTES)) assert.ok(ATTRIBUTE_ICONS[attribute], attribute)
+  for (const p of professions) {
+    for (const { id, name } of p.races) assert.equal(RACES[id], name)
+    assert.ok(gear.slots.find((s: { id: string }) => s.id === 'Helm').icon[WEIGHTS[p.id]])
+  }
+})

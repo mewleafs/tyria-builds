@@ -1,34 +1,241 @@
 ---
 name: TyriaBuilds
-description: The look of the build editor, approved by the owner on 2026-12-28
+description: Guild Wars 2 build editor in Spanish that looks and answers like the game's hero panel over its skill bar
+colors:
+  bg: "oklch(0.165 0.006 70)"
+  panel: "oklch(0.225 0.011 55)"
+  raised: "oklch(0.3 0.016 60)"
+  deep: "oklch(0.14 0.008 50)"
+  hud: "oklch(0.13 0.005 80)"
+  line: "oklch(0.38 0.018 65)"
+  edge: "oklch(0.54 0.03 70)"
+  ink: "oklch(0.95 0.014 85)"
+  soft: "oklch(0.8 0.022 80)"
+  gold: "oklch(0.85 0.095 84)"
+  red: "oklch(0.42 0.135 27)"
+  up: "oklch(0.83 0.17 142)"
+  down: "oklch(0.76 0.13 35)"
+  ascended: "oklch(0.7 0.21 358)"
+typography:
+  display:
+    fontFamily: "'Alegreya Variable', serif"
+    fontSize: "clamp(2.25rem, 5vw, 3.25rem)"
+    fontWeight: 700
+    lineHeight: 1
+  headline:
+    fontFamily: "'Alegreya Variable', serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    lineHeight: 1.05
+  title:
+    fontFamily: "'Alegreya Sans', sans-serif"
+    fontSize: "1.1875rem"
+    fontWeight: 700
+    lineHeight: 1.15
+  body:
+    fontFamily: "'Alegreya Sans', sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 500
+    lineHeight: 1.25
+  label:
+    fontFamily: "'Alegreya Sans', sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 500
+    lineHeight: 1.02
+  key-label:
+    fontFamily: "'Alegreya Sans', sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 500
+    lineHeight: 1
+rounded:
+  control: "3px"
+  panel: "4px"
+components:
+  button:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0.125rem 0.625rem"
+    height: "2rem"
+  button-hover:
+    backgroundColor: "{colors.raised}"
+  segment-active:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+  plate-active:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+  option-chosen:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.gold}"
+    rounded: "{rounded.control}"
+  search:
+    backgroundColor: "{colors.deep}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0.25rem 0.75rem"
+  tab-active:
+    backgroundColor: "{colors.red}"
+    textColor: "{colors.ink}"
+  popover:
+    backgroundColor: "{colors.deep}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "0.875rem 1rem 1rem"
 ---
 
-# Design
+# Design System: TyriaBuilds
 
-A build is a path lit across the game's own paintings. The values live in `src/styles.css`; this file says what they are for.
+The code is `src/styles.css` and `src/components/`. This file says what the values are for.
 
-## Colour
-- The profession colours the whole page. `data-profession` on `<html>` sets a hue (`--h`) and a strength (`--c`), and every colour except the text (`--ink`) derives from them in OKLCH.
-- `--band` masthead, `--ground` page, `--panel` surfaces, `--raised` hover, `--edge` field borders, `--line` dividers.
-- `--bright` means chosen or focused, never decoration.
-- Always dark: it is used with the game open next to it. Text keeps at least 7:1 on every profession's plain surfaces.
+## Overview
 
-## Type
-- Alegreya Sans for the interface, never under 15px, so it can be read in a video.
-- Alegreya for the wordmark and the specialization names only.
+**Creative North Star: "The Hero Panel over the Skill Bar"**
 
-## Signature
-- Each chosen specialization is a strip of its official painting, faded into the ground under the traits. A `--bright` line joins the fixed trait to the chosen one.
-- Names always show next to or under their icon. Details open on hover, keyboard focus, or as a bottom sheet on touch.
+You are playing one character, not filling in a form. Dark sheets with rough painted edges hold the traits, the gear and the attributes; the skill bar stays along the bottom, as in the game. Swap weapons, enter a shroud or dive, and the bar and the numbers change at once and say why.
 
-## Components
-- Empty states offer the choices directly, without opening a menu.
-- Selects, buttons and pressed buttons are standard controls. Radius 6px, icons 4px.
-- Traits that weren't chosen are dimmed, not hidden.
+The page is always dark, because it is used next to the open game and in videos. The colour comes from ArenaNet's own paintings and icons; the interface around them stays quiet.
 
-## Artwork
-- Official icons and paintings from `render.guildwars2.com`, or from the Spanish wiki for the few it lacks. No AI-generated images.
-- The logo is a vector T of five hexagons, like a build's trait nodes (`src/components/Logo.tsx`, `public/favicon.svg`).
+**Key Characteristics:**
+- One active state: one weapon set, one legend, one pet, land or water.
+- Every chosen specialization is a strip of its official painting, with the chosen traits lit along a path.
+- Names are always written on traits, skills and gear pieces, so a video viewer can read them.
+- Gold is chosen, green raises a number, dim is not in use.
+
+## Colors
+
+Warm charcoal and cream, with a few colours that each have one job.
+
+### Primary
+- **Gold** (`gold`): headings, what is chosen, hover on controls, keyboard focus and the small arrow that means "can be changed".
+
+### Secondary
+- **Rising green** (`up`): a raised number, its gain and an active boon. Also what is temporarily on: the open attunement or form, its plate and "en uso".
+- **Falling orange** (`down`): only the brief "−120" beside a number that just dropped.
+
+### Tertiary
+- **Brick red** (`red`): only the brush stroke under the open tab. The health orb has its own red gradient.
+- **Ascended pink** (`ascended`): only the frame of ascended gear. A relic has none.
+- **Profession colour** (`--prof`): `oklch(0.84 0.115 var(--h))`, with the hue set by `data-profession`. It lights the path and frame of chosen traits, and the border of a hovered profession on the first screen.
+
+### Neutral
+- **Charcoals**: `bg` page, `panel` sheets and buttons, `raised` hover and active, `deep` popovers and search fields, `hud` skill bar.
+- **Lines**: `line` for dividers and quiet borders, `edge` for control borders and painted edges.
+- **Text**: `ink` for text, `soft` for secondary text and what isn't chosen.
+
+### Named Rules
+**The One Meaning Rule.** Gold is chosen or changeable, green is raised or running, pink is ascended, red is the open tab. Don't borrow one for decoration.
+
+**The Water Rule.** Underwater, `data-water` on `<html>` turns the seven charcoals and lines blue (hues 225 to 238) and gives the orb a blue rim. Text and meaning colours stay the same.
+
+## Typography
+
+**Display Font:** Alegreya (`'Alegreya Variable', serif`)
+**Body Font:** Alegreya Sans (`'Alegreya Sans', sans-serif`)
+
+One family with two voices: the serif names people and places, the sans does the work.
+
+### Hierarchy
+- **Display** (700, 2.25 to 3.25rem): the first screen's title.
+- **Headline** (700, 1.25 to 1.5rem): the wordmark, the character, specializations and professions. The set number on a plate is also serif.
+- **Title** (700, 1.1875rem; 1.0625rem for groups): gold headings in the sans.
+- **Body** (500, 1.0625rem): almost everything. Explanations stop at 65ch.
+- **Label** (500, 0.9375rem): skill names, second lines and the legal text.
+- **Key label** (500, 0.875rem): the F keys and their names.
+
+### Named Rules
+**The Video Rule.** Nothing under 15px, except 14px on the F keys and the line under the wordmark.
+
+**The Whole Name Rule.** Names wrap instead of being cut. A word breaks with a hyphen only if it is wider than its place (`Words.tsx`).
+
+Attribute values use lining, tabular figures, so they don't jump when they change.
 
 ## Layout
-- Wide: specializations, weapons and skills, then gear in three columns, with the attributes always in view at the side. Under 80rem the attributes go below; under 60rem each specialization becomes a banner over its traits; under 40rem everything stacks.
+
+On a wide screen: a slim top row (logo, character, tabs, actions), then the open sheet with a 19rem attributes column at its right, and the skill bar fixed to the bottom. The three strips share the height that is left. The health orb splits the bar: weapon skills under the F keys at its left, slot skills under the boons at its right, weapon sets and environment at the ends.
+
+| Width | What changes |
+|---|---|
+| 80rem and up | Everything in one row. The plates' weapon icons show from 96rem. |
+| Under 80rem | The attributes go above the sheet in three columns; the plates go over the skills. |
+| Under 67rem | The line under the wordmark goes. |
+| Under 60rem | Gear in two columns; its options open as a sheet. |
+| Under 56rem | Phone: four views (Rasgos, Equipo, Habilidades, Atributos) in a bar at the bottom, choosers as sheets, no orb. |
+| 40 to 56rem | The phone's views with two or three columns inside. |
+
+Gaps are small, mostly 0.25 to 1rem. The side margin is `clamp(0.75rem, 1.8vw, 1.75rem)`. Under 56rem, main controls grow to 2.5 to 3rem high.
+
+## Elevation & Depth
+
+The page is flat: depth comes from the charcoals and the painted edges. Only what floats has a shadow.
+
+### Shadow Vocabulary
+- **Popover** (`0 14px 34px #000a`): choosers.
+- **Details** (`0 10px 26px #000a`): the box that explains a skill or trait.
+- **Veil** (`#0009`): behind a chooser that opens as a sheet.
+
+Names over a painting have a dark text shadow (`0 1px 5px #000, 0 1px 2px #000`), and the painting fades into dark under the traits.
+
+## Shapes
+
+- Sheets and the skill bar have a 2px `edge` line roughened by the SVG filter `#edge`; the open tab uses `#brush`. Both are in `App.tsx`. They go on a `::before`, never on the text.
+- Controls and icons have a 3px radius, floating panels 4px. Phone sheets have square corners.
+- Fixed traits are hexagons, traits you choose are squares, health is a circle.
+- A dashed box is an empty place; a plus inside means you can fill it.
+
+## Components
+
+### Painted strip (signature)
+The specialization's painting fills the strip, with its name and "Cambiar" at the lower left. In each tier a 3px line in the profession colour joins the fixed trait to the chosen one, which has a 2px frame, its full colour and bold text. The other traits are grey and dim, and light up on hover. An empty strip lists every specialization that fits, one click away. On a phone the painting becomes a banner over three columns and the line goes.
+
+### Plates
+For what comes in twos: weapon sets, legends and pets. A click puts it in use; a click on the one in use, or its arrow, opens its chooser. In use: `raised` with a gold border. The other: `soft` text and grey icons. A form such as a shroud adds a green-bordered plate with "Salir".
+
+### Skills
+The icon with its key in the upper left corner and its name below.
+- **Can be changed:** a gold arrow in the lower right corner, or a plus while empty.
+- **Changes the bar** (attunements, shrouds): no arrow; a green ring while it is on.
+- **Comes with something else** (weapon skills): no arrow; it only shows its details.
+
+### Choosers
+One component (`Popover`, `Options`) for everything. Above 56rem it opens beside its button, wherever there is room; below, it is a sheet from the bottom with a title and "Cerrar". The chosen option is `raised` with a gold outline and gold name, and "Quitar" empties the place. Arrow keys move between options and Escape closes. On a phone each option also shows its description.
+
+### Gear
+Pieces sit at both sides, as in the game's equipment panel, and the middle shows the options for the selected one. Runes and sigils are separate buttons on their piece. The weapon set that isn't in use is dimmed.
+
+### Attributes
+A raised number is green, with the icon of what raises it beside its name; "Activo ahora" lists each source and its gain. After a change, the difference shows beside the number for 1.8 seconds.
+
+### Details
+A box on hover or keyboard focus. On touch, a bottom sheet for what isn't a chooser. Green facts are the ones the build changes.
+
+### Buttons, segments and tabs
+- **Button:** `panel` with an `edge` border; `raised` with a gold border on hover; 45% opacity when disabled.
+- **Segments:** joined buttons for one choice out of a few. The active one is `raised`, bold, with a gold border.
+- **Tabs:** plain bold text; the open one sits on the red brush stroke.
+- **Focus:** a 2px gold outline on everything.
+
+### Motion
+Short and only to explain: a chooser rises (0.18s), a sheet slides up (0.28s), water tints the page (0.5s). Easing is `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion, nothing moves.
+
+### Artwork and logo
+- Official paintings and icons from `render.guildwars2.com`, or the Spanish wiki for the few it lacks. They load from there and aren't stored here.
+- Interface marks (plus, arrow, land, water) are our own line SVGs.
+- The logo is our own vector: five hexagons, like trait nodes, joined into a T (`Logo.tsx`, `public/favicon.svg`).
+
+## Do's and Don'ts
+
+### Do:
+- **Do** count and highlight only what is active, and dim what isn't.
+- **Do** show the source's icon beside any number that is raised.
+- **Do** open every new choice with the existing chooser, so it becomes a sheet on phones by itself.
+- **Do** put the arrow on every skill that can be changed, and only on those.
+- **Do** write the name of every trait, skill and piece on the page, not only on hover.
+
+### Don't:
+- **Don't** add a light theme.
+- **Don't** use the profession colour on text, panels or buttons.
+- **Don't** put text under 15px anywhere new.
+- **Don't** use AI-generated images, the game's logos or the dragon emblem.
+- **Don't** replace the icon choosers with a page of stacked selects.

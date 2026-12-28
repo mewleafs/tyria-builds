@@ -2,14 +2,35 @@ import {
   createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
   type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import type { Fact } from '../../scripts/data/types.ts'
-import { describeFact, parseText } from '../words.ts'
+import { BOONS, damage, liveFacts } from '../live.ts'
+import { signetPoints } from '../gear.ts'
+import { describeFact, gainText, parseText } from '../words.ts'
 
 export interface Info {
   id: number
   name: string
   description?: string
   facts?: Fact[]
+  traited_facts?: Fact[]
+}
+
+const list = new Intl.ListFormat('es')
+
+/** Who gives a boon. The negative numbers don't clash with the game's. */
+export const boonInfo = (boon: string, sources?: string[]): Info => ({
+  id: -1 - BOONS.indexOf(boon),
+  name: boon,
+  description: sources ? `La build la da con ${list.format(sources)}.` : 'Esta build no la da, pero la puede dar tu grupo.',
+})
+
+/** What the rest of the build does to the details. */
+export interface Live {
+  traits: Set<number>
+  power: number
+  /** Weapon strength for this skill's damage, when it can be told. */
+  strength: (info: Info) => number | undefined
 }
 
 interface Shown {
@@ -20,10 +41,10 @@ interface Shown {
 }
 
 type Show = (shown: Shown | null) => void
-const TooltipContext = createContext<{ show: Show; id: string; current?: number }>({ show: () => {}, id: '' })
+const TooltipContext = createContext<{ show: Show; id: string; current?: number; live: Live | null }>({ show: () => {}, id: '', live: null })
 
-/** Handlers that show a skill's or trait's details on hover, on keyboard focus and on touch. */
-export function useDetails() {
+/** Handlers that show a skill's or trait's details on hover, on keyboard focus and, with `touch`, on touch. */
+export function useDetails(touch = true) {
   const { show, id, current } = useContext(TooltipContext)
   return (info: Info | null | undefined) => {
     if (!info) return {}
@@ -38,7 +59,7 @@ export function useDetails() {
       },
       onBlur: () => show(null),
       onClickCapture: (e: MouseEvent) => {
-        if ((e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') {
+        if (touch && (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') {
           show({ info, anchor: e.currentTarget, sheet: true })
         }
       },
@@ -46,11 +67,11 @@ export function useDetails() {
   }
 }
 
-export function TooltipProvider({ children }: { children: ReactNode }) {
+export function TooltipProvider({ live, children }: { live: Live | null; children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null)
   const id = useId()
   const show = useCallback<Show>((next) => setShown(next), [])
-  const value = useMemo(() => ({ show, id, current: shown?.info.id }), [show, id, shown])
+  const value = useMemo(() => ({ show, id, current: shown?.info.id, live }), [show, id, shown, live])
 
   useEffect(() => {
     if (!shown) return
@@ -72,7 +93,7 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
   return (
     <TooltipContext value={value}>
       {children}
-      {shown && <Details key={shown.info.id} {...shown} id={id} />}
+      {shown && createPortal(<Details key={shown.info.id} {...shown} id={id} />, document.body)}
     </TooltipContext>
   )
 }
@@ -95,10 +116,6 @@ function Details({ info, anchor, sheet, id }: Shown & { id: string }) {
     })
   }, [anchor, sheet])
 
-  const facts = (info.facts ?? []).flatMap((fact) => {
-    const text = describeFact(fact)
-    return text ? [{ text, icon: fact.icon as string | undefined }] : []
-  })
   return (
     <div
       ref={ref}
@@ -107,16 +124,37 @@ function Details({ info, anchor, sheet, id }: Shown & { id: string }) {
       className={sheet ? 'details details-sheet' : 'details'}
       style={sheet ? undefined : { ...place, visibility: place ? 'visible' : 'hidden' }}
     >
+      <Description info={info} />
+    </div>
+  )
+}
+
+/** The text of a skill or trait with its facts; green ones are what the build changes. */
+export function Description({ info }: { info: Info }) {
+  const { live } = useContext(TooltipContext)
+  const passive = live && signetPoints(info.id, live.traits)
+  const strength = live?.strength(info)
+  const facts = (live ? liveFacts(info, live.traits) : info.facts ?? []).flatMap((fact) => {
+    const real = fact.type === 'Damage' && strength ? damage(fact, live!.power, strength) : undefined
+    // For a signet's passive the data only repeats the signet's name.
+    const text = passive && fact.status === info.name ? `Pasivo: ${gainText(passive)}` : describeFact(fact, real)
+    return text ? [{ text, icon: fact.icon as string | undefined, changed: 'changed' in fact }] : []
+  })
+  return (
+    <>
       <strong>{info.name}</strong>
       {info.description && <p><GameText source={info.description} /></p>}
       {facts.length > 0 && (
         <ul>
-          {facts.map(({ text, icon }, i) => (
-            <li key={i}>{icon && <img src={icon} alt="" width="24" height="24" />}{text}</li>
+          {facts.map(({ text, icon, changed }, i) => (
+            <li key={i} className={changed ? 'up' : undefined}>
+              {icon && <img src={icon} alt="" width="24" height="24" />}{text}
+              {changed && <span className="sr-only"> (por un rasgo)</span>}
+            </li>
           ))}
         </ul>
       )}
-    </div>
+    </>
   )
 }
 

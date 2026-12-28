@@ -197,6 +197,7 @@ function buildSlots(gear: ApiItem[]): Slot[] {
     return {
       id,
       kind,
+      icon: slotIcons(items),
       adjustment: per((i) => i.details!.attribute_adjustment),
       ...((armour || id === 'Shield') && {
         defense: per(
@@ -210,6 +211,15 @@ function buildSlots(gear: ApiItem[]): Slot[] {
       }),
     }
   }).sort((a, b) => GEAR_TYPES.indexOf(a.kind) - GEAR_TYPES.indexOf(b.kind) || (a.id < b.id ? -1 : 1))
+}
+
+/** The first ascended piece of each weight stands for its slot. */
+function slotIcons(items: ApiItem[]): Record<string, string> {
+  const icons: Record<string, string> = {}
+  for (const { rarity, icon, details } of [...items].sort(byId)) {
+    if (rarity === 'Ascended' && icon) icons[details!.weight_class ?? 'any'] ??= icon
+  }
+  return Object.fromEntries(Object.entries(icons).sort(([a], [b]) => (a < b ? -1 : 1)))
 }
 
 /** A few old or event items have odd numbers, so the usual one wins. */

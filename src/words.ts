@@ -7,8 +7,11 @@ export const WEAPONS: Record<string, string> = {
   Axe: 'Hacha', Dagger: 'Daga', Focus: 'Foco', Greatsword: 'Mandoble', Hammer: 'Martillo',
   Longbow: 'Arco largo', Mace: 'Maza', Pistol: 'Pistola', Rifle: 'Rifle', Scepter: 'Cetro',
   Shield: 'Escudo', Shortbow: 'Arco corto', Spear: 'Lanza', Staff: 'Báculo', Sword: 'Espada',
-  Torch: 'Antorcha', Warhorn: 'Cuerno de guerra',
+  Speargun: 'Cañón de arpón', Torch: 'Antorcha', Trident: 'Tridente', Warhorn: 'Cuerno de guerra',
 }
+
+/** Needed before the profession's data, which has the same names, is there. */
+export const RACES: Record<string, string> = { Asura: 'Asura', Charr: 'Charr', Human: 'Humano', Norn: 'Norn', Sylvari: 'Sylvari' }
 
 export const ATTUNEMENTS: Record<string, string> = { Fire: 'Fuego', Water: 'Agua', Air: 'Aire', Earth: 'Tierra' }
 
@@ -31,8 +34,28 @@ const FINISHERS: Record<string, string> = {
 
 const number = (value: unknown) => Number(value).toLocaleString('es', { maximumFractionDigits: 2 })
 
-/** One line of a tooltip, such as "Vulnerabilidad ×5 (8 s)". Null when there is nothing to say. */
-export function describeFact(fact: Fact): string | null {
+/** Attributes, with the thousands apart even below 10 000. */
+export const points = (n: number) => n.toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions)
+
+export const percent = (n: number) => `${n.toLocaleString('es', { maximumFractionDigits: 2 })} %`
+
+const list = new Intl.ListFormat('es')
+
+/** "+750 de potencia y daño de condición" */
+export function gainText(gained: Partial<Record<string, number>>, critChance = 0): string {
+  const byValue = new Map<number, string[]>()
+  for (const [a, value] of Object.entries(gained)) byValue.set(value!, [...(byValue.get(value!) ?? []), ATTRIBUTES[a].toLowerCase()])
+  return list.format([
+    ...[...byValue].map(([value, names]) => `+${points(value)} de ${list.format(names)}`),
+    ...(critChance ? [`+${percent(critChance)} de prob. de crítico`] : []),
+  ])
+}
+
+/**
+ * One line of a tooltip, such as "Vulnerabilidad ×5 (8 s)". Null when there is nothing to say.
+ * `damage` is what a damage fact does right now, if it can be told.
+ */
+export function describeFact(fact: Fact, damage?: number): string | null {
   const label = fact.text ?? (fact.target ? ATTRIBUTES[fact.target as string] : undefined)
   const withValue = (value: string) => (label ? `${label}: ${value}` : value)
   switch (fact.type) {
@@ -45,6 +68,7 @@ export function describeFact(fact: Fact): string | null {
     }
     case 'Damage': {
       const hits = Number(fact.hit_count) > 1 ? `${fact.hit_count} × ` : ''
+      if (damage !== undefined) return withValue(`${number(damage)}${hits && ` (${fact.hit_count} golpes)`}`)
       return withValue(`${hits}${number(fact.dmg_multiplier)}`)
     }
     case 'AttributeAdjust':
@@ -76,7 +100,7 @@ export function describeFact(fact: Fact): string | null {
 export function hyphenate(name: string): string {
   // Between a vowel and "consonant + vowel" (ta-mien), or after n, r, l or s (can-ta).
   const syllable = /(?<=\p{L}[aeiouáéíóú]|[aeiouáéíóú][nrls])(?=[bcdfgjlmnñpqrstvz][aeiouáéíóú]\p{L})/giu
-  return name.replace(/\p{L}{11,}/gu, (word) => word.replace(syllable, '\u00AD'))
+  return name.replace(/\p{L}{10,}/gu, (word) => word.replace(syllable, '\u00AD'))
 }
 
 export interface TextPart {
