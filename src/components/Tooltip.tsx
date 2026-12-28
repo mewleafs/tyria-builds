@@ -19,6 +19,8 @@ export interface Info {
   traited_facts?: Fact[]
   /** Some of its numbers in the build's mode aren't known. */
   partial?: boolean
+  /** What it is adding to the attributes right now. */
+  gain?: string
   /** What gives it, for a boon or special effect. */
   sources?: Source[]
 }
@@ -175,6 +177,7 @@ export function Description({ info }: { info: Info }) {
   return (
     <>
       <strong>{info.name}</strong>
+      {info.gain && <p className="up">{info.gain}</p>}
       {info.description && <p><GameText source={info.description} /></p>}
       {facts.length > 0 && (
         <ul>

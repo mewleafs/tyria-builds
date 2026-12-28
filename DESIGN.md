@@ -99,7 +99,7 @@ The page is always dark, because it is used next to the open game and in videos.
 
 **Key Characteristics:**
 - One active state: one weapon set, one legend, one pet, land or water.
-- Every chosen specialization is a strip of its official painting, with the chosen traits lit along a path that runs through their names to the next tier.
+- Every chosen specialization is a strip of its official painting, with the chosen traits framed along a lit path that runs from tier to tier.
 - Names are always written on traits, skills and gear pieces, so a video viewer can read them.
 - Gold is chosen, green raises a number, dim is not in use.
 
@@ -187,7 +187,7 @@ Names over a painting have a dark text shadow (`0 1px 5px #000, 0 1px 2px #000`)
 ## Components
 
 ### Painted strip (signature)
-The specialization's painting fills the strip, with its name and "Cambiar" at the lower left. In each tier a 3px line in the profession colour joins the fixed trait to the chosen one, which has a 2px frame, its full colour and bold text. The other traits are grey and dim, and light up on hover. An empty strip lists every specialization that fits, one click away. On a phone the painting becomes a banner over three columns and the line goes.
+The specialization's painting fills the strip, with its name and "Cambiar" at the lower left. The chosen trait has a 2px frame in the profession colour around its icon and name, full colour and bold text; the fixed trait has a rim of the same colour. A 2px line joins them from tier to tier, curved when the row changes, and never crosses a name. A name of three lines makes its frame grow without moving the rows. The other traits are grey and dim, and light up on hover. An empty strip lists every specialization that fits, one click away. On a phone the painting becomes a banner over three columns and the line goes.
 
 ### Plates
 For what comes in twos: weapon sets, legends and pets. A click puts it in use; a click on the one in use, or its arrow, opens its chooser. In use: `raised` with a gold border. The other: `soft` text and grey icons. A form such as a shroud adds a green-bordered plate with "Salir".
@@ -207,9 +207,16 @@ Pieces sit at both sides, as in the game's equipment panel, and the middle shows
 In PvP the panel is one list on the left (amulet, rune, relic, weapons with their sigils) and what is being changed on the right.
 
 ### Attributes
-A raised number is green, with the icon of what raises it beside its name; "Activo ahora" lists each source and its gain. After a change, the difference shows beside the number for 1.8 seconds.
+A raised number is green, with the icon of what raises it beside its name, which says on hover what it is and how much it gives; "Activo ahora" lists each source and its gain. After a change, the difference shows beside the number for 1.8 seconds.
 
-The boons and special effects that the build gives are plain buttons with icon and name. Hovering sums up what gives one; a click opens a chooser panel with each source: name and place, trigger, who gets it and how often, and at the right the amount, "8 s → 12 s", with the better one and its reason in green.
+The title has a dotted underline when some traits aren't counted, and says which on hover. No notes under the numbers.
+
+### Boons and special effects
+Icons without names over the utility skills, as in the game: special effects on top, boons below. A row fits the twelve boons at any width, and there is always room for two rows, so that the bar doesn't move.
+- **The build gives it:** full colour. **Only the group could:** grey and dim, and only if it changes the attributes.
+- **Active:** a green ring, with the stacks of might in the corner. Hovered or open: a gold ring.
+
+Hovering sums up what gives one; a click opens a chooser panel. A boon that changes the attributes has its switch at the top, with a slider for might. Then each source: name and place, trigger, who gets it and how often, and at the right the amount, "8 s → 12 s", with the better one and its reason in green.
 
 **Lit:** while a boon is hovered or its panel is open, the traits and skills behind it have a green ring and glow. It doesn't move.
 

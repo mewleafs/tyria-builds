@@ -200,7 +200,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .create { width: min(76rem, 100%); margin: auto; padding: 2rem var(--side); display: grid; gap: 2rem; }
 .create h1 { font: 700 clamp(2.25rem, 5vw, 3.25rem)/1 var(--serif); }
 .create section { display: grid; gap: 0.5rem; }
-.create section > p { color: var(--soft); }
+.create h2 small { font-size: 1rem; font-weight: 400; color: var(--soft); }
 .create-first { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: inherit; }
 .create .segments { margin-top: 0.25rem; }
 .create .segments button { min-height: 2.75rem; }
@@ -270,8 +270,11 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .spec-name:focus-visible { outline-offset: -4px; }
 
 .tier { display: grid; grid-template-columns: 2.75rem 1.5rem minmax(0, 1fr) 1.25rem; align-items: center; }
-.minor img { width: 2.75rem; height: 2.75rem; clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); }
-.path { width: 1.5rem; height: 9rem; overflow: visible; stroke: var(--prof); stroke-width: 3; }
+.minor { position: relative; width: 2.75rem; height: 2.75rem; }
+.minor::before, .minor img { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.minor::before { content: ''; position: absolute; inset: 0; background: var(--prof); }
+.minor img { position: relative; width: calc(100% - 4px); height: calc(100% - 4px); margin: 2px; object-fit: cover; background: var(--deep); }
+.path { width: 1.5rem; height: 9rem; overflow: visible; fill: none; stroke: var(--prof); stroke-width: 2; }
 .path:last-child { width: 1.25rem; }
 .majors { display: grid; gap: 0.3rem; }
 .majors button { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr); gap: 0.6rem; align-items: center; height: 2.7rem; line-height: 1.02; color: var(--soft); }
@@ -280,13 +283,23 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .majors button:hover { color: var(--ink); }
 .majors button:hover img { filter: none; }
 .majors [aria-pressed='true'] { color: var(--ink); font-weight: 700; }
-/* The path goes on from the name to the next minor trait. */
+.majors [aria-pressed='true'] img { filter: none; box-shadow: 0 0 0 2px var(--prof); border-color: transparent; }
+/* One frame around the chosen trait and its name, so that the path goes from frame to frame and no name cuts it. */
 @media (min-width: 56rem) {
   .tier:last-child { grid-template-columns: 2.75rem 1.5rem minmax(0, 1fr); }
-  .majors button:has(.on) { grid-template-columns: 2.7rem fit-content(100%) minmax(0, 1fr); }
+  /* A name of three lines makes its frame grow over the gaps, without moving the rows or the path. */
+  .majors { grid-template-rows: repeat(3, 2.7rem); align-items: center; }
+  .majors [aria-pressed='true'] { z-index: 1; height: auto; min-height: 2.7rem; column-gap: 0.45rem; padding-right: 0.1875rem; border-radius: var(--radius); background: oklch(from var(--deep) l c h / 0.8); box-shadow: 0 0 0 2px var(--prof); }
+  .majors [aria-pressed='true'] img { height: 100%; min-height: 2.7rem; object-fit: cover; border-radius: var(--radius) 0 0 var(--radius); box-shadow: none; }
 }
-.majors .on { height: 3px; background: var(--prof); }
-.majors [aria-pressed='true'] img { filter: none; box-shadow: 0 0 0 2px var(--prof); border-color: transparent; }
+/* Where a column is narrow, the path gives its room to the names. */
+@media (min-width: 56rem) and (max-width: 70rem), (min-width: 80rem) and (max-width: 92rem) {
+  .tier { grid-template-columns: 2.75rem 1.125rem minmax(0, 1fr) 0.875rem; }
+  .tier:last-child { grid-template-columns: 2.75rem 1.125rem minmax(0, 1fr); }
+  .path { width: 1.125rem; }
+  .path:last-child { width: 0.875rem; }
+  .majors [aria-pressed='true'] { font-size: 0.9375rem; }
+}
 
 .spec-empty { display: grid; align-content: center; gap: 0.5rem; padding: 0.5rem 1rem; background: oklch(from var(--deep) l c h / 0.55); }
 .spec-empty .options-list { gap: 0.25rem; }
@@ -435,7 +448,9 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 .stats dl img { width: 1.375rem; height: 1.375rem; }
 .stats dt { line-height: 1.05; }
 .by { display: inline-flex; gap: 0.1875rem; margin-left: 0.375rem; vertical-align: middle; }
-.stats dl .by img { width: 1.25rem; height: 1.25rem; border-radius: 2px; }
+.by button { border-radius: 2px; }
+.by button:hover { box-shadow: 0 0 0 1px var(--gold); }
+.stats dl .by img { display: block; width: 1.25rem; height: 1.25rem; border-radius: 2px; }
 .stats dd { position: relative; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .change { position: absolute; right: calc(100% + 0.5rem); padding: 0 0.3rem; border-radius: var(--radius); background: var(--deep); animation: change 1.8s var(--ease) both; }
 .change.more { color: var(--up); }
@@ -446,10 +461,7 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 .active li { display: grid; grid-template-columns: 1.875rem 1fr; gap: 0.5rem; align-items: center; line-height: 1.1; }
 .active img { width: 1.875rem; height: 1.875rem; border-radius: var(--radius); }
 .active small { display: block; font-size: 1rem; color: var(--up); }
-.gives { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-top: 0.375rem; }
-.gives button { display: flex; align-items: center; gap: 0.3rem; min-height: 1.75rem; }
-.gives button:hover { color: var(--gold); }
-.gives img { width: 1.5rem; height: 1.5rem; }
+.explains { font: inherit; color: inherit; cursor: help; text-decoration: underline dotted; text-underline-offset: 0.25em; }
 
 .gain h2 { display: flex; align-items: center; gap: 0.5rem; }
 .gain h2 img { width: 2rem; height: 2rem; }
@@ -471,7 +483,7 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 /* A fixed trait is a hexagon, which cuts its own shadow. */
 .minor[data-lit] { filter: drop-shadow(0 0 2px var(--up)) drop-shadow(0 0 5px var(--up)); }
 
-.stats-notes > p { font-size: 1rem; line-height: 1.2; color: var(--soft); }
+.stats-notes:empty { display: none; }
 
 /* Skill bar */
 
@@ -564,16 +576,19 @@ button.skill:hover > img { box-shadow: 0 0 0 1px var(--soft); }
 [data-water] .orb { border-color: oklch(0.45 0.09 230); }
 .orb b { font-size: 1.75rem; line-height: 1; font-variant-numeric: lining-nums; }
 
-.boons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
-.might { display: flex; align-items: center; gap: 0.5rem; padding-right: 0.5rem; }
-.might img, .boon img { width: 2.125rem; height: 2.125rem; border-radius: var(--radius); filter: grayscale(1) brightness(0.65); }
-.might label { display: grid; gap: 0.125rem; width: 7.5rem; color: var(--soft); line-height: 1; }
-.might output { font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
-.might[data-on='true'] img, .boon[aria-pressed='true'] img { filter: none; }
-.might[data-on='true'] output { color: var(--up); }
-.boon { display: flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.5rem 0 0; border: 1px solid var(--line); border-radius: var(--radius); color: var(--soft); }
-.boon:hover { border-color: var(--edge); color: var(--ink); }
-.boon[aria-pressed='true'] { border-color: var(--up); background: var(--raised); color: var(--ink); font-weight: 700; }
+/* A row fits the game's twelve boons whatever its width. Room for both rows, so that choosing doesn't move the bar. */
+.gains { --gain: 2rem; display: grid; align-content: end; gap: 0.375rem; min-height: calc(var(--gain) * 2 + 0.375rem); }
+.gains ul { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.gains li { width: min(var(--gain), (100% - 2.75rem) / 12); }
+.gains button { position: relative; display: block; width: 100%; border-radius: var(--radius); }
+.gains img { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--radius); }
+.gains [data-given='false'][data-active='false'] img { filter: grayscale(1) brightness(0.65); }
+.gains :is(button:hover, [aria-expanded='true']) { box-shadow: 0 0 0 2px var(--gold); }
+.gains [data-active='true'] { box-shadow: 0 0 0 2px var(--up); }
+.gains b { position: absolute; right: 0; bottom: 0; min-width: 1.125rem; padding: 0 0.1875rem; border-radius: var(--radius) 0; background: #000c; font-size: 0.875rem; line-height: 1.15; text-align: center; font-variant-numeric: lining-nums; }
+
+.switch { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.625rem; }
+.switch output { min-width: 2.25rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 
 input[type='range'] { appearance: none; width: 100%; height: 1.25rem; margin: 0; background: none; cursor: pointer; }
 input[type='range']::-webkit-slider-runnable-track { height: 0.375rem; border-radius: 2px; background: linear-gradient(90deg, var(--up) var(--fill), var(--line) var(--fill)); }
@@ -668,7 +683,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean[data-fit] .path:last-child { width: 0.875rem; }
 .clean[data-fit] .majors button { column-gap: 0.4rem; }
 .clean[data-fit] .tier:last-child { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr); padding-right: 0.25rem; }
-.clean[data-fit] .minor img { width: 2.5rem; height: 2.5rem; }
+.clean[data-fit] .minor { width: 2.5rem; height: 2.5rem; }
 .clean[data-fit] .path:not(:last-child) { width: 1.125rem; }
 .clean[data-fit] .majors [aria-pressed='false'] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .clean[data-fit] .stats { display: flex; }
@@ -786,7 +801,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .spec-name { grid-column: 1 / -1; min-height: 5.75rem; padding-inline: 0.25rem; }
   .spec-name span { min-height: 2rem; }
   .tier { grid-template-columns: minmax(0, 1fr); justify-items: center; align-self: start; gap: 0.5rem; }
-  .path, .majors .on { display: none; }
+  .path { display: none; }
   .majors { width: 100%; gap: 0.5rem; }
   .majors button { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 0.25rem; height: auto; min-height: 5.25rem; text-align: center; font-size: 0.9375rem; }
   .spec-empty { padding: 0.875rem 0.75rem; }
@@ -807,7 +822,6 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 
   .stats dl { grid-template-columns: minmax(0, 1fr); }
   .stats dl > div { min-height: 2rem; }
-  .gives button { min-height: 2.5rem; }
   .sources li { grid-template-columns: 2.25rem minmax(0, 1fr); }
   .amounts { grid-column: 2; max-width: none; text-align: left; }
   .active { grid-template-columns: minmax(0, 1fr); }
@@ -826,11 +840,9 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .plate-change { width: 2.75rem; }
   .orb { display: none; }
   .use { min-height: 1.75rem; }
-  .might { flex: 1 1 12rem; }
-  .might label { width: auto; flex: 1; }
-  .might img { width: 2.75rem; height: 2.75rem; }
-  .boon { min-height: 2.75rem; }
-  .boon img { width: 2.5rem; height: 2.5rem; }
+  .gains { --gain: 2.75rem; min-height: 0; }
+  .gains ul { gap: 0.5rem; }
+  .gains li { width: var(--gain); }
 }
 
 /* A tablet held upright: the phone's parts with a little more next to each other. */

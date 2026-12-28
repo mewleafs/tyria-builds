@@ -91,6 +91,12 @@ export function Strip({ profession, spec }: { profession: Profession; spec: Spec
   )
 }
 
+/** Where the paths start and end, in their own 24 × 144 units. */
+const rowAt = (row: number) => 24 + row * 48
+const MIDDLE = rowAt(1)
+/** It leaves and arrives level, so that it goes into each trait's frame without a corner. */
+const curve = (from: number, to: number) => `M0 ${from}C14 ${from} 10 ${to} 24 ${to}`
+
 function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: SpecLine; onTrait?: (tier: number, id: number) => void }) {
   const details = useDetails()
   const data = profession.specializations.get(spec.id)!
@@ -108,7 +114,7 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
               <img src={minor.icon} alt="" />
             </button>
             <svg className="path" viewBox="0 0 24 144" preserveAspectRatio="none" aria-hidden="true">
-              {row >= 0 && <path d={`M0 72L24 ${24 + row * 48}`} vectorEffect="non-scaling-stroke" />}
+              {row >= 0 && <path d={curve(MIDDLE, rowAt(row))} vectorEffect="non-scaling-stroke" />}
             </svg>
             <div className="majors" role="group" aria-label={t(`Rasgos de nivel ${tier + 1}`, `Tier ${tier + 1} traits`)}>
               {majors.map((major) => (
@@ -122,13 +128,12 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
                 >
                   <img src={major.icon} alt="" />
                   <span><Words>{major.name}</Words></span>
-                  {major.id === picked && tier < 2 && <i className="on" />}
                 </button>
               ))}
             </div>
             {tier < 2 && (
               <svg className="path" viewBox="0 0 24 144" preserveAspectRatio="none" aria-hidden="true">
-                {row >= 0 && <path d={`M0 ${24 + row * 48}L24 72`} vectorEffect="non-scaling-stroke" />}
+                {row >= 0 && <path d={curve(rowAt(row), MIDDLE)} vectorEffect="non-scaling-stroke" />}
               </svg>
             )}
           </div>

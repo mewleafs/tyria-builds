@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { boonSources, gainsOf, GEAR_NEEDS, NEEDS, NOT_GIVEN, type Extras, type Source } from '../src/boons.ts'
-import { gainId, giftFacts, isBetter, LONGER, NOT_EFFECTS, RELICS, SHARED, SIGILS, STRONGER } from '../src/effects.ts'
+import { gainId, giftFacts, isBetter, LONGER, NAMED_ALIKE, NAMED_APART, NOT_EFFECTS, ownEffects, RELICS, SHARED, SIGILS, STRONGER } from '../src/effects.ts'
 import { setLang } from '../src/i18n.ts'
 import { WHEN } from '../src/triggers.ts'
 import type { Fact } from '../scripts/data/types.ts'
@@ -198,7 +198,7 @@ test('the names, icons and texts written in the code are still those of the data
   const facts = (list: Profession[]) => list.flatMap((p) => [...p.skills.values(), ...p.traits.values()].flatMap((r) => [...(r.facts ?? []), ...(r.traited_facts ?? [])]))
   for (const [i, all] of [facts(spanish), facts(english)].entries()) {
     const names = new Set(all.map((f) => f.status))
-    for (const pair of NOT_EFFECTS) assert.ok(names.has(pair[i]), pair[i])
+    for (const pair of [...NOT_EFFECTS, ...NAMED_ALIKE, ...NAMED_APART]) assert.ok(names.has(pair[i]), pair[i])
     for (const { name, icon, description } of Object.values(SHARED)) {
       assert.ok(all.some((f) => f.status === name[i] && f.icon === icon && f.description === description[i]), name[i])
     }
@@ -233,6 +233,24 @@ test('a trait that makes a skill better shows in the numbers of that skill, not 
   const fervor = effects.find((e) => e.id === "Kalla's Fervor")!
   assert.ok(fervor.sources.length > 0 && fervor.sources.every((s) => s.id !== 2100))
   assert.deepEqual(fervor.sources.find((s) => s.name === 'Heroic Command')!.amounts, [{ stacks: 1, seconds: 12, was: { stacks: 1, seconds: 8 }, by: [{ name: 'Lasting Legacy' }] }])
+})
+
+test('what only one skill or trait does, under its own name, is not a special effect of the build', () => {
+  const p = get('Elementalist')
+  // Weaver, with a hammer: Elements of Rage and Flame Wheel have their own names, and Superspeed is for everybody.
+  const own = ownEffects([...p.skills.values(), ...p.traits.values()])
+  for (const name of ['Flame Wheel', 'Elements of Rage']) assert.ok(own.has(name), name)
+  for (const name of ['Superspeed', 'Fire Aura', 'Electric Enchantment', 'Elemental Empowerment']) assert.ok(!own.has(name), name)
+  const flames = [...p.skills.values()].filter((s) => s.name === 'Flame Wheel')
+  assert.deepEqual(gainsOf(p, emptyBuild(), flames, mechanics(p, emptyBuild(), 'Fire')).effects.map((e) => e.id), [])
+  // The same ones in both languages.
+  for (const [i, en] of english.entries()) {
+    const facts = (q: Profession) => {
+      const list = ownEffects([...q.skills.values(), ...q.traits.values()])
+      return [...q.skills.values(), ...q.traits.values()].flatMap((r) => [...(r.facts ?? []), ...(r.traited_facts ?? [])].map((f) => list.has(String(f.status))))
+    }
+    assert.deepEqual(facts(spanish[i]), facts(en), en.name)
+  }
 })
 
 test('a skill says where it is, and a trait what triggers it', () => {

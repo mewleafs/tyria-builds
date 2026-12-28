@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import type { BuildCode } from '../build-code.ts'
 import type { Build, Profession, ProfessionSummary } from '../game.ts'
 import { byWeight } from '../gear.ts'
-import { say, t, type Pair } from '../i18n.ts'
+import { t } from '../i18n.ts'
 import type { Mode } from '../modes.ts'
 import { race as raceName, RACE_IDS } from '../words.ts'
 import { Down, Options } from './Options.tsx'
@@ -11,12 +11,6 @@ import { Paste } from './Share.tsx'
 
 /** The game's Spanish says these in English too. */
 export const MODES: Record<Mode, string> = { pve: 'PvE', pvp: 'PvP', wvw: 'WvW' }
-
-const MODE_TEXTS: Record<Mode, Pair> = {
-  pve: ['Mundo abierto, mazmorras, fractales y asaltos', 'Open world, dungeons, fractals and raids'],
-  pvp: ['Sus propios números y su propio equipo', 'Its own numbers and its own gear'],
-  wvw: ['Sus propios números, con tu equipo', 'Its own numbers, with your gear'],
-}
 const MODE_IDS = Object.keys(MODES) as Mode[]
 
 /** Drawn by Aspectacle for the English wiki, under the GFDL: ArenaNet's data has no pictures of the races. */
@@ -69,12 +63,12 @@ export function Character({ professions, profession, build, onProfession, onRace
           </Popover>
           <Popover
             label={t('Modo de juego', 'Game mode')}
-            width={22}
+            width={12}
             trigger={(props) => <button {...props} className="drop"><span className="sr-only">{t('Modo de juego: ', 'Game mode: ')}</span>{MODES[build.mode]}<Down /></button>}
           >
             <Options
               columns={1}
-              groups={[{ options: MODE_IDS.map((value) => ({ value, name: MODES[value], sub: say(MODE_TEXTS[value]) })) }]}
+              groups={[{ options: MODE_IDS.map((value) => ({ value, name: MODES[value] })) }]}
               value={build.mode}
               onPick={(id) => onMode(id as Mode)}
             />
@@ -101,7 +95,6 @@ export function Create({ professions, mode, race, onCode, onMode, onRace, onProf
       <div className="create-first">
         <section>
           <h2>{t('Modo de juego', 'Game mode')}</h2>
-          <p>{say(MODE_TEXTS[mode])}</p>
           <div className="segments" role="group" aria-label={t('Modo de juego', 'Game mode')}>
             {MODE_IDS.map((id) => (
               <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)}>{MODES[id]}</button>
@@ -109,8 +102,7 @@ export function Create({ professions, mode, race, onCode, onMode, onRace, onProf
           </div>
         </section>
         <section>
-          <h2>{t('Raza', 'Race')}</h2>
-          <p>{t('Opcional', 'Optional')}</p>
+          <h2>{t('Raza', 'Race')} <small>{t('Opcional', 'Optional')}</small></h2>
           <div className="segments" role="group" aria-label={t('Raza', 'Race')}>
             {races().map(({ value, name, icon }) => (
               <button key={value} type="button" aria-pressed={race === value} onClick={() => onRace(race === value ? null : value)}><img src={icon} alt="" />{name}</button>

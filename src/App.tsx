@@ -4,8 +4,9 @@ import { Attributes } from './components/Attributes.tsx'
 import { fromCode, type BuildCode } from './build-code.ts'
 import { Character, Create } from './components/Character.tsx'
 import { Clean } from './components/Clean.tsx'
+import { Gains } from './components/Gains.tsx'
 import { Gear } from './components/Gear.tsx'
-import { Boons, Environment, Hud, weaponName, type HudProps } from './components/Hud.tsx'
+import { Environment, Hud, weaponName, type HudProps } from './components/Hud.tsx'
 import { Logo } from './components/Logo.tsx'
 import { PvpGear } from './components/PvpGear.tsx'
 import { usePhone } from './components/Popover.tsx'
@@ -365,7 +366,7 @@ function Situation({ now, play, onPlay, ...rest }: Omit<HudProps, 'gear' | 'onVi
         ))}
       </div>
       <Environment play={play} onPlay={onPlay} {...rest} />
-      <Boons now={now} play={play} onPlay={onPlay} />
+      <Gains profession={rest.profession} now={now} play={play} onPlay={onPlay} />
     </div>
   )
 }

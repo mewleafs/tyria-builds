@@ -4,7 +4,7 @@ import type { Attribute, Effect } from '../gear.ts'
 import { t } from '../i18n.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../icons.ts'
 import type { Now } from '../now.ts'
-import { Gains } from './Gains.tsx'
+import { useDetails, type Info } from './Tooltip.tsx'
 import { attribute, boon as boonName, durationOf, gainText, percent, points as number } from '../words.ts'
 
 const ORDER: Attribute[] = [
@@ -24,16 +24,27 @@ export function Attributes({ profession, now, stacks, brief, children }: {
   const sourceOf = ({ kind, id }: Effect) => (kind === 'boon' ? undefined
     : kind === 'signet' ? profession.skills.get(id as number) : profession.traits.get(id as number))
   const iconOf = (effect: Effect) => sourceOf(effect)?.icon as string ?? BOON_ICONS[effect.id]
-  /** What is raising a number, next to it. */
-  const by = (from: string) => sum.effects
-    .filter(({ points, critChance }) => (from === 'crit' ? critChance : from in points)).map(iconOf)
+  const nameOf = (effect: Effect) =>
+    `${sourceOf(effect)?.name ?? boonName(effect.id as string)}${stacks[effect.id] > 1 ? ` ×${stacks[effect.id]}` : ''}`
+  /** What is raising a number, next to it, with how much it gives. */
+  const by = (...from: string[]): Raiser[] => sum.effects.flatMap((effect, i) => {
+    const { points, critChance } = effect
+    if (!from.some((a) => (a === 'crit' ? critChance : a in points))) return []
+    return [{ icon: iconOf(effect), info: { id: -300 - i, name: nameOf(effect), gain: gainText(points, critChance) } }]
+  })
   const raised = new Set(sum.effects.flatMap(({ points, critChance }) =>
     [...Object.keys(points), ...(critChance ? ['crit'] : [])]))
   const up = (...from: string[]) => from.some((a) => raised.has(a))
+  const details = useDetails()
+  const title = t('Atributos', 'Attributes')
+  const left = sum.situational.map((id) => profession.traits.get(id)!.name)
+  const missing = `${t('Sin contar lo que estos rasgos dan solo en ciertas situaciones: ', 'Not counting what these traits only give in certain situations: ')}${left.join(', ')}.`
   return (
     <aside className="sheet stats" aria-labelledby="stats-title">
       <div className="stats-table">
-        <h2 id="stats-title">{t('Atributos', 'Attributes')}</h2>
+        <h2 id="stats-title">
+          {!brief && left.length ? <button type="button" className="explains" {...details({ id: -200, name: title, description: missing })}>{title}</button> : title}
+        </h2>
         {children}
         <dl>
           {ORDER.map((a) => (
@@ -43,7 +54,7 @@ export function Attributes({ profession, now, stacks, brief, children }: {
         <dl>
           <Row icon={ATTRIBUTE_ICONS.Vitality} name={t('Salud', 'Health')} value={sum.health} format={number} up={up('Vitality')} by={by('Vitality')} />
           <Row icon={ATTRIBUTE_ICONS.Toughness} name={t('Armadura', 'Armor')} value={sum.armor} format={number} up={up('Toughness')} by={by('Toughness')} />
-          <Row icon={ATTRIBUTE_ICONS.Precision} name={t('Prob. de crítico', 'Critical Chance')} value={sum.critChance} format={percent} up={up('Precision', 'crit')} by={[...by('Precision'), ...by('crit')]} />
+          <Row icon={ATTRIBUTE_ICONS.Precision} name={t('Prob. de crítico', 'Critical Chance')} value={sum.critChance} format={percent} up={up('Precision', 'crit')} by={by('Precision', 'crit')} />
           <Row icon={ATTRIBUTE_ICONS.CritDamage} name={t('Daño crítico', 'Critical Damage')} value={sum.critDamage} format={percent} up={up('CritDamage')} by={by('CritDamage')} />
           <Row icon={ATTRIBUTE_ICONS.ConditionDuration} name={durationOf('Condition')} value={sum.conditionDuration} format={percent} up={up('ConditionDuration')} by={by('ConditionDuration')} />
           <Row icon={ATTRIBUTE_ICONS.BoonDuration} name={durationOf('Boon')} value={sum.boonDuration} format={percent} up={up('BoonDuration')} by={by('BoonDuration')} />
@@ -58,25 +69,20 @@ export function Attributes({ profession, now, stacks, brief, children }: {
               {sum.effects.map((effect) => (
                 <li key={`${effect.kind}-${effect.id}`}>
                   <img src={iconOf(effect)} alt="" />
-                  <span>{sourceOf(effect)?.name ?? boonName(effect.id as string)}{stacks[effect.id] > 1 && ` ×${stacks[effect.id]}`}<small>{gainText(effect.points, effect.critChance)}</small></span>
+                  <span>{nameOf(effect)}<small>{gainText(effect.points, effect.critChance)}</small></span>
                 </li>
               ))}
             </ul>
           </section>
         )}
-        {!brief && <Gains profession={profession} now={now} />}
-        {!brief && sum.situational.length > 0 && (
-          <p>
-            {t('Sin contar lo que estos rasgos dan solo en ciertas situaciones: ', 'Not counting what these traits only give in certain situations: ')}
-            {sum.situational.map((id) => profession.traits.get(id)!.name).join(', ')}.
-          </p>
-        )}
-        <p>{now.view.mode === 'pvp'
-          ? t('Con lo que PvP da a todos: nivel 80 y equipo exótico.', 'With what PvP gives everybody: level 80 and exotic gear.')
-          : t('Nivel 80, sin comida. El equipo legendario da lo mismo que el ascendido.', 'Level 80, without food. Legendary gear gives the same as ascended.')}</p>
       </div>
     </aside>
   )
+}
+
+interface Raiser {
+  icon?: string
+  info: Info
 }
 
 /** A value that says for a moment how much it just changed. */
@@ -86,9 +92,9 @@ function Row({ icon, name, value, format, up, by = [] }: {
   value: number
   format: (n: number) => string
   up?: boolean
-  /** Icons of what raises it. */
-  by?: string[]
+  by?: Raiser[]
 }) {
+  const details = useDetails()
   const before = useRef(value)
   const [change, setChange] = useState<{ by: number; key: number }>()
   useEffect(() => {
@@ -102,7 +108,11 @@ function Row({ icon, name, value, format, up, by = [] }: {
   return (
     <div>
       {icon ? <img src={icon} alt="" /> : <span />}
-      <dt>{name}{by.length > 0 && <span className="by">{by.map((src, i) => <img key={i} src={src} alt="" />)}</span>}</dt>
+      <dt>{name}{by.length > 0 && (
+        <span className="by">
+          {by.map(({ icon, info }) => <button key={info.id} type="button" aria-label={info.name} {...details(info)}><img src={icon} alt="" /></button>)}
+        </span>
+      )}</dt>
       <dd className={up ? 'up' : undefined}>
         {change && (
           <span key={change.key} className={change.by > 0 ? 'change more' : 'change less'} aria-hidden="true">

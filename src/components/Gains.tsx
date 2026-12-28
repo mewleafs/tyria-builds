@@ -2,55 +2,82 @@ import { useMemo } from 'react'
 import type { Amount, Source } from '../boons.ts'
 import type { Profession } from '../game.ts'
 import { amountText, boonText, reasonText, restText, strengthOf, whyText } from '../gain-text.ts'
+import { MAX_STACKS, MIGHT } from '../gear.ts'
 import { t } from '../i18n.ts'
 import { BOON_ICONS } from '../icons.ts'
 import type { Now } from '../now.ts'
+import type { Play } from '../state.ts'
 import { boon as boonName, byName, capital, percent } from '../words.ts'
 import { Popover } from './Popover.tsx'
 import { boonInfo, GameText, useDetails, useLight, type Info } from './Tooltip.tsx'
 
-/** The boons and special effects that the build gives: a summary on hover, and everything about each one on click. */
-export function Gains({ profession, now }: { profession: Profession; now: Now }) {
-  const { gives, effects } = now
-  const boons = [...gives].sort(byName(([id]) => boonName(id)))
+/**
+ * Everything the build gives, as icons over the skills: special effects, then boons, with the ones that only your
+ * group could give dimmed if they change the attributes. A hover sums each one up; a click opens everything about it.
+ */
+export function Gains({ profession, now, play, onPlay }: {
+  profession: Profession
+  now: Now
+  play: Play
+  onPlay: (play: Play) => void
+}) {
+  const { gives, effects, counting } = now
+  const boons = [...new Set([...gives.keys(), ...counting])].sort(byName(boonName))
   const special = [...effects].sort(byName((e) => e.name))
   return (
-    <>
-      {boons.length > 0 && (
-        <section>
-          <h3>{t('Bendiciones que da la build', 'Boons that the build gives')}</h3>
-          <ul className="gives">
-            {boons.map(([id, sources]) => (
-              <li key={id}>
-                <Gain info={boonInfo(id, sources)} icon={BOON_ICONS[id]}><BoonPanel profession={profession} now={now} boon={id} sources={sources} /></Gain>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+    <div className="gains">
       {special.length > 0 && (
-        <section>
-          <h3>{t('Efectos especiales', 'Special effects')}</h3>
-          <ul className="gives">
-            {special.map(({ id, name, icon, description, sources }, i) => (
-              <li key={id}>
-                <Gain info={{ id: -100 - i, name, sources }} icon={icon}>
-                  {description && <p><GameText source={description} /></p>}
-                  <Sources sources={sources} />
-                </Gain>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ul aria-label={t('Efectos especiales', 'Special effects')}>
+          {special.map(({ id, name, icon, description, sources }, i) => (
+            <li key={id}>
+              <Gain info={{ id: -100 - i, name, sources }} icon={icon}>
+                {description && <p><GameText source={description} /></p>}
+                <Sources sources={sources} />
+              </Gain>
+            </li>
+          ))}
+        </ul>
       )}
-    </>
+      <ul aria-label={t('Bendiciones', 'Boons')}>
+        {boons.map((id) => {
+          const sources = gives.get(id)
+          const counts = counting.includes(id)
+          const stacks = counts ? play.boons[id] ?? 0 : 0
+          return (
+            <li key={id}>
+              <Gain info={boonInfo(id, sources)} icon={BOON_ICONS[id]} stacks={stacks} most={id === MIGHT ? MAX_STACKS : 1}>
+                {counts && <Switch boon={id} stacks={stacks} onChange={(n) => onPlay({ ...play, boons: { ...play.boons, [id]: n } })} />}
+                <BoonPanel profession={profession} now={now} boon={id} sources={sources} />
+              </Gain>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
-function Gain({ info, icon, children }: { info: Info; icon?: string; children: React.ReactNode }) {
+function Gain({ info, icon, stacks = 0, most = 1, children }: {
+  info: Info
+  icon?: string
+  /** How many are active right now. */
+  stacks?: number
+  most?: number
+  children: React.ReactNode
+}) {
   const details = useDetails(false)
+  const count = most > 1 && stacks > 0 && stacks
+  const label = [info.name, count && `×${count}`, stacks > 0 && t('activa', 'active')].filter(Boolean).join(', ')
   return (
-    <Popover label={info.name} width={32} trigger={(p) => <button {...p} {...details(info)}><img src={icon} alt="" />{info.name}</button>}>
+    <Popover
+      label={info.name}
+      width={32}
+      trigger={(p) => (
+        <button {...p} aria-label={label} data-given={Boolean(info.sources)} data-active={stacks > 0} {...details(info)}>
+          <img src={icon} alt="" />{count && <b>{count}</b>}
+        </button>
+      )}
+    >
       <div className="gain">
         <h2><img src={icon} alt="" />{info.name}</h2>
         {children}
@@ -59,7 +86,29 @@ function Gain({ info, icon, children }: { info: Info; icon?: string; children: R
   )
 }
 
-function BoonPanel({ profession, now, boon, sources }: { profession: Profession; now: Now; boon: string; sources: Source[] }) {
+/** Puts a boon on you, to see what it does to the attributes. */
+function Switch({ boon, stacks, onChange }: { boon: string; stacks: number; onChange: (stacks: number) => void }) {
+  const many = boon === MIGHT
+  return (
+    <div className="switch">
+      <button type="button" className="button" onClick={() => onChange(stacks ? 0 : many ? MAX_STACKS : 1)}>
+        {stacks ? t('Quitar', 'Remove') : t('Activar', 'Activate')}
+      </button>
+      {many && (
+        <>
+          <input
+            type="range" min="0" max={MAX_STACKS} value={stacks} aria-label={t('Acumulaciones de Poder', 'Might stacks')}
+            style={{ '--fill': `${(stacks / MAX_STACKS) * 100}%` } as React.CSSProperties}
+            onChange={(e) => onChange(Number(e.target.value))}
+          />
+          <output>×{stacks}</output>
+        </>
+      )}
+    </div>
+  )
+}
+
+function BoonPanel({ profession, now, boon, sources }: { profession: Profession; now: Now; boon: string; sources?: Source[] }) {
   const text = useMemo(() => boonText(profession, boon), [profession, boon])
   const { total, by } = strengthOf(profession, now.view, boon, now.relic)
   const longer = now.totals.durations.find((d) => d.id === boon)?.value ?? now.totals.boonDuration
@@ -74,8 +123,8 @@ function BoonPanel({ profession, now, boon, sources }: { profession: Profession;
           ))}
         </ul>
       )}
-      {longer > 0 && <p className="hint">{t(`Tus atributos y equipo hacen que dure un ${percent(longer)} más.`, `Your attributes and gear make it last ${percent(longer)} longer.`)}</p>}
-      <Sources sources={sources} />
+      {sources && longer > 0 && <p className="hint">{t(`Tus atributos y equipo hacen que dure un ${percent(longer)} más.`, `Your attributes and gear make it last ${percent(longer)} longer.`)}</p>}
+      {sources ? <Sources sources={sources} /> : <p className="hint">{boonInfo(boon).description}</p>}
     </>
   )
 }

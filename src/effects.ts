@@ -93,6 +93,17 @@ export const NOT_EFFECTS: Pair[] = [
   ['Laúd tocando', 'Lute Playing'], ['Flauta tocando', 'Flute Playing'], ['Arpa tocando', 'Harp Playing'], ['Tambor tocando', 'Drum Playing'],
 ]
 
+/** Effects with the name of a skill or trait that other ones give too, so they say something by themselves. */
+export const NAMED_ALIKE: Pair[] = [
+  ['Distorsión', 'Distortion'], ['Capa quimérica', 'Mirage Cloak'], ['Potencia berserker', "Berserker's Power"],
+  ['Potenciación elemental', 'Elemental Empowerment'],
+]
+
+/** The own effect of a skill or trait that, in one language, isn't called quite the same. */
+export const NAMED_APART: Pair[] = [
+  ['Postura berserker', "Berserker's Stance"], ['Pies ligeros', 'Light on Your Feet'], ['Precursor de la muerte', 'Forerunner of Death'],
+]
+
 const sharedId = finder(Object.fromEntries(Object.entries(SHARED).map(([id, { name }]) => [id, name])))
 const lower = (name: string) => name.toLowerCase()
 const hidden = new Set(NOT_EFFECTS.flat().map(lower))
@@ -107,6 +118,24 @@ export function gainId({ type, status, duration }: Fact): string | undefined {
   const name = String(status)
   if (hidden.has(lower(name))) return undefined
   return boonId(name) ?? sharedId(name) ?? plain.get(lower(name)) ?? name
+}
+
+const bare = (name: string) => lower(name).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+const alike = new Set(NAMED_ALIKE.flat().map(bare))
+
+/**
+ * The effects that are only what one skill or trait does, under its own name, such as Flame Wheel. They say nothing
+ * that its details don't, so they aren't in the list of the build.
+ */
+export function ownEffects(records: Iterable<{ name: string; facts?: Fact[]; traited_facts?: Fact[] }>): Set<string> {
+  const own = new Set(NAMED_APART.flat())
+  for (const { name, facts = [], traited_facts = [] } of records) {
+    for (const fact of [...facts, ...traited_facts]) {
+      const id = gainId(fact)
+      if (id && !SHARED[id] && !boonId(id) && bare(id) === bare(name) && !alike.has(bare(id))) own.add(id)
+    }
+  }
+  return own
 }
 
 // Gear

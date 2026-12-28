@@ -2,17 +2,17 @@ import type { ReactNode } from 'react'
 import {
   isTwoHanded, legendOptions, setLegend, setSkill, setWeapon, skillOptions, weaponOptions, type Build, type Profession, type WeaponSet,
 } from '../game.ts'
-import { findSlot, MAX_STACKS, MIGHT } from '../gear.ts'
+import { findSlot } from '../gear.ts'
 import { t } from '../i18n.ts'
-import { BOON_ICONS } from '../icons.ts'
 import { choiceOptions, petOptions, petSkill, setChoice, setPet } from '../mechanics.ts'
 import { attune, isDry, swapTo, takeUnderwater, toggleForm, type Cell, type KeyCell, type Now } from '../now.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
-import { boon as boonName, byName, legendName, petName, points, race as raceName, weapon as nameOfWeapon } from '../words.ts'
+import { byName, legendName, petName, points, race as raceName, weapon as nameOfWeapon } from '../words.ts'
+import { Gains } from './Gains.tsx'
 import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
 import { Popover } from './Popover.tsx'
-import { boonInfo, useDetails } from './Tooltip.tsx'
+import { useDetails } from './Tooltip.tsx'
 import { Words } from './Words.tsx'
 
 export interface HudProps {
@@ -45,7 +45,7 @@ export function Hud(props: HudProps) {
       </div>
       <div className="orb"><b>{points(now.totals.health)}</b><span>{t('Salud', 'Health')}</span></div>
       <div className="hud-right">
-        <Boons {...props} />
+        <Gains {...props} />
         <ul className="bar">{now.slots.map((cell, i) => <li key={cell.key}><Slot {...props} cell={cell} slot={i} /></li>)}</ul>
       </div>
       <div className="hud-side">
@@ -252,36 +252,6 @@ export function Environment({ profession, build, play, onBuild, onPlay }: Pick<H
         </button>
       )}
     </>
-  )
-}
-
-/** The boons that change the attributes of this build. Your group can give them too. */
-export function Boons({ now: { counting, gives }, play, onPlay }: Pick<HudProps, 'now' | 'play' | 'onPlay'>) {
-  const set = (boon: string, stacks: number) => onPlay({ ...play, boons: { ...play.boons, [boon]: stacks } })
-  const might = play.boons[MIGHT] ?? 0
-  const details = useDetails(false)
-  const from = (boon: string) => details(boonInfo(boon, gives.get(boon)))
-  return (
-    <div className="boons" role="group" aria-label={t('Bendiciones activas', 'Active boons')}>
-      <div className="might" data-on={might > 0}>
-        <button type="button" aria-pressed={might > 0} aria-label={might ? t('Quitar Poder', 'Remove Might') : t(`Poder al máximo, ${MAX_STACKS} acumulaciones`, `Maximum Might, ${MAX_STACKS} stacks`)} onClick={() => set(MIGHT, might ? 0 : MAX_STACKS)} {...from(MIGHT)}>
-          <img src={BOON_ICONS[MIGHT]} alt="" />
-        </button>
-        <label>
-          <span>{boonName(MIGHT)} <output>×{might}</output></span>
-          <input
-            type="range" min="0" max={MAX_STACKS} value={might} aria-label={t('Acumulaciones de Poder', 'Might stacks')}
-            style={{ '--fill': `${(might / MAX_STACKS) * 100}%` } as React.CSSProperties}
-            onChange={(e) => set(MIGHT, Number(e.target.value))}
-          />
-        </label>
-      </div>
-      {counting.filter((b) => b !== MIGHT).map((boon) => (
-        <button key={boon} type="button" className="boon" aria-pressed={Boolean(play.boons[boon])} onClick={() => set(boon, play.boons[boon] ? 0 : 1)} {...from(boon)}>
-          <img src={BOON_ICONS[boon]} alt="" />{boonName(boon)}
-        </button>
-      ))}
-    </div>
   )
 }
 

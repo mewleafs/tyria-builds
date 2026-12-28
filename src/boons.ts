@@ -2,7 +2,7 @@
 // what triggers it, such as a cantrip or both halves of a combo, never what other players could bring. No interface code here.
 
 import type { Upgrade } from '../scripts/data/types.ts'
-import { factOf, gainId, giftFacts, isBetter, LONGER, RELICS, SHARED, SIGILS, type GearGift } from './effects.ts'
+import { factOf, gainId, giftFacts, isBetter, LONGER, ownEffects, RELICS, SHARED, SIGILS, type GearGift } from './effects.ts'
 import { isUnlocked, type Build, type Profession, type Skill, type Trait } from './game.ts'
 import { activeTraits } from './gear.ts'
 import { say } from './i18n.ts'
@@ -262,6 +262,14 @@ export interface Extras {
   longer?: (boon: string) => number
 }
 
+const owns = new WeakMap<Profession, Set<string>>()
+/** Always the same for a profession, and it reads all of it. */
+function ownOf(profession: Profession): Set<string> {
+  const known = owns.get(profession) ?? ownEffects([...profession.skills.values(), ...profession.traits.values()])
+  owns.set(profession, known)
+  return known
+}
+
 /** Each boon that the build can give, with what does. */
 export const boonSources = (...build: Parameters<typeof gainsOf>): Map<string, Source[]> => gainsOf(...build).boons
 
@@ -489,7 +497,8 @@ export function gainsOf(
     })
     sources.set(boon, left.filter((s) => !counted(s)))
   }
-  const effects = [...sources].filter(([id, list]) => !BOON_IDS.includes(id) && list.length > 0)
+  const itself = ownOf(profession)
+  const effects = [...sources].filter(([id, list]) => !BOON_IDS.includes(id) && !itself.has(id) && list.length > 0)
   return {
     boons: new Map([...sources].filter(([id]) => BOON_IDS.includes(id))),
     // The better version of an effect goes under its plain name, which is its ID.
