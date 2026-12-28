@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import {
-  isTwoHanded, legendOptions, setLegend, setSkill, setWeapon, skillOptions, weaponOptions, weaponSkills,
-  type Build, type Profession, type Skill,
+  hasSpec, isTwoHanded, legendOptions, setLegend, setRace, setSkill, setWeapon, skillOptions, weaponOptions, weaponSkills,
+  type Build, type Profession,
 } from '../game.ts'
-import { ATTUNEMENTS, hyphenate, WEAPONS } from '../words.ts'
-import { useDetails } from './Tooltip.tsx'
+import { WEAVER } from '../mechanics.ts'
+import { ATTUNEMENTS, WEAPONS } from '../words.ts'
+import { Mechanics } from './Mechanics.tsx'
+import { Picker, Segments, SkillRow } from './SkillRow.tsx'
 
 interface Props {
   profession: Profession
@@ -14,30 +16,50 @@ interface Props {
 
 const SLOT_NAMES = ['Curación', 'Utilidad 1', 'Utilidad 2', 'Utilidad 3', 'Élite']
 
+/** The attunement of each hand. Only weavers can have two different ones. */
+type Attunements = [main: string, off: string]
+
+/** The data has "sintonía principal", but no name for the other one. */
+const OFF_ATTUNEMENT = 'Sintonía secundaria' // own translation
+
 export function Skills(props: Props) {
+  const { profession, build } = props
+  const [[main, off], setAttunements] = useState<Attunements>(['Fire', 'Fire'])
+  const weaver = hasSpec(build, WEAVER)
   return (
     <div className="skills">
-      <Weapons {...props} />
-      {props.profession.legends.length ? <Legends {...props} /> : <SlotSkills {...props} />}
+      <Weapons {...props} attunements={[main, weaver ? off : main]} weaver={weaver} onAttune={setAttunements} />
+      <div className="skills-side">
+        {profession.legends.length ? <Legends {...props} /> : <SlotSkills {...props} />}
+        <Mechanics {...props} attunement={main} />
+      </div>
     </div>
   )
 }
 
-function Weapons({ profession, build, onChange }: Props) {
-  const [attunement, setAttunement] = useState('Fire')
+function Weapons({ profession, build, onChange, attunements: [main, off], weaver, onAttune }: Props & {
+  attunements: Attunements
+  weaver: boolean
+  onAttune: (attunements: Attunements) => void
+}) {
   const elementalist = profession.id === 'Elementalist'
+  const elements = Object.entries(ATTUNEMENTS)
   return (
     <section aria-labelledby="weapons-title">
       <div className="title-row">
         <h2 id="weapons-title">Armas</h2>
-        {elementalist && (
-          <div className="segments" role="group" aria-label="Sintonía">
-            {Object.entries(ATTUNEMENTS).map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={id === attunement} onClick={() => setAttunement(id)}>{name}</button>
-            ))}
-          </div>
+        {elementalist && !weaver && (
+          <Segments label="Sintonía" options={elements} value={main} onPick={(id) => onAttune([id, id])} />
         )}
       </div>
+      {weaver && (
+        <div className="attunements">
+          <span>Sintonía principal</span>
+          <Segments label="Sintonía principal" options={elements} value={main} onPick={(id) => onAttune([id, off])} />
+          <span>{OFF_ATTUNEMENT}</span>
+          <Segments label={OFF_ATTUNEMENT} options={elements} value={off} onPick={(id) => onAttune([main, id])} />
+        </div>
+      )}
       {build.weapons.map((set, i) => (
         <div key={i} className="weapon-set" role="group" aria-label={`Set de armas ${i + 1}`}>
           <div className="weapon-selects">
@@ -57,7 +79,9 @@ function Weapons({ profession, build, onChange }: Props) {
               onChange={(id) => onChange(setWeapon(profession, build, i, 'off', id))}
             />
           </div>
-          <SkillRow skills={weaponSkills(profession, set, elementalist ? attunement : undefined)} />
+          <SkillRow
+            cells={(elementalist ? weaponSkills(profession, set, main, off) : weaponSkills(profession, set)).map((skill) => ({ skill }))}
+          />
         </div>
       ))}
     </section>
@@ -81,70 +105,44 @@ function WeaponSelect({ label, empty, options, value, disabled, onChange }: {
   )
 }
 
-/** Skills that can be read but not picked here. */
-function SkillRow({ skills }: { skills: (Skill | null)[] }) {
-  const details = useDetails()
-  return (
-    <ul className="skill-row">
-      {skills.map((skill, i) => (
-        <li key={i}>
-          {skill ? (
-            <button type="button" className="skill" {...details(skill)}>
-              <img src={skill.icon} alt="" width="60" height="60" />
-              <span>{hyphenate(skill.name)}</span>
-            </button>
-          ) : <span className="skill empty"><span className="hole" /></span>}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 function SlotSkills({ profession, build, onChange }: Props) {
   const [open, setOpen] = useState<number | null>(null)
-  const details = useDetails()
-  const pick = (slot: number, id: number | null) => {
-    onChange(setSkill(build, slot, id))
-    setOpen(null)
-  }
+  const race = profession.races.find((r) => r.id === build.race)
   return (
     <section aria-labelledby="skills-title">
-      <div className="title-row"><h2 id="skills-title">Habilidades</h2></div>
-      <ul className="skill-row">
-        {build.skills.map((id, slot) => {
-          const skill = id === null ? undefined : profession.skills.get(id)
-          return (
-            <li key={slot}>
-              <button
-                type="button"
-                className={skill ? 'skill' : 'skill empty'}
-                aria-expanded={open === slot}
-                aria-label={skill ? `${SLOT_NAMES[slot]}: ${skill.name}` : `Elegir ${SLOT_NAMES[slot].toLowerCase()}`}
-                onClick={() => setOpen(open === slot ? null : slot)}
-                {...details(skill)}
-              >
-                {skill ? <img src={skill.icon} alt="" width="60" height="60" /> : <span className="hole"><Plus /></span>}
-                <span>{skill ? hyphenate(skill.name) : SLOT_NAMES[slot].replace(/ \d/, '')}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="title-row">
+        <h2 id="skills-title">Habilidades</h2>
+        <select
+          className="race"
+          aria-label="Raza, para sus habilidades propias"
+          value={build.race ?? ''}
+          onChange={(e) => onChange(setRace(profession, build, e.target.value || null))}
+        >
+          <option value="">Sin raza</option>
+          {profession.races.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select>
+      </div>
+      <SkillRow
+        cells={build.skills.map((id, slot) => ({
+          skill: id === null ? null : profession.skills.get(id)!,
+          empty: SLOT_NAMES[slot].replace(/ \d/, ''),
+          pick: { label: SLOT_NAMES[slot], open: open === slot, toggle: () => setOpen(open === slot ? null : slot) },
+        }))}
+      />
       {open !== null && (
-        <div className="picker" role="group" aria-label={`Opciones de ${SLOT_NAMES[open].toLowerCase()}`}>
-          {skillOptions(profession, build, open).map((skill) => (
-            <button
-              key={skill.id}
-              type="button"
-              aria-pressed={build.skills[open] === skill.id}
-              onClick={() => pick(open, build.skills[open] === skill.id ? null : skill.id)}
-              {...details(skill)}
-            >
-              <img src={skill.icon} alt="" width="40" height="40" />
-              {skill.name}
-            </button>
-          ))}
-        </div>
+        <Picker
+          label={SLOT_NAMES[open]}
+          options={skillOptions(profession, build, open).map((skill) => ({
+            value: skill.id,
+            info: skill,
+            from: race?.skills.includes(skill.id) ? race.name : undefined,
+            chosen: build.skills[open] === skill.id,
+          }))}
+          onPick={(id) => {
+            onChange(setSkill(build, open, id as number | null))
+            setOpen(null)
+          }}
+        />
       )}
     </section>
   )
@@ -171,14 +169,10 @@ function Legends({ profession, build, onChange }: Props) {
                 ))}
               </select>
             </div>
-            <SkillRow skills={skills.map((s) => (s === null ? null : profession.skills.get(s)!))} />
+            <SkillRow cells={skills.map((s) => ({ skill: s === null ? null : profession.skills.get(s)! }))} />
           </div>
         )
       })}
     </section>
   )
-}
-
-function Plus() {
-  return <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
 }

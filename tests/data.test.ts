@@ -89,7 +89,7 @@ const raw = (skills: ApiSkill[]): Raw => ({
     id: 'Thief', name: 'Ladrón', code: 5, icon: '', icon_big: '', specializations: [],
     weapons: { Dagger: { skills: [{ id: 1, slot: 'Weapon_1' }] } }, skills: [], skills_by_palette: [],
   }],
-  specializations: [], traits: [], legends: [], pets: [], stats: [], items: [], skills,
+  specializations: [], traits: [], legends: [], pets: [], races: [], stats: [], items: [], skills,
 })
 
 test('keeps the skills that others lead to, and drops the rest', () => {

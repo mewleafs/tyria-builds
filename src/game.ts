@@ -1,9 +1,10 @@
 // Loads the saved game data and holds the rules of a build. No interface code here.
 
-import type { ApiLegend, ApiSkill, ApiTrait, ApiSpecialization, ProfessionFile } from '../scripts/data/types.ts'
+import type { ApiLegend, ApiPet, ApiRace, ApiSkill, ApiTrait, ApiSpecialization, ProfessionFile } from '../scripts/data/types.ts'
 
 export type Skill = ApiSkill
 export type Trait = ApiTrait & { icon: string; tier: number; order: number; slot: string }
+export type Pet = ApiPet & { icon: string }
 export type Specialization = ApiSpecialization & { icon: string; background: string }
 
 export interface ProfessionSummary {
@@ -22,6 +23,8 @@ export interface Profession {
   weapons: ProfessionFile['profession']['weapons']
   slotSkills: ProfessionFile['profession']['skills']
   legends: ApiLegend[]
+  pets: Map<number, Pet>
+  races: ApiRace[]
 }
 
 export async function fetchJson<T>(path: string): Promise<T> {
@@ -30,7 +33,7 @@ export async function fetchJson<T>(path: string): Promise<T> {
   return response.json()
 }
 
-export function toProfession({ profession, specializations, traits, skills, legends }: ProfessionFile): Profession {
+export function toProfession({ profession, specializations, traits, skills, legends, pets, races }: ProfessionFile): Profession {
   const byId = <T extends { id: number }>(records: T[]) => new Map(records.map((r) => [r.id, r]))
   return {
     id: profession.id,
@@ -42,6 +45,8 @@ export function toProfession({ profession, specializations, traits, skills, lege
     weapons: profession.weapons,
     slotSkills: profession.skills,
     legends: legends ?? [],
+    pets: byId((pets ?? []) as Pet[]),
+    races: races ?? [],
   }
 }
 
@@ -63,7 +68,19 @@ export interface Build {
   skills: (number | null)[]
   /** Revenants pick two legends, which bring their own skills. */
   legends: [string | null, string | null]
+  /** Only unlocks its own skills. */
+  race: string | null
+  /** Rangers take two pets. */
+  pets: [number | null, number | null]
+  /** Amalgams pick their skills F2 to F4. */
+  morphs: [number | null, number | null, number | null]
+  /** The element of an evoker's familiar. */
+  familiar: string | null
 }
+
+/** Elite specializations whose choices go away with them. */
+export const AMALGAM = 75
+export const EVOKER = 80
 
 export const SKILL_SLOTS = ['Heal', 'Utility', 'Utility', 'Utility', 'Elite'] as const
 
@@ -72,9 +89,13 @@ export const emptyBuild = (): Build => ({
   weapons: [{ main: null, off: null }, { main: null, off: null }],
   skills: [null, null, null, null, null],
   legends: [null, null],
+  race: null,
+  pets: [null, null],
+  morphs: [null, null, null],
+  familiar: null,
 })
 
-const replace = <T,>(list: readonly T[], index: number, value: T) => list.map((item, i) => (i === index ? value : item))
+export const replace = <T,>(list: readonly T[], index: number, value: T) => list.map((item, i) => (i === index ? value : item))
 
 /** Elite specializations only fit in the third line. */
 export function specOptions(profession: Profession, build: Build, line: number): Specialization[] {
@@ -94,8 +115,13 @@ export function setSpec(profession: Profession, build: Build, line: number, id: 
       const legend = profession.legends.find((l) => l.id === id)
       return legend && usable(profession.skills.get(legend.swap)) ? id : null
     }) as Build['legends'],
+    morphs: hasSpec(next, AMALGAM) ? next.morphs : [null, null, null],
+    familiar: hasSpec(next, EVOKER) ? next.familiar : null,
   }
 }
+
+export const hasSpec = (build: Build, id: number) => build.specs.some((s) => s?.id === id)
+export const hasTrait = (build: Build, id: number) => build.specs.some((s) => s?.traits.includes(id))
 
 /** Picks a trait, or clears it when it was already picked. */
 export function toggleTrait(build: Build, line: number, tier: number, trait: number): Build {
@@ -106,15 +132,23 @@ export function toggleTrait(build: Build, line: number, tier: number, trait: num
 }
 
 export function isUnlocked(skill: Skill, build: Build): boolean {
-  return !skill.specialization || build.specs.some((s) => s?.id === skill.specialization)
+  return !skill.specialization || hasSpec(build, skill.specialization as number)
 }
 
 export function skillOptions(profession: Profession, build: Build, slot: number): Skill[] {
   const taken = build.skills.filter((_, i) => i !== slot)
-  return profession.slotSkills
-    .filter((s) => s.slot === SKILL_SLOTS[slot] && !taken.includes(s.id))
-    .map((s) => profession.skills.get(s.id)!)
-    .filter((skill) => isUnlocked(skill, build))
+  return [...profession.slotSkills.map((s) => s.id), ...raceSkills(profession, build.race)]
+    .map((id) => profession.skills.get(id)!)
+    .filter((skill) => skill.slot === SKILL_SLOTS[slot] && !taken.includes(skill.id) && isUnlocked(skill, build))
+}
+
+const raceSkills = (profession: Profession, race: string | null) =>
+  profession.races.find((r) => r.id === race)?.skills ?? []
+
+/** Changing race takes away the old one's skills. */
+export function setRace(profession: Profession, build: Build, race: string | null): Build {
+  const lost = raceSkills(profession, build.race).filter((id) => !raceSkills(profession, race).includes(id))
+  return { ...build, race, skills: build.skills.map((id) => (id !== null && lost.includes(id) ? null : id)) }
 }
 
 export const setSkill = (build: Build, slot: number, id: number | null): Build =>
@@ -149,19 +183,28 @@ export function setWeapon(profession: Profession, build: Build, set: number, han
   return { ...build, weapons: replace(build.weapons, set, next) as Build['weapons'] }
 }
 
-/** The five skills of a weapon set; null where no weapon gives one. */
-export function weaponSkills(profession: Profession, { main, off }: WeaponSet, attunement?: string): (Skill | null)[] {
+/**
+ * The five skills of a weapon set; null where no weapon gives one. A weaver has two attunements: the
+ * main hand's gives skills 1 and 2, the off hand's 4 and 5, and the third belongs to the pair.
+ */
+export function weaponSkills(
+  profession: Profession, { main, off }: WeaponSet, attunement?: string, offAttunement = attunement,
+): (Skill | null)[] {
   return [1, 2, 3, 4, 5].map((n) => {
     // A main-hand weapon gives skills 1 to 3; the off-hand gives 4 and 5.
     const weapon = n <= 3 || isTwoHanded(profession, main) ? main : off
     if (!weapon) return null
+    const current = n <= 3 ? attunement : offAttunement
+    const dual = n === 3 && attunement !== offAttunement
     const candidates = profession.weapons[weapon].skills
       .filter((s) => {
         const { offhand, attunement: element } = s as { offhand?: string; attunement?: string }
-        return s.slot === `Weapon_${n}` && (!element || element === attunement) && (!offhand || offhand === (off ?? 'Nothing'))
+        return s.slot === `Weapon_${n}` && (!element || dual || element === current) && (!offhand || offhand === (off ?? 'Nothing'))
       })
       .map((s) => profession.skills.get(s.id)!)
-      .filter((s) => !s.dual_attunement && (weapon !== 'Spear' || (s.flags as string[]).includes('NoUnderwater')))
+      .filter((s) => (dual
+        ? [s.attunement, s.dual_attunement].sort().join() === [attunement, offAttunement].sort().join()
+        : !s.dual_attunement) && (weapon !== 'Spear' || (s.flags as string[]).includes('NoUnderwater')))
     // The data also lists what a skill turns into, and copies for other cases: the first one is the original.
     const after = new Set(candidates.map((s) => s.flip_skill))
     return candidates.filter((s) => !after.has(s.id)).sort((a, b) => a.id - b.id)[0] ?? null

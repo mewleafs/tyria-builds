@@ -2,6 +2,7 @@
 
 import { linkedSkills } from './build.ts'
 import type { Fact, Output, Raw } from './types.ts'
+import { UNLINKED } from './unlinked.ts'
 
 const PROFESSIONS = [
   'Elementalist', 'Engineer', 'Guardian', 'Mesmer', 'Necromancer', 'Ranger', 'Revenant', 'Thief', 'Warrior',
@@ -70,6 +71,10 @@ export function findProblems(next: Output, previous?: Output): string[] {
       for (const skill of [legend.swap, legend.heal, legend.elite, ...legend.utilities]) needSkill(skill, legend.id)
     }
     for (const pet of file.pets ?? []) for (const skill of pet.skills) needSkill(skill.id, pet.name)
+    expect(id === 'Revenant' || file.races?.length === 5, `${id}: should have 5 races`)
+    for (const race of file.races ?? []) for (const skill of race.skills) needSkill(skill, race.name)
+    for (const trait of file.traits) for (const skill of trait.skills ?? []) needSkill(skill.id, trait.name)
+    for (const skill of UNLINKED[id] ?? []) needSkill(skill, 'unlinked')
   }
 
   for (const id of [...ARMOUR, ...TRINKETS]) {
