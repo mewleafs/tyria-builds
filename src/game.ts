@@ -27,6 +27,9 @@ export interface Profession {
   legends: ApiLegend[]
   pets: Map<number, Pet>
   races: ApiRace[]
+  /** The game's build codes name the profession by this number, and skills by their place in `palette`. */
+  code: number
+  palette: ProfessionFile['palette']
 }
 
 export async function fetchJson<T>(path: string): Promise<T> {
@@ -35,7 +38,7 @@ export async function fetchJson<T>(path: string): Promise<T> {
   return response.json()
 }
 
-export function toProfession({ profession, specializations, traits, skills, legends, pets, races }: ProfessionFile): Profession {
+export function toProfession({ profession, specializations, traits, skills, legends, pets, races, palette }: ProfessionFile): Profession {
   const byId = <T extends { id: number }>(records: T[]) => new Map(records.map((r) => [r.id, r]))
   return {
     id: profession.id,
@@ -49,6 +52,8 @@ export function toProfession({ profession, specializations, traits, skills, lege
     legends: legends ?? [],
     pets: byId((pets ?? []) as Pet[]),
     races: races ?? [],
+    code: profession.code,
+    palette,
   }
 }
 
