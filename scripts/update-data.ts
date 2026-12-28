@@ -18,12 +18,13 @@ const api = new Api()
 console.log('Downloading the game data in Spanish (about a minute)…')
 const previous = await load(DIR)
 
-const [professions, specializations, legends, pets, stats, skills, traits, items, skillsEn, traitsEn] =
+const [professions, specializations, legends, pets, races, stats, skills, traits, items, skillsEn, traitsEn] =
   await Promise.all([
     api.many<Raw['professions'][number]>('professions'),
     api.many<Raw['specializations'][number]>('specializations'),
     api.many<Raw['legends'][number]>('legends'),
     api.many<Raw['pets'][number]>('pets'),
+    api.many<Raw['races'][number]>('races'),
     api.many<Raw['stats'][number]>('itemstats'),
     api.many<ApiSkill>('skills'),
     api.many<ApiTrait>('traits'),
@@ -32,7 +33,7 @@ const [professions, specializations, legends, pets, stats, skills, traits, items
     api.many<ApiSkill>('skills', undefined, 'en'),
     api.many<ApiTrait>('traits', undefined, 'en'),
   ]).catch(giveUp)
-const next = buildOutput({ professions, specializations, legends, pets, stats, skills, traits, items })
+const next = buildOutput({ professions, specializations, legends, pets, races, stats, skills, traits, items })
 const upgrades = [...next.gear.runes, ...next.gear.sigils, ...next.gear.relics].map((u) => u.id)
 const itemsEn = await api.many<ApiItem>('items', upgrades, 'en').catch(giveUp)
 

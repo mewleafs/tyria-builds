@@ -27,7 +27,7 @@ A build is a path lit across the game's own paintings. The values live in `src/s
 - Traits that weren't chosen are dimmed, not hidden.
 
 ## Artwork
-- Official icons and paintings from `render.guildwars2.com`, and no AI-generated images.
+- Official icons and paintings from `render.guildwars2.com`, or from the Spanish wiki for the few it lacks. No AI-generated images.
 - The logo is a vector T of five hexagons, like a build's trait nodes (`src/components/Logo.tsx`, `public/favicon.svg`).
 
 ## Layout

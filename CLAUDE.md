@@ -25,7 +25,7 @@ Source: https://www.arena.net/en/legal/content-terms-of-use (version of 2025-10-
 - The tab title must say it is an unofficial fansite, and the footer must carry the copyright notice (text in `README.md`).
 - Their terms prohibit translating their content. The owner knows and accepts our own translations as a last resort (see "Game text" below).
 - Non-commercial. Discreet, non-gating ads are allowed; donations are not among the listed exceptions, so no donation button.
-- Don't redistribute their content as standalone assets. Load icons from `render.guildwars2.com`.
+- Don't redistribute their content as standalone assets. Load icons from `render.guildwars2.com`. The owner's exception: official icons that server lacks load from the Spanish wiki (`src/wiki-skills.ts`).
 
 ## Game text (source of truth, in this order)
 1. **The API's official Spanish.** It holds the in-game names and always wins.

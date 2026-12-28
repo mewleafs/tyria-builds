@@ -18,8 +18,8 @@ Version 1 is M1 to M6, PvE only.
 ## M3 · Build
 - [x] Profession, three specializations and traits
 - [x] Weapon sets with their skills, plus healing, utility and elite skills
-- [ ] Weaver's dual attunement skills, and each race's own skills
-- [ ] Profession mechanics: kits, pets, shrouds and the rest (attunements and legends are done)
+- [x] Weaver's dual attunement skills, and each race's own skills
+- [x] Profession mechanics: kits, pets, shrouds and the rest (attunements and legends are done)
 - [x] Skill and trait tooltips in Spanish
 
 ## M4 · Gear and stats

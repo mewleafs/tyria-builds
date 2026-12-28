@@ -3,6 +3,7 @@
 import type {
   ApiItem, ApiSkill, ApiStat, Fact, GearFile, Output, ProfessionFile, Raw, Slot, Stat, Upgrade,
 } from './types.ts'
+import { UNLINKED } from './unlinked.ts'
 
 /**
  * Labels the Spanish API leaves in English, with the wording the same API uses in Spanish on
@@ -57,24 +58,31 @@ function buildProfession(raw: Raw, id: string): ProfessionFile {
   const legends = id === 'Revenant' ? raw.legends : undefined
   const pets = id === 'Ranger' ? raw.pets : undefined
 
+  const races = id === 'Revenant' ? undefined : raw.races
+  const traits = raw.traits.filter((t) => traitIds.has(t.id)).sort(byId)
+
   const roots = [
     ...Object.values(profession.weapons).flatMap((w) => w.skills.map((s) => s.id)),
     ...profession.skills.map((s) => s.id),
     ...skills_by_palette.map(([, skill]) => skill),
     ...(legends ?? []).flatMap((l) => [l.swap, l.heal, l.elite, ...l.utilities]),
     ...(pets ?? []).flatMap((p) => p.skills.map((s) => s.id)),
+    ...(races ?? []).flatMap((r) => r.skills),
+    ...traits.flatMap((t) => (t.skills ?? []).map((s) => s.id)),
+    ...(UNLINKED[id] ?? []),
   ]
   return {
     profession,
     palette: skills_by_palette,
     specializations,
-    traits: raw.traits.filter((t) => traitIds.has(t.id)).sort(byId).map((trait) => ({
+    traits: traits.map((trait) => ({
       ...cleanFacts(trait),
       ...(trait.skills && { skills: trait.skills.map(cleanSkill) }),
     })),
     skills: reachable(raw.skills, roots).map(cleanSkill),
     ...(legends && { legends }),
     ...(pets && { pets }),
+    ...(races && { races }),
   }
 }
 

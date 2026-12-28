@@ -71,6 +71,13 @@ export interface ApiPet {
   [field: string]: unknown
 }
 
+/** A playable race, with the skills that only its characters can use. */
+export interface ApiRace {
+  id: string
+  name: string
+  skills: number[]
+}
+
 export interface ApiStat {
   id: number
   name: string
@@ -109,6 +116,7 @@ export interface Raw {
   traits: ApiTrait[]
   legends: ApiLegend[]
   pets: ApiPet[]
+  races: ApiRace[]
   stats: ApiStat[]
   items: ApiItem[]
 }
@@ -123,6 +131,8 @@ export interface ProfessionFile {
   skills: ApiSkill[]
   legends?: ApiLegend[]
   pets?: ApiPet[]
+  /** Revenants can't use racial skills. */
+  races?: ApiRace[]
 }
 
 export interface Stat {
