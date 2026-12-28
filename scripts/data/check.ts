@@ -96,6 +96,15 @@ export function findProblems(next: Output, previous?: Output): string[] {
   return problems
 }
 
+/** The site changes language without losing the build, so both must have the same records in the same order. */
+export function findDifferences(one: Output, other: Output): string[] {
+  const there: Lists = lists(other)
+  const idsOf = (records: Named[]) => JSON.stringify(records.map((r) => r.id))
+  return Object.entries<Named[]>(lists(one))
+    .filter(([name, records]) => idsOf(records) !== idsOf(there[name]))
+    .map(([name]) => `${name}: not the same ones in both languages`)
+}
+
 /** What was added, removed or changed, as lines to print. */
 export function describeChanges(next: Output, previous: Output): string[] {
   const before: Lists = lists(previous)

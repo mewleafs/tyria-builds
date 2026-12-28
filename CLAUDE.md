@@ -6,7 +6,7 @@ Guild Wars 2 build editor in Spanish, also in English, made to replace gw2skills
 - **Static site on GitHub Pages.** No server, accounts or database. A build is stored in its share link, after the `#`, with a format version number so old links keep working.
 - **Spanish first, English as the second language.** Everything on the site exists in both, and it opens in Spanish until the visitor switches. English is also the quick way to check a translation. Code, docs and commits are in English; the README is in Spanish.
 - **Follow the game's own patterns** (order, layout, names) wherever the game has one. Example: professions go in three rows by armour, heavy, medium and light.
-- **Saved data, never live API calls.** `npm run data` (about a minute) saves the data in `public/data`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
+- **Saved data, never live API calls.** `npm run data` (about two minutes) saves the data of both languages in `public/data/es` and `public/data/en`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
 - **Repository and address:** `mewleafs/tyria-builds`, published from the `publish` branch by `.github/workflows/publish.yml`. GitHub Pages redirects to the custom domain `tyriabuilds.com`. Paths are relative (`base: './'`), so the site works at the domain and at `mewleafs.github.io/tyria-builds`.
 - **PvE, PvP and WvW.** The PvP and WvW numbers come from the English wiki, which the owner accepts as the source of truth.
 - **Own code and design.** Don't copy code, layout or assets from gw2skills.net.
