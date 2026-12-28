@@ -9,6 +9,8 @@ export type Specialization = ApiSpecialization & { icon: string; background: str
 
 export interface ProfessionSummary {
   id: string
+  /** Its number in the game's build codes. */
+  code: number
   name: string
   icon_big: string
   /** An official painting of somebody of this profession. */

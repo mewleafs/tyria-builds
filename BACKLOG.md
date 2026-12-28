@@ -4,9 +4,6 @@ Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 
 ## Now
 - [ ] PvP and WvW: their values from the wiki, a mode selector that changes the numbers, PvP amulets and runes
-- [ ] Import and export the game's build codes (they carry no gear, so say so)
-- [ ] Clean view of a build for videos and screenshots
-- [ ] Credits: mewleafs, social links and email
 
 ## Owner
 - [ ] Check three doubtful totals in the game: the warrior's Great Fortitude, the engineer's Blast Shield and the evoker's fox and hare

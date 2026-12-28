@@ -1,10 +1,12 @@
 import type { CSSProperties } from 'react'
+import type { BuildCode } from '../build-code.ts'
 import type { Build, Profession, ProfessionSummary } from '../game.ts'
 import { byWeight } from '../gear.ts'
 import { t } from '../i18n.ts'
 import { race as raceName, RACE_IDS } from '../words.ts'
 import { Down, Options } from './Options.tsx'
 import { Popover } from './Popover.tsx'
+import { Paste } from './Share.tsx'
 
 const races = () => RACE_IDS.map((value) => ({ value, name: raceName(value) }))
 
@@ -54,9 +56,10 @@ export function Character({ professions, profession, build, onProfession, onRace
 }
 
 /** The first visit: who do you want to play? */
-export function Create({ professions, race, onRace, onProfession }: {
+export function Create({ professions, race, onCode, onRace, onProfession }: {
   professions: ProfessionSummary[]
   race: string | null
+  onCode: (code: BuildCode) => void
   onRace: (id: string | null) => void
   onProfession: (id: string) => void
 }) {
@@ -81,6 +84,10 @@ export function Create({ professions, race, onRace, onProfession }: {
             </button>
           ))}
         </div>
+      </section>
+      <section className="create-code">
+        <h2>{t('¿Tienes un código del juego?', 'Do you have a build code from the game?')}</h2>
+        <Paste onCode={onCode} />
       </section>
     </main>
   )

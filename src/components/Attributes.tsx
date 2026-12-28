@@ -12,10 +12,12 @@ const ORDER: Attribute[] = [
 ]
 
 /** The attributes with what is active right now. `children` go before them. */
-export function Attributes({ profession, now, stacks, children }: {
+export function Attributes({ profession, now, stacks, brief, children }: {
   profession: Profession
   now: Now
   stacks: Record<string, number>
+  /** Without what only helps while choosing. */
+  brief?: boolean
   children?: ReactNode
 }) {
   const { totals: sum, gives } = now
@@ -63,7 +65,7 @@ export function Attributes({ profession, now, stacks, children }: {
             </ul>
           </section>
         )}
-        {gives.size > 0 && (
+        {!brief && gives.size > 0 && (
           <section>
             <h3>{t('Bendiciones que da la build', 'Boons that the build gives')}</h3>
             <ul className="gives">
@@ -73,7 +75,7 @@ export function Attributes({ profession, now, stacks, children }: {
             </ul>
           </section>
         )}
-        {sum.situational.length > 0 && (
+        {!brief && sum.situational.length > 0 && (
           <p>
             {t('Sin contar lo que estos rasgos dan solo en ciertas situaciones: ', 'Not counting what these traits only give in certain situations: ')}
             {sum.situational.map((id) => profession.traits.get(id)!.name).join(', ')}.

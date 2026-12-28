@@ -1,0 +1,182 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import type { GearFile, Stat, Upgrade } from '../../scripts/data/types.ts'
+import type { Build, Profession } from '../game.ts'
+import { ARMOUR, BREATHER, findSlot, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
+import { say, t } from '../i18n.ts'
+import { now as nowOf, type Cell, type Now } from '../now.ts'
+import type { Play } from '../state.ts'
+import { petName, race, weapon } from '../words.ts'
+import { Attributes } from './Attributes.tsx'
+import { RELIC_AT, shortName, statName } from './Gear.tsx'
+import { Plain, weaponName } from './Hud.tsx'
+import { Logo } from './Logo.tsx'
+import { Strip } from './Traits.tsx'
+
+/** How long the pointer has to rest before the way out hides, so that it isn't in the picture. */
+const REST_MS = 2000
+
+/** The whole build on one screen and nothing to press, for videos and screenshots. */
+export function Clean({ profession, gear, build, now, play, onExit }: {
+  profession: Profession
+  gear: GearFile
+  build: Build
+  now: Now
+  play: Play
+  onExit: () => void
+}) {
+  const resting = useRest()
+  const fit = useFit()
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onExit() }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [onExit])
+
+  const { view } = now
+  const elite = build.specs.map((s) => profession.specializations.get(s?.id ?? 0)).find((s) => s?.elite)
+  const seen = (change: Partial<Play>) => nowOf(profession, build, { ...play, form: null, ...change }, gear)
+  const bars: { title: string; cells: Cell[] }[] = [
+    ...[0, 1].flatMap((set) => {
+      const title = weaponName(view.weapons[set])
+      return title ? [{ title, cells: seen({ set }).bar }] : []
+    }),
+    ...(profession.legends.length
+      ? [0, 1].flatMap((legend) => {
+        const own = profession.legends.find((l) => l.id === view.legends[legend])
+        return own ? [{ title: profession.skills.get(own.swap)!.name, cells: seen({ legend }).slots }] : []
+      })
+      : [{ title: t('Curación, utilidad y élite', 'Healing, utility and elite'), cells: now.slots }]),
+  ]
+  const pets = view.pets.flatMap((id) => (id === null ? [] : profession.pets.get(id) ?? []))
+
+  return (
+    <main
+      className="clean"
+      data-resting={resting || undefined}
+      data-fit={fit ? '' : undefined}
+      style={{ '--fit': fit, '--bars': bars.length + (pets.length ? 1 : 0) } as CSSProperties}
+    >
+      <header>
+        <img src={profession.icon} alt="" />
+        <div>
+          <h1>{elite?.name ?? profession.name}</h1>
+          <p>{[elite && profession.name, build.race && race(build.race), play.underwater && t('Bajo el agua', 'Underwater')].filter(Boolean).join(' · ')}</p>
+        </div>
+        <button type="button" className="button" onClick={onExit}>{t('Salir', 'Exit')} <kbd>Esc</kbd></button>
+        <p className="clean-brand"><Logo /><b>TyriaBuilds</b></p>
+      </header>
+      <div className="clean-main">
+        <div className="specs">
+          {build.specs.map((spec, line) => spec && <Strip key={line} profession={profession} spec={spec} />)}
+        </div>
+        <GearList profession={profession} gear={gear} view={view} />
+        <Attributes profession={profession} now={now} stacks={play.boons} brief />
+      </div>
+      <div className="clean-bars">
+        {bars.map(({ title, cells }, i) => (
+          <section key={i}>
+            <h2>{title}</h2>
+            <ul className="bar">{cells.map((cell) => <li key={cell.key}><Plain cell={{ key: cell.key, skill: cell.skill }} /></li>)}</ul>
+          </section>
+        ))}
+        {pets.length > 0 && (
+          <section>
+            <h2>{t('Mascotas', 'Pets')}</h2>
+            <ul className="bar">{pets.map((pet) => <li key={pet.id}><Plain cell={{ key: '', skill: pet, name: petName(pet.name) }} /></li>)}</ul>
+          </section>
+        )}
+      </div>
+    </main>
+  )
+}
+
+/** What each piece has, in the order of the game's panel. */
+function GearList({ profession, gear, view }: { profession: Profession; gear: GearFile; view: Build }) {
+  const statOf = (place: string) => gear.stats.find((s) => s.id === view.gear.stats[place])
+  const find = (list: Upgrade[], id: number | null) => list.find((u) => u.id === id)
+  const piece = ({ place, slot, name }: (typeof ARMOUR)[number]) => {
+    const icons = findSlot(gear, slot).icon
+    return <Line key={place} icon={icons[WEIGHTS[profession.id]] ?? icons.any} name={say(name)} stat={statOf(place)} />
+  }
+  const relic = find(gear.relics, view.gear.relic)
+  const runes = view.gear.runes.flatMap(({ id, count }) => {
+    const rune = find(gear.runes, id)
+    return rune ? [{ rune, count }] : []
+  })
+  return (
+    <section className="sheet clean-gear" aria-label={t('Equipo', 'Gear')}>
+      <ul>
+        {ARMOUR.map((p) => piece(view.underwater && p.place === 'Helm' ? BREATHER : p))}
+        {runes.map(({ rune, count }) => <Line key={rune.id} icon={rune.icon} plain name={t('Runas', 'Runes')} text={`${shortName(rune)} (${count})`} />)}
+      </ul>
+      <ul>
+        {TRINKETS.slice(0, RELIC_AT).map(piece)}
+        {relic && <Line icon={relic.icon} plain name={t('Reliquia', 'Relic')} text={shortName(relic)} />}
+        {TRINKETS.slice(RELIC_AT).map(piece)}
+      </ul>
+      {[0, 1].map((set) => (
+        <ul key={set}>
+          {weaponPieces(profession, view, set).map(({ place, slot, sigils }) => (
+            <Line key={place} icon={findSlot(gear, slot).icon.any} name={weapon(slot)} stat={statOf(place)}>
+              {sigils.flatMap((i) => find(gear.sigils, view.gear.sigils[set][i]) ?? []).map((sigil, i) => (
+                <span key={i} className="clean-sigil"><img src={sigil.icon} alt="" />{shortName(sigil)}</span>
+              ))}
+            </Line>
+          ))}
+        </ul>
+      ))}
+    </section>
+  )
+}
+
+function Line({ icon, name, stat, text, plain, children }: {
+  icon?: string
+  name: string
+  stat?: Stat
+  text?: string
+  plain?: boolean
+  children?: ReactNode
+}) {
+  return (
+    <li>
+      <img src={icon} alt="" className={plain ? 'plain' : undefined} />
+      <span><b>{text ?? (stat ? statName(stat) : t('Sin atributos', 'No stats'))}</b><small>{name}</small>{children}</span>
+    </li>
+  )
+}
+
+/** The size of the picture, and the narrowest window that still shows it whole. */
+const PICTURE = { width: 1600, height: 900, from: 1100 }
+
+/** How much to scale the picture so that it fills the window. Nothing where it would be too small to read. */
+function useFit() {
+  const measure = () => (innerWidth < PICTURE.from ? undefined : Math.min(innerWidth / PICTURE.width, innerHeight / PICTURE.height))
+  const [fit, setFit] = useState(measure)
+  useEffect(() => {
+    const onResize = () => setFit(measure())
+    addEventListener('resize', onResize)
+    return () => removeEventListener('resize', onResize)
+  }, [])
+  return fit
+}
+
+/** True after a while without moving the mouse. A finger never makes it true. */
+function useRest() {
+  const [resting, setResting] = useState(false)
+  useEffect(() => {
+    if (!matchMedia('(hover: hover)').matches) return
+    let timer = setTimeout(() => setResting(true), REST_MS)
+    const wake = () => {
+      setResting(false)
+      clearTimeout(timer)
+      timer = setTimeout(() => setResting(true), REST_MS)
+    }
+    const events = ['pointermove', 'pointerdown', 'keydown'] as const
+    for (const event of events) addEventListener(event, wake)
+    return () => {
+      clearTimeout(timer)
+      for (const event of events) removeEventListener(event, wake)
+    }
+  }, [])
+  return resting
+}

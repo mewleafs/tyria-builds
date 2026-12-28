@@ -210,6 +210,9 @@ A raised number is green, with the icon of what raises it beside its name; "Acti
 ### Details
 A box on hover or keyboard focus. On touch, a bottom sheet for what isn't a chooser. Green facts are the ones the build changes.
 
+### Clean view
+The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere; under 1100 pixels wide it stacks like the phone layout. Only the chosen traits are named. Nothing in it changes the build, and the exit button fades while the mouse rests.
+
 ### Buttons, segments and tabs
 - **Button:** `panel` with an `edge` border; `raised` with a gold border on hover; 45% opacity when disabled.
 - **Segments:** joined buttons for one choice out of a few. The active one is `raised`, bold, with a gold border. The language switch (ES/EN) is a small one at the end of the header; on phones it sits beside the build's name.

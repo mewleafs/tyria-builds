@@ -299,7 +299,7 @@ function Face({ cell: { key, skill, empty, name }, change }: { cell: KeyCell; ch
 }
 
 /** A skill that comes with something else, such as a weapon: only to read about it. */
-function Plain({ cell }: { cell: KeyCell }) {
+export function Plain({ cell }: { cell: KeyCell }) {
   const details = useDetails()
   if (!cell.skill) return <span className="skill empty"><Face cell={cell} /></span>
   return <button type="button" className="skill" {...details(cell.skill)}><Face cell={cell} /></button>

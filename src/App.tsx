@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GearFile, ProfessionFile } from '../scripts/data/types.ts'
 import { Attributes } from './components/Attributes.tsx'
+import { fromCode, type BuildCode } from './build-code.ts'
 import { Character, Create } from './components/Character.tsx'
+import { Clean } from './components/Clean.tsx'
 import { Gear } from './components/Gear.tsx'
 import { Boons, Environment, Hud, weaponName, type HudProps } from './components/Hud.tsx'
 import { Logo } from './components/Logo.tsx'
 import { usePhone } from './components/Popover.tsx'
+import { Share } from './components/Share.tsx'
 import { TooltipProvider, type Live } from './components/Tooltip.tsx'
 import { Traits } from './components/Traits.tsx'
 import { emptyBuild, fetchJson, fromView, setRace, toProfession, type Build, type Profession, type ProfessionSummary } from './game.ts'
@@ -37,6 +40,12 @@ const VIEWS: Record<View, Pair> = {
 const opened = fromLink(location.hash)
 const UNDO_LIMIT = 100
 
+interface Waiting {
+  profession: string
+  /** What the link or the code says, still to be checked with `restore`. */
+  read: (profession: Profession) => unknown
+}
+
 export function App() {
   const [data, setData] = useState<Data>()
   /** The language asked for. The page stays in the old one until its data is here. */
@@ -51,7 +60,8 @@ export function App() {
   const [attempt, setAttempt] = useState(0)
   const phone = usePhone()
   /** A build from a link that still waits for its profession's data. */
-  const waiting = useRef(opened)
+  const waiting = useRef<Waiting | undefined>(opened && { profession: opened.profession, read: () => opened.stored })
+  const [clean, setClean] = useState(false)
 
   const show = (build: Build, id = chosen!) => {
     setBuilds((all) => ({ ...all, [id]: build }))
@@ -66,6 +76,7 @@ export function App() {
     setPast([])
     setPlay(newPlay())
     setView('traits')
+    setClean(false)
   }
 
   useEffect(() => {
@@ -83,7 +94,7 @@ export function App() {
       setData({ lang: language, index, gear, professions })
       if (chosen && !exists) return start()
       if (chosen && waiting.current?.profession === chosen) {
-        show(restore(professions[chosen], gear, waiting.current.stored))
+        show(restore(professions[chosen], gear, waiting.current.read(professions[chosen])))
         waiting.current = undefined
       }
     }
@@ -114,7 +125,8 @@ export function App() {
       const next = fromLink(location.hash)
       if (!next) return start()
       const known = data?.professions[next.profession]
-      waiting.current = known && gear ? undefined : next
+      waiting.current = known && gear ? undefined : { profession: next.profession, read: () => next.stored }
+      setClean(false)
       if (known && gear) show(restore(known, gear, next.stored), next.profession)
       setChosen(next.profession)
     }
@@ -144,7 +156,7 @@ export function App() {
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || (e.target as Element).matches('input[type=search]')) return
+      if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || (e.target as Element).matches('input:not([type=range])')) return
       e.preventDefault()
       undo()
     }
@@ -167,6 +179,18 @@ export function App() {
     setPlay((p) => ({ ...newPlay(), underwater: p.underwater, boons: p.boons }))
   }
 
+  /** A code for another profession goes to that one's build, and Back returns to this one. */
+  const openCode = (code: BuildCode) => {
+    const id = index?.professions.find((p) => p.code === code.profession)?.id
+    if (!id || !gear) return
+    if (id === chosen) return setBuild(restore(profession!, gear, fromCode(profession!, code, build!)))
+    const read = (p: Profession) => fromCode(p, code, { ...(builds[id] ?? emptyBuild()), race })
+    const known = data?.professions[id]
+    pickProfession(id)
+    if (known) show(restore(known, gear, read(known)), id)
+    else waiting.current = { profession: id, read }
+  }
+
   const live = useMemo<Live | null>(() => (profession && now && gear ? {
     traits: new Set(activeTraits(profession, now.view)),
     power: now.totals.attributes.Power,
@@ -178,6 +202,9 @@ export function App() {
   return (
     <TooltipProvider live={live}>
       <Filters />
+      {clean && profession && build && now && gear ? (
+        <Clean profession={profession} gear={gear} build={build} now={now} play={play} onExit={() => setClean(false)} />
+      ) : (
       <div className="app" data-view={shownView}>
         <header className="top">
           <a className="brand" href="./" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (chosen) startAgain() }}>
@@ -200,6 +227,7 @@ export function App() {
               <div className="actions">
                 <button type="button" className="button" disabled={!undoable.length} onClick={undo}>{t('Deshacer', 'Undo')}</button>
                 <button type="button" className="button" onClick={startAgain}>{t('Nueva build', 'New build')}</button>
+                <Share profession={profession} build={build} onCode={openCode} onClean={() => { setClean(true); scrollTo(0, 0) }} />
               </div>
             </>
           )}
@@ -212,7 +240,7 @@ export function App() {
             <button type="button" className="button" onClick={() => setAttempt(attempt + 1)}>{t('Reintentar', 'Try again')}</button>
           </main>
         ) : !chosen && index ? (
-          <Create professions={index.professions} race={race} onRace={setRaceChoice} onProfession={pickProfession} />
+          <Create professions={index.professions} race={race} onCode={openCode} onRace={setRaceChoice} onProfession={pickProfession} />
         ) : profession && build && now && gear ? (
           <Editor
             key={profession.id}
@@ -225,8 +253,10 @@ export function App() {
           />
         ) : <main className="loading" role="status"><span className="sr-only">{t('Cargando…', 'Loading…')}</span><i /><i /><i /></main>}
       </div>
+      )}
 
       <footer className="legal">
+        <Credits />
         <p>
           {t(
             'TyriaBuilds es un fansite no oficial, sin afiliación con ArenaNet ni NCSOFT.',
@@ -265,6 +295,27 @@ function Editor({ view, phone, ...props }: HudProps & { view: View; phone: boole
       </main>
       {(!phone || view === 'skills') && <Hud {...props} />}
     </>
+  )
+}
+
+const SOCIALS = {
+  YouTube: 'https://youtube.com/@mewleafs',
+  Twitch: 'https://twitch.tv/mewleafs',
+  X: 'https://x.com/mewleafs',
+  Instagram: 'https://instagram.com/mewleafs',
+  Discord: 'https://discord.gg/WdSypQ3vn2',
+}
+const EMAIL = 'mewleaf1@gmail.com'
+
+function Credits() {
+  return (
+    <div className="credits">
+      <p>{t('Creado por', 'Created by')} <b>mewleafs</b></p>
+      <ul>
+        {Object.entries(SOCIALS).map(([name, url]) => <li key={name}><a href={url} target="_blank" rel="noopener me">{name}</a></li>)}
+        <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
+      </ul>
+    </div>
   )
 }
 

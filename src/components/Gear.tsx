@@ -24,7 +24,7 @@ interface Props {
 }
 
 /** The game's panel has the relic between the accessories and the amulet. */
-const RELIC_AT = 3
+export const RELIC_AT = 3
 
 /** What the middle is showing. */
 type Selection =
@@ -35,8 +35,8 @@ type Selection =
   | { kind: 'sigil'; underwater: boolean; set: number; index: number }
   | { kind: 'relic' }
 
-const statName = (stat: Stat) => nameOfStat(stat.name)
-const shortName = (upgrade: Upgrade) => upgradeName(upgrade.name)
+export const statName = (stat: Stat) => nameOfStat(stat.name)
+export const shortName = (upgrade: Upgrade) => upgradeName(upgrade.name)
 
 /** The attributes of a combination, the strongest first. */
 function statText({ attributes }: Stat): string {

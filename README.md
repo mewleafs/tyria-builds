@@ -2,7 +2,7 @@
 
 **Editor de builds de Guild Wars 2 en español, y también en inglés (fansite no oficial).**
 
-Elige profesión, especializaciones, habilidades, armas y equipo, mira tus atributos al momento y comparte la build con un enlace. Gratis y sin cuenta.
+Elige profesión, especializaciones, habilidades, armas y equipo, mira tus atributos al momento y comparte la build con un enlace o con el código del juego. La vista limpia la muestra entera en una pantalla, para videos y capturas. Gratis y sin cuenta.
 
 Lo que falta está en [BACKLOG.md](BACKLOG.md) y lo que ya está hecho, en [CHANGELOG.md](CHANGELOG.md).
 
