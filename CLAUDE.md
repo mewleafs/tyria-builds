@@ -14,7 +14,7 @@ Guild Wars 2 build editor in Spanish, also in English, made to replace gw2skills
 - **Nothing personal in the repository.** No paths, names or details of the owner's computer or other projects, in files or commits. The only name is mewleafs, with the public email and social links in the footer.
 - **Never push or publish without the owner's word.** New work is shown locally first (`npm run dev`), for the owner to judge. "Push" means pushing to `main`, which doesn't touch the site. "Publish" means merging `main` into `publish` and pushing that branch, which updates the live site.
 - **Stack:** Vite + TypeScript + React.
-- **Stages:** alpha until the site is published, then open beta, then full release. In alpha the link format can change freely; from the open beta on, old links must keep working (`src/link.ts` says how).
+- **Stages:** alpha, open beta since the first publish of the editor (2026-12-28), then full release. Old links must keep working (`src/link.ts` says how).
 - **The link format is public**, in `docs/links.md`. Any change to `src/link.ts` goes there too; `tests/links-doc.test.ts` checks it.
 
 ## Brand

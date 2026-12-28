@@ -3,8 +3,8 @@
 //   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>
 //
 // The 1 is the version. Sections go between dots and their values between dashes, in base 36; nothing means not chosen.
-// While the site is in alpha the format can change freely. From the open beta on, links must keep working: only add to
-// the end of these lists and of each section, and for any other change use a new version and keep reading the old one.
+// Links must keep working since the open beta (2026-12-28): only add to the end of these lists and of each section, and
+// for any other change use a new version and keep reading the old one.
 
 import type { Build } from './game.ts'
 import type { Mode } from './modes.ts'

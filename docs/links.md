@@ -14,7 +14,7 @@ A link opens in Spanish, or in the language that the visitor chose before. To op
 #<Profession>.1.<race>.<specializations>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>
 ```
 
-- `1` is the version of the format. TyriaBuilds is in alpha, so the format can still change and leave old links behind. This page always describes the current one.
+- `1` is the version of the format. TyriaBuilds is in open beta: the format can grow, but links made since then keep working. This page always describes the current one.
 - Dots separate sections, and dashes separate the values of a section.
 - Numbers are in **base 36**, in lower case: `161` is `4h`.
 - An empty value means that nothing is chosen. Empty values at the end of a section can be left out, and so can empty sections at the end of the link: `#Thief.1` is a thief with nothing chosen.

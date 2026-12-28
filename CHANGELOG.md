@@ -4,6 +4,8 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 
 ## 2026-12-28
 
+Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
+
 ### The editor
 - A ranger's hammer lets you pick the usual or the unleashed version of skills 2 to 5, one by one, unless the build is an untamed's. The link and the game's build code keep the choice. An untamed changes them all at once with "Unleash Ranger", which before only changed skill 1.
 - The vindicator's Alliance Tactics is a plain switch: the red skills no longer show the blue ones as their next step, and the key itself goes back. Changing weapons leaves it as it is.
