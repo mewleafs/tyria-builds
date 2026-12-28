@@ -136,6 +136,8 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
                 {row >= 0 && <path d={curve(rowAt(row), MIDDLE)} vectorEffect="non-scaling-stroke" />}
               </svg>
             )}
+            {/* On a phone only the chosen one has room for its name, under its column. */}
+            <p className="picked" aria-hidden="true">{row >= 0 && <Words>{majors[row].name}</Words>}</p>
           </div>
         )
       })}

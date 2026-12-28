@@ -7,9 +7,9 @@ import { ATTRIBUTE_ICONS } from '../icons.ts'
 import { now as nowOf, type Cell, type Now } from '../now.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
-import { petName, race, weapon } from '../words.ts'
+import { petName, weapon } from '../words.ts'
 import { Attributes } from './Attributes.tsx'
-import { MODES } from './Character.tsx'
+import { whoIs } from './Character.tsx'
 import { exoticText, infusionText, RELIC_AT, shortName, statName } from './Gear.tsx'
 import { Plain, weaponName } from './Hud.tsx'
 import { Logo } from './Logo.tsx'
@@ -37,7 +37,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   }, [onExit])
 
   const { view } = now
-  const elite = build.specs.map((s) => profession.specializations.get(s?.id ?? 0)).find((s) => s?.elite)
+  const who = whoIs(profession, build)
   const seen = (change: Partial<Play>) => nowOf(profession, build, { ...play, form: null, steps: {}, ...change }, gear)
   const bars: { title: string; cells: Cell[] }[] = [
     ...[0, 1].flatMap((set) => {
@@ -63,8 +63,8 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
       <header>
         <img src={profession.icon} alt="" />
         <div>
-          <h1>{elite?.name ?? profession.name}</h1>
-          <p>{[MODES[build.mode], elite && profession.name, build.race && race(build.race), play.underwater && t('Bajo el agua', 'Underwater')].filter(Boolean).join(' · ')}</p>
+          <h1>{who.name}</h1>
+          <p>{[...who.rest, ...(play.underwater ? [t('Bajo el agua', 'Underwater')] : [])].join(' · ')}</p>
         </div>
         <button type="button" className="button" onClick={onExit}>{t('Salir', 'Exit')} <kbd>Esc</kbd></button>
         <p className="clean-brand"><Logo /><b>TyriaBuilds</b></p>

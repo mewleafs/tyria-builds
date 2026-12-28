@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GearFile, ProfessionFile } from '../scripts/data/types.ts'
 import { Attributes } from './components/Attributes.tsx'
 import { fromCode, type BuildCode } from './build-code.ts'
-import { Character, Create } from './components/Character.tsx'
+import { Character, CharacterName, Create, Menu } from './components/Character.tsx'
 import { Clean } from './components/Clean.tsx'
 import { Gains } from './components/Gains.tsx'
 import { Gear } from './components/Gear.tsx'
-import { Environment, Hud, weaponName, type HudProps } from './components/Hud.tsx'
+import { Environment, Hud, SkillStrip, weaponName, type HudProps } from './components/Hud.tsx'
 import { Logo } from './components/Logo.tsx'
 import { PvpGear } from './components/PvpGear.tsx'
 import { usePhone } from './components/Popover.tsx'
@@ -225,6 +225,17 @@ export function App() {
     strength: (info) => strengthOf(profession, now.view, gear, play.set, info as { slot?: unknown }),
   } : null), [profession, now, gear, play.set])
 
+  const character = profession && build && index && {
+    professions: index.professions,
+    profession,
+    build,
+    onProfession: pickProfession,
+    onRace: (id: string | null) => setBuild(setRace(profession, build, id)),
+    onMode: (next: Mode) => setBuild(setMode(profession, build, next)),
+  }
+  const languages = <Languages chosen={language} onChoose={(next) => { rememberLang(next); setLanguage(next) }} />
+  const openView = (next: View) => { setView(next); scrollTo(0, 0) }
+
   const shownView: View = phone || view === 'gear' ? view : 'traits'
 
   return (
@@ -242,25 +253,23 @@ export function App() {
               <p>{t('Fansite no oficial de Guild\u00A0Wars\u00A02', 'Unofficial Guild\u00A0Wars\u00A02 fansite')}</p>
             </div>
           </a>
-          {profession && build && index && (
+          {character && (
             <>
-              <Character
-                professions={index.professions}
-                profession={profession}
-                build={build}
-                onProfession={pickProfession}
-                onRace={(id) => setBuild(setRace(profession, build, id))}
-                onMode={(next) => setBuild(setMode(profession, build, next))}
-              />
-              <Views phone={phone} view={shownView} onView={setView} />
+              {phone ? <CharacterName {...character} /> : <Character {...character} />}
+              <Views phone={phone} view={shownView} onView={openView} />
               <div className="actions">
-                <button type="button" className="button" disabled={!undoable.length} onClick={undo}>{t('Deshacer', 'Undo')}</button>
-                <button type="button" className="button" onClick={startAgain}>{t('Nueva build', 'New build')}</button>
-                <Share profession={profession} build={build} onCode={openCode} onClean={() => { setClean(true); scrollTo(0, 0) }} />
+                {!phone && (
+                  <>
+                    <button type="button" className="button" disabled={!undoable.length} onClick={undo}>{t('Deshacer', 'Undo')}</button>
+                    <button type="button" className="button" onClick={startAgain}>{t('Nueva build', 'New build')}</button>
+                  </>
+                )}
+                <Share profession={character.profession} build={character.build} onCode={openCode} onClean={() => { setClean(true); scrollTo(0, 0) }} />
+                {phone && <Menu {...character} onUndo={undoable.length ? undo : undefined} onNew={startAgain}>{languages}</Menu>}
               </div>
             </>
           )}
-          <Languages chosen={language} onChoose={(next) => { rememberLang(next); setLanguage(next) }} />
+          {!(phone && character) && languages}
         </header>
 
         {failed ? (
@@ -282,6 +291,7 @@ export function App() {
             onBuild={setBuild}
             onView={(next) => setBuild(fromView(build, next))}
             onPlay={setPlay}
+            onSkills={() => openView('skills')}
           />
         ) : <main className="loading" role="status"><span className="sr-only">{t('Cargando…', 'Loading…')}</span><i /><i /><i /></main>}
       </div>
@@ -309,7 +319,7 @@ export function App() {
   )
 }
 
-function Editor({ view, phone, ...props }: HudProps & { view: View; phone: boolean }) {
+function Editor({ view, phone, onSkills, ...props }: HudProps & { view: View; phone: boolean; onSkills: () => void }) {
   const { profession, gear, build, now, play, onBuild, onView, onPlay } = props
   return (
     <>
@@ -329,6 +339,7 @@ function Editor({ view, phone, ...props }: HudProps & { view: View; phone: boole
         )}
       </main>
       {(!phone || view === 'skills') && <Hud {...props} />}
+      {phone && (view === 'traits' || view === 'gear') && <SkillStrip now={now} onOpen={onSkills} />}
     </>
   )
 }
@@ -391,7 +402,7 @@ function Views({ phone, view, onView }: { phone: boolean; view: View; onView: (v
       }}
     >
       {shown.map((v) => (
-        <button key={v} type="button" role="tab" data-tab={v} aria-selected={v === view} tabIndex={v === view ? 0 : -1} onClick={() => { onView(v); scrollTo(0, 0) }}>
+        <button key={v} type="button" role="tab" data-tab={v} aria-selected={v === view} tabIndex={v === view ? 0 : -1} onClick={() => onView(v)}>
           {say(VIEWS[v])}
         </button>
       ))}

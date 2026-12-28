@@ -7,6 +7,11 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- Closer to the game on a phone, after feedback that it wasn't clear there:
+  - Skills 1 to 0 are always in sight, in a slim row over the tabs of traits and gear. A tap opens the whole bar.
+  - Each specialization is a strip as in the game, with the line that joins the chosen traits, and the three take about one screen instead of two. Only the chosen traits show their name; a tap says the others'. From 40rem wide every name shows, as on a computer.
+  - The skills view follows the game's order: weapon sets side by side, then legends or pets, boons, the profession's keys and the ten skills together. Land and water go last. The way out of a form takes the row over the tabs, so nothing moves.
+  - The header is about half as high: who it is and "Compartir". Undo, new build, mode, race, profession and language are in "Menú".
 - Links are about half as long, and after the profession they only have letters and numbers. The ones from before still open, and turn into short ones. `docs/links.md` explains both formats: the long one is still the one to make links by hand.
 - The skill bar keeps its size when a form such as berserk or a shroud opens: the room for its "Salir" strip and for longer skill names is always there. On wide screens the strip goes over the weapon sets, which no longer move. Only names of four lines, such as some of the firebrand's and the bladesworn's, still push it a little.
 - The footer invites people to write with feedback or bugs.

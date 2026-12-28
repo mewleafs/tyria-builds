@@ -275,7 +275,8 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .minor::before { content: ''; position: absolute; inset: 0; background: var(--prof); }
 .minor img { position: relative; width: calc(100% - 4px); height: calc(100% - 4px); margin: 2px; object-fit: cover; background: var(--deep); }
 .path { width: 1.5rem; height: 9rem; overflow: visible; fill: none; stroke: var(--prof); stroke-width: 2; }
-.path:last-child { width: 1.25rem; }
+.majors + .path { width: 1.25rem; }
+.picked { display: none; }
 .majors { display: grid; gap: 0.3rem; }
 .majors button { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr); gap: 0.6rem; align-items: center; height: 2.7rem; line-height: 1.02; color: var(--soft); }
 .majors img { width: 2.7rem; height: 2.7rem; border: 1px solid #000; border-radius: var(--radius); filter: grayscale(0.85) brightness(0.65); transition: filter 0.2s; }
@@ -285,7 +286,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .majors [aria-pressed='true'] { color: var(--ink); font-weight: 700; }
 .majors [aria-pressed='true'] img { filter: none; box-shadow: 0 0 0 2px var(--prof); border-color: transparent; }
 /* One frame around the chosen trait and its name, so that the path goes from frame to frame and no name cuts it. */
-@media (min-width: 56rem) {
+@media (min-width: 40rem) {
   .tier:last-child { grid-template-columns: 2.75rem 1.5rem minmax(0, 1fr); }
   /* A name of three lines makes its frame grow over the gaps, without moving the rows or the path. */
   .majors { grid-template-rows: repeat(3, 2.7rem); align-items: center; }
@@ -293,11 +294,11 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
   .majors [aria-pressed='true'] img { height: 100%; min-height: 2.7rem; object-fit: cover; border-radius: var(--radius) 0 0 var(--radius); box-shadow: none; }
 }
 /* Where a column is narrow, the path gives its room to the names. */
-@media (min-width: 56rem) and (max-width: 70rem), (min-width: 80rem) and (max-width: 92rem) {
+@media (min-width: 40rem) and (max-width: 70rem), (min-width: 80rem) and (max-width: 92rem) {
   .tier { grid-template-columns: 2.75rem 1.125rem minmax(0, 1fr) 0.875rem; }
   .tier:last-child { grid-template-columns: 2.75rem 1.125rem minmax(0, 1fr); }
   .path { width: 1.125rem; }
-  .path:last-child { width: 0.875rem; }
+  .majors + .path { width: 0.875rem; }
   .majors [aria-pressed='true'] { font-size: 0.9375rem; }
 }
 
@@ -695,11 +696,11 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean[data-fit] .specs { grid-template-rows: none; grid-auto-rows: minmax(9rem, 1fr); }
 .clean[data-fit] .spec { grid-template-columns: 9rem repeat(3, minmax(0, 1fr)); padding-right: 0.5rem; }
 .clean[data-fit] .tier { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr) 0.875rem; }
-.clean[data-fit] .path:last-child { width: 0.875rem; }
+.clean[data-fit] .majors + .path { width: 0.875rem; }
 .clean[data-fit] .majors button { column-gap: 0.4rem; }
 .clean[data-fit] .tier:last-child { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr); padding-right: 0.25rem; }
 .clean[data-fit] .minor { width: 2.5rem; height: 2.5rem; }
-.clean[data-fit] .path:not(:last-child) { width: 1.125rem; }
+.clean[data-fit] .minor + .path { width: 1.125rem; }
 .clean[data-fit] .majors [aria-pressed='false'] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .clean[data-fit] .stats { display: flex; }
 .clean[data-fit] .stats::before { display: block; }
@@ -770,22 +771,25 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 
 /* Phone, and tablet held upright: one part at a time, chosen at the bottom of the screen. */
 @media (max-width: 55.99rem) {
-  :root { --cell: minmax(0, 1fr); scrollbar-gutter: auto; }
-  .app { padding-bottom: 4rem; }
-  .legal { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
-  .top { position: relative; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+  :root { --cell: minmax(0, 1fr); --tabs: 3.25rem; --strip: 3rem; scrollbar-gutter: auto; }
+  .app { padding-bottom: 1rem; }
+  .legal { padding-bottom: calc(var(--tabs) + 1.5rem + env(safe-area-inset-bottom)); }
+  .app:has(.skill-strip) + .legal { padding-bottom: calc(var(--tabs) + var(--strip) + 1.5rem + env(safe-area-inset-bottom)); }
+  .top { position: relative; flex-wrap: wrap; gap: 0.375rem 0.5rem; }
   .brand { flex: 1; }
   .brand .logo { height: 2.25rem; }
   .brand h1 { font-size: 1.25rem; }
-  .app:has(.who) .brand > div { display: block; }
-  .actions { order: 2; width: 100%; }
-  .actions > * { flex: 1; }
-  .actions .button { min-height: 2.5rem; justify-content: center; }
-  .who { order: 3; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.375rem 0.625rem; }
+  .actions .button { min-height: 2.5rem; }
+  .who { order: 1; width: 100%; gap: 0.625rem; }
   .who > img { width: 2.25rem; height: 2.25rem; }
-  .who > div { display: contents; }
-  .who > div > div { grid-column: 1 / -1; flex-wrap: wrap; margin: 0; }
-  .drop { min-height: 2.5rem; padding-inline: 0.75rem; }
+  .who h2 { font-size: 1.375rem; }
+  .who p { line-height: 1.1; color: var(--soft); }
+  .menu { display: grid; gap: 1.125rem; }
+  .menu section { display: grid; gap: 0.5rem; }
+  .menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .menu .segments { flex-wrap: wrap; }
+  .menu .segments img { width: 1.5rem; height: 1.5rem; }
+  .menu .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .views {
     position: fixed;
     inset: auto 0 0;
@@ -795,7 +799,23 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
     background: var(--hud);
     border-top: 1px solid var(--edge);
   }
-  .views button { flex: 1; padding: 1rem 0; font-size: 1.0625rem; text-align: center; }
+  .views button { flex: 1; height: var(--tabs); padding: 0; font-size: 1.0625rem; text-align: center; }
+  .skill-strip {
+    position: fixed;
+    inset: auto 0 calc(var(--tabs) + env(safe-area-inset-bottom));
+    z-index: 9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    height: var(--strip);
+    padding: 0 var(--side);
+    background: var(--hud);
+    border-top: 1px solid var(--edge);
+  }
+  .skill-strip span { flex: 1; max-width: 13rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.1875rem; }
+  .skill-strip :is(img, .hole) { width: 100%; max-width: 2.25rem; aspect-ratio: 1; margin: auto; border-radius: var(--radius); }
+  .skill-strip:focus-visible { outline-offset: -3px; }
   .views [aria-selected='true']::before { inset: 0.5rem 0.25rem; }
 
   .professions { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
@@ -810,15 +830,13 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .sheet, .stats-table, .stats-notes { padding-inline: var(--side); }
   .stats-table { order: 0; }
 
-  .specs { grid-template-rows: none; gap: 0.75rem; }
-  .spec { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.5rem; padding: 0 0.5rem 0.75rem; }
-  .spec::before { background: linear-gradient(transparent 1rem, oklch(0.165 0.01 55 / 0.86) 6.5rem), var(--art) 0 calc(var(--paint) * -0.118) / var(--paint) auto no-repeat; --paint: max(62rem, 160vw); }
-  .spec-name { grid-column: 1 / -1; min-height: 5.75rem; padding-inline: 0.25rem; }
-  .spec-name span { min-height: 2rem; }
-  .tier { grid-template-columns: minmax(0, 1fr); justify-items: center; align-self: start; gap: 0.5rem; }
-  .path { display: none; }
-  .majors { width: 100%; gap: 0.5rem; }
-  .majors button { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 0.25rem; height: auto; min-height: 5.25rem; text-align: center; font-size: 0.9375rem; }
+  .sheet { padding-top: 0.625rem; }
+  .specs { grid-template-rows: none; gap: 0.375rem; }
+  /* The game's strip: its name goes on top, to leave the whole width to the traits. */
+  .spec { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; padding: 0 0.5rem 0.375rem; }
+  .spec::before { background: linear-gradient(oklch(0.165 0.01 55 / 0.25), oklch(0.165 0.01 55 / 0.78) 2.75rem), var(--art) left bottom / auto 190% no-repeat; }
+  .spec-name { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; min-height: 2.25rem; padding: 0.1875rem 0.25rem; }
+  .spec-name b { font-size: 1.1875rem; }
   .spec-empty { padding: 0.875rem 0.75rem; }
   .spec-empty .options-list { gap: 0.875rem; }
   .spec-empty .options-list > div:has(h3) { display: block; }
@@ -845,18 +863,25 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .languages button { min-height: 2.5rem; min-width: 2.75rem; }
   .clean header kbd { display: none; }
 
-  .hud { position: relative; flex: 1; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  /* In the game's order: what is in use, the boons, the keys and the ten skills together. Land and water go last. */
+  .hud { position: relative; flex: 1; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   .hud > * { grid-area: auto; }
-  .hud-left, .hud-right { grid-template-rows: none; }
-  .hud-weapons, .hud-side { max-width: none; padding: 0; justify-self: stretch; grid-template-columns: minmax(0, 1fr); }
-  .hud-left, .hud-right { width: 100%; justify-self: stretch; }
-  .hud-side { order: -1; }
+  .hud-weapons, .hud-left, .hud-right, .hud-side { display: contents; }
+  .hud :is(.gains, .keys, .bar, .segments, .hud-side > .button) { grid-column: 1 / -1; }
+  /* The way out of a form takes the strip's place, so that opening one moves nothing. */
+  .hud .form { position: fixed; inset: auto 0 calc(var(--tabs) + env(safe-area-inset-bottom)); min-height: var(--strip); padding-inline: var(--side); border-width: 1px 0 0; border-radius: 0; }
+  .hud .form:empty { display: none; }
+  .app:has(.form:not(:empty)) + .legal { padding-bottom: calc(var(--tabs) + var(--strip) + 1.5rem + env(safe-area-inset-bottom)); }
+  .hud .gains { order: 1; margin-block: 0.5rem; }
+  .hud .keys { order: 2; }
+  .hud .bar { order: 3; }
+  .hud :is(.segments, .hud-side > .button) { order: 4; }
   .plate-use { min-height: 3rem; }
   .plate-change { width: 2.75rem; }
   .orb { display: none; }
   .use { min-height: 1.75rem; }
-  .gains { --gain: 2.75rem; min-height: 0; }
-  .gains ul { gap: 0.5rem; }
+  .gains { --gain: 2.1875rem; min-height: 0; }
+  .gains ul { gap: 0.25rem; }
   .gains li { width: var(--gain); }
 }
 
@@ -871,8 +896,28 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .professions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .professions button { flex-direction: column; justify-content: center; min-height: 7.75rem; padding: 0.5rem 0.25rem 0.5rem 34%; font-size: 1.125rem; text-align: center; }
   .stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
-  .hud-weapons, .hud-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .majors button { font-size: 1.0625rem; }
+}
+
+/* A phone: only the chosen traits have room for their name, under their column. A tap says the others'. */
+@media (max-width: 39.99rem) {
+  .tier { grid-template-columns: 2.125rem minmax(0.625rem, 1fr) 2.25rem minmax(0.625rem, 1fr); }
+  .tier:last-child { padding-right: 0.625rem; grid-template-columns: 2.125rem minmax(0.625rem, 1fr) 2.25rem; }
+  .minor { width: 2.125rem; height: 2.125rem; }
+  .tier .path { width: 100%; height: 7.5rem; }
+  .majors { gap: 0.25rem; }
+  .majors button { display: block; height: 2.25rem; }
+  .majors img { width: 2.25rem; height: 2.25rem; }
+  .majors span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .picked { display: block; grid-column: 1 / -1; min-height: 2.1em; margin-top: 0.25rem; padding-inline: 0.125rem; font-size: 0.9375rem; font-weight: 700; line-height: 1.05; text-align: center; }
+  /* Two plates side by side: the icons go beside the number, over the name. */
+  .hud .plate { align-self: stretch; }
+  .hud .plate-use { grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 0.125rem 0.5rem; padding-block: 0.25rem; }
+  .hud .plate-use > span:not(.plate-icons) { order: 1; grid-column: 1 / -1; }
+}
+
+/* The smallest phones: the logo without its name leaves the header in two rows. */
+@media (max-width: 21.99rem) {
+  .app:has(.who) .brand > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -11,7 +11,7 @@ import type { Play } from '../state.ts'
 import { byName, legendName, petName, points, race as raceName, weapon as nameOfWeapon } from '../words.ts'
 import { Gains } from './Gains.tsx'
 import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
-import { Popover } from './Popover.tsx'
+import { Popover, usePhone } from './Popover.tsx'
 import { useDetails, useFollow, type Info } from './Tooltip.tsx'
 import { Words } from './Words.tsx'
 
@@ -52,6 +52,17 @@ export function Hud(props: HudProps) {
         <Environment {...props} />
       </div>
     </section>
+  )
+}
+
+/** Skills 1 to 0 in one row, always in sight on a phone while the rest of the build is open. A tap opens the whole bar. */
+export function SkillStrip({ now: { bar, slots }, onOpen }: { now: Now; onOpen: () => void }) {
+  return (
+    <button type="button" className="skill-strip" aria-label={t('Ver habilidades', 'See skills')} onClick={onOpen}>
+      {[bar, slots].map((cells, half) => (
+        <span key={half}>{cells.map(({ key, skill }) => (skill ? <img key={key} src={skill.icon as string} alt="" /> : <i key={key} className="hole" />))}</span>
+      ))}
+    </button>
   )
 }
 
@@ -387,6 +398,7 @@ const slotName = (slot: number) =>
 
 function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudProps & { cell: Cell; slot: number }) {
   const details = useDetails(false)
+  const phone = usePhone()
   const { view, form } = now
   if (profession.legends.length) return <Plain cell={cell} play={play} onPlay={onPlay} />
   const race = profession.races.find((r) => r.id === build.race)
@@ -402,7 +414,9 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
       options: all.filter((s) => isRace(s.id)).map(option),
       hint: race
         ? t('Tu raza no tiene ninguna para este hueco.', 'Your race has none for this slot.')
-        : t('Elige tu raza arriba, junto a la profesión, para ver aquí sus habilidades.', 'Choose your race at the top, next to the profession, to see its skills here.'),
+        : phone
+          ? t('Elige tu raza en el menú para ver aquí sus habilidades.', 'Choose your race in the menu to see its skills here.')
+          : t('Elige tu raza arriba, junto a la profesión, para ver aquí sus habilidades.', 'Choose your race at the top, next to the profession, to see its skills here.'),
     },
   ]
   const groups = everyGroup.filter((g) => g.options.length || g.hint)

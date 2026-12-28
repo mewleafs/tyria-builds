@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { BuildCode } from '../build-code.ts'
 import type { Build, Profession, ProfessionSummary } from '../game.ts'
 import { byWeight } from '../gear.ts'
@@ -21,21 +21,37 @@ const raceIcon = (id: string) => `https://wiki.guildwars2.com/images/${RACE_ICON
 
 const races = () => RACE_IDS.map((value) => ({ value, name: raceName(value), icon: raceIcon(value) }))
 
-/** Who you are playing: the elite specialization names you, and both choosers are always there. */
-export function Character({ professions, profession, build, onProfession, onRace, onMode }: {
+interface CharacterProps {
   professions: ProfessionSummary[]
   profession: Profession
   build: Build
   onProfession: (id: string) => void
   onRace: (id: string | null) => void
   onMode: (mode: Mode) => void
-}) {
-  const elite = build.specs.map((s) => profession.specializations.get(s?.id ?? 0)).find((s) => s?.elite)
+}
+
+const eliteOf = (profession: Profession, build: Build) =>
+  build.specs.map((s) => profession.specializations.get(s?.id ?? 0)).find((s) => s?.elite)
+
+/** The elite specialization names the character, and the line under it says the rest. */
+export function whoIs(profession: Profession, build: Build) {
+  const elite = eliteOf(profession, build)
+  return {
+    name: elite?.name ?? profession.name,
+    rest: [MODES[build.mode], elite && profession.name, build.race && raceName(build.race)].filter(Boolean) as string[],
+  }
+}
+
+const keepsText = () => t('Cada profesión guarda su propia build.', 'Each profession keeps its own build.')
+const noRaceText = () => t('Los retornados no pueden usar habilidades de raza.', "Revenants can't use racial skills.")
+
+/** Who you are playing: the elite specialization names you, and both choosers are always there. */
+export function Character({ professions, profession, build, onProfession, onRace, onMode }: CharacterProps) {
   return (
     <div className="who">
       <img src={profession.icon} alt="" />
       <div>
-        <h2>{elite?.name ?? profession.name}</h2>
+        <h2>{whoIs(profession, build).name}</h2>
         <div>
           <Popover
             label={t('Profesión', 'Profession')}
@@ -47,7 +63,7 @@ export function Character({ professions, profession, build, onProfession, onRace
               value={profession.id}
               onPick={(id) => onProfession(id as string)}
             />
-            <p className="hint">{t('Cada profesión guarda su propia build.', 'Each profession keeps its own build.')}</p>
+            <p className="hint">{keepsText()}</p>
           </Popover>
           <Popover
             label={t('Raza', 'Race')}
@@ -59,7 +75,7 @@ export function Character({ professions, profession, build, onProfession, onRace
             )}
           >
             <Options columns={2} groups={[{ options: races() }]} value={build.race} onPick={(id) => onRace(id as string)} onClear={() => onRace(null)} />
-            <p className="hint">{profession.races.length ? t('Opcional', 'Optional') : t('Los retornados no pueden usar habilidades de raza.', "Revenants can't use racial skills.")}</p>
+            <p className="hint">{profession.races.length ? t('Opcional', 'Optional') : noRaceText()}</p>
           </Popover>
           <Popover
             label={t('Modo de juego', 'Game mode')}
@@ -79,6 +95,79 @@ export function Character({ professions, profession, build, onProfession, onRace
   )
 }
 
+/** On a phone the header only says who it is. What changes it is in the menu. */
+export function CharacterName({ profession, build }: Pick<CharacterProps, 'profession' | 'build'>) {
+  const { name, rest } = whoIs(profession, build)
+  return (
+    <div className="who">
+      <img src={profession.icon} alt="" />
+      <div>
+        <h2>{name}</h2>
+        <p>{rest.join(' · ')}</p>
+      </div>
+    </div>
+  )
+}
+
+/** Everything else that a wide header has, in one sheet for phones. */
+export function Menu({ professions, profession, build, onProfession, onRace, onMode, onUndo, onNew, children }: CharacterProps & {
+  /** Nothing to undo without it. */
+  onUndo?: () => void
+  onNew: () => void
+  /** The language switch. */
+  children: ReactNode
+}) {
+  return (
+    <Popover label={t('Menú', 'Menu')} trigger={(props) => <button {...props} className="button">{t('Menú', 'Menu')}</button>}>
+      <div className="menu">
+        <div className="menu-actions">
+          <button type="button" className="button" disabled={!onUndo} onClick={onUndo}>{t('Deshacer', 'Undo')}</button>
+          <button type="button" className="button" onClick={onNew}>{t('Nueva build', 'New build')}</button>
+        </div>
+        <section>
+          <h3>{t('Modo de juego', 'Game mode')}</h3>
+          <ModeSwitch mode={build.mode} onMode={onMode} />
+        </section>
+        <section>
+          <h3>{t('Raza', 'Race')}</h3>
+          <RaceSwitch race={build.race} onRace={onRace} />
+          {!profession.races.length && <p className="hint">{noRaceText()}</p>}
+        </section>
+        <section>
+          <h3>{t('Profesión', 'Profession')}</h3>
+          <Options
+            groups={[{ options: byWeight(professions).map(({ id, name, icon_big }) => ({ value: id, name, icon: icon_big })) }]}
+            value={profession.id}
+            onPick={(id) => onProfession(id as string)}
+          />
+          <p className="hint">{keepsText()}</p>
+        </section>
+        <section>
+          <h3>{t('Idioma', 'Language')}</h3>
+          {children}
+        </section>
+      </div>
+    </Popover>
+  )
+}
+
+const ModeSwitch = ({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) => (
+  <div className="segments" role="group" aria-label={t('Modo de juego', 'Game mode')}>
+    {MODE_IDS.map((id) => (
+      <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)}>{MODES[id]}</button>
+    ))}
+  </div>
+)
+
+/** Picking the chosen one again takes it out. */
+const RaceSwitch = ({ race, onRace }: { race: string | null; onRace: (id: string | null) => void }) => (
+  <div className="segments" role="group" aria-label={t('Raza', 'Race')}>
+    {races().map(({ value, name, icon }) => (
+      <button key={value} type="button" aria-pressed={race === value} onClick={() => onRace(race === value ? null : value)}><img src={icon} alt="" />{name}</button>
+    ))}
+  </div>
+)
+
 /** The first visit: who do you want to play? */
 export function Create({ professions, mode, race, onCode, onMode, onRace, onProfession }: {
   professions: ProfessionSummary[]
@@ -95,19 +184,11 @@ export function Create({ professions, mode, race, onCode, onMode, onRace, onProf
       <div className="create-first">
         <section>
           <h2>{t('Modo de juego', 'Game mode')}</h2>
-          <div className="segments" role="group" aria-label={t('Modo de juego', 'Game mode')}>
-            {MODE_IDS.map((id) => (
-              <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)}>{MODES[id]}</button>
-            ))}
-          </div>
+          <ModeSwitch mode={mode} onMode={onMode} />
         </section>
         <section>
           <h2>{t('Raza', 'Race')} <small>{t('Opcional', 'Optional')}</small></h2>
-          <div className="segments" role="group" aria-label={t('Raza', 'Race')}>
-            {races().map(({ value, name, icon }) => (
-              <button key={value} type="button" aria-pressed={race === value} onClick={() => onRace(race === value ? null : value)}><img src={icon} alt="" />{name}</button>
-            ))}
-          </div>
+          <RaceSwitch race={race} onRace={onRace} />
         </section>
       </div>
       <section>
