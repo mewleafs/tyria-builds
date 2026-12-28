@@ -1,0 +1,10 @@
+{
+  "name": "tyria-builds",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "data": "node scripts/update-data.ts",
+    "test": "node --test \"tests/*.test.ts\""
+  }
+}
