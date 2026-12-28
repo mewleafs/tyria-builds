@@ -23,9 +23,9 @@ Version 1 is M1 to M6, PvE only.
 - [x] Skill and trait tooltips in Spanish
 
 ## M4 · Gear and stats
-- [ ] Armour, trinkets and weapons with their stat combinations
-- [ ] Runes, sigils and relics (relics moved here from Later: every current build has one)
-- [ ] Live attributes, including the fixed bonuses from traits
+- [x] Armour, trinkets and weapons with their stat combinations
+- [x] Runes, sigils and relics (relics moved here from Later: every current build has one)
+- [x] Live attributes, including the fixed bonuses from traits
 - [ ] Check the totals against the game with at least one build per profession
 
 ## M5 · Share

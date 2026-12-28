@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import type { ProfessionFile } from '../scripts/data/types.ts'
+import type { GearFile, ProfessionFile } from '../scripts/data/types.ts'
+import { Attributes } from './components/Attributes.tsx'
+import { Gear } from './components/Gear.tsx'
 import { Logo } from './components/Logo.tsx'
 import { Skills } from './components/Skills.tsx'
 import { Specializations } from './components/Specializations.tsx'
 import { TooltipProvider } from './components/Tooltip.tsx'
-import { baseAttributes, emptyBuild, fetchJson, toProfession, type Build, type Profession, type ProfessionSummary } from './game.ts'
+import { emptyBuild, fetchJson, toProfession, type Build, type Profession, type ProfessionSummary } from './game.ts'
 
 interface Index {
   updated: string
@@ -13,6 +15,7 @@ interface Index {
 
 export function App() {
   const [index, setIndex] = useState<Index>()
+  const [gear, setGear] = useState<GearFile>()
   const [chosen, setChosen] = useState('Guardian')
   const [loaded, setLoaded] = useState<Record<string, Profession>>({})
   const [builds, setBuilds] = useState<Record<string, Build>>({})
@@ -25,6 +28,7 @@ export function App() {
     let current = true
     const load = async () => {
       if (!index) setIndex(await fetchJson<Index>('index.json'))
+      if (!gear) setGear(await fetchJson<GearFile>('gear.json'))
       if (!loaded[chosen]) {
         const profession = toProfession(await fetchJson<ProfessionFile>(`professions/${chosen}.json`))
         setLoaded((all) => ({ ...all, [chosen]: profession }))
@@ -73,26 +77,18 @@ export function App() {
             <p>No se pudieron cargar los datos. Revisa tu conexión y vuelve a intentarlo.</p>
             <button type="button" className="action" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>
           </div>
-        ) : profession ? (
+        ) : profession && gear ? (
           <>
             <div className="work">
               <Specializations key={`specs-${chosen}`} profession={profession} build={build} onChange={setBuild} />
               <Skills key={`skills-${chosen}`} profession={profession} build={build} onChange={setBuild} />
+              <Gear key={`gear-${chosen}`} profession={profession} build={build} gear={gear} onChange={setBuild} />
             </div>
-            <aside aria-labelledby="stats-title">
-              <div className="title-row">
-                <h2 id="stats-title">Atributos</h2>
-                {emptied?.id === chosen
-                  ? <button type="button" className="quiet" onClick={() => setBuild(emptied.build)}>Deshacer</button>
-                  : <button type="button" className="quiet" onClick={empty}>Vaciar build</button>}
-              </div>
-              <dl>
-                {baseAttributes(chosen).map(({ name, value }) => (
-                  <div key={name}><dt>{name}</dt><dd>{value}</dd></div>
-                ))}
-              </dl>
-              <p>Valores base a nivel 80, sin equipo. El equipo llegará pronto.</p>
-            </aside>
+            <Attributes key={`stats-${chosen}`} profession={profession} build={build} gear={gear}>
+              {emptied?.id === chosen
+                ? <button type="button" className="quiet" onClick={() => setBuild(emptied.build)}>Deshacer</button>
+                : <button type="button" className="quiet" onClick={empty}>Vaciar build</button>}
+            </Attributes>
           </>
         ) : <div className="skeleton" role="status"><span className="sr-only">Cargando…</span><i /><i /><i /></div>}
       </main>

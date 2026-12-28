@@ -31,4 +31,4 @@ A build is a path lit across the game's own paintings. The values live in `src/s
 - The logo is a vector T of five hexagons, like a build's trait nodes (`src/components/Logo.tsx`, `public/favicon.svg`).
 
 ## Layout
-- Wide: specializations, weapons and skills, with the attributes at the side. Under 80rem the attributes go below; under 60rem each specialization becomes a banner over its traits; under 40rem everything stacks.
+- Wide: specializations, weapons and skills, then gear in three columns, with the attributes always in view at the side. Under 80rem the attributes go below; under 60rem each specialization becomes a banner over its traits; under 40rem everything stacks.

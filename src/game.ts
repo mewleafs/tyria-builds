@@ -63,7 +63,20 @@ export interface Build {
   skills: (number | null)[]
   /** Revenants pick two legends, which bring their own skills. */
   legends: [string | null, string | null]
+  gear: Gear
 }
+
+export interface Gear {
+  /** The stat combination of each piece, by its place in `PIECES` or `WEAPON_PLACES` (src/gear.ts). */
+  stats: Record<string, number>
+  /** Up to six in all. Which piece holds each rune makes no difference. */
+  runes: { id: number; count: number }[]
+  /** Two per weapon set: a two-handed weapon holds both, and one-handed weapons hold one each. */
+  sigils: [SigilPair, SigilPair]
+  relic: number | null
+}
+
+export type SigilPair = [number | null, number | null]
 
 export const SKILL_SLOTS = ['Heal', 'Utility', 'Utility', 'Utility', 'Elite'] as const
 
@@ -72,6 +85,7 @@ export const emptyBuild = (): Build => ({
   weapons: [{ main: null, off: null }, { main: null, off: null }],
   skills: [null, null, null, null, null],
   legends: [null, null],
+  gear: { stats: {}, runes: [], sigils: [[null, null], [null, null]], relic: null },
 })
 
 const replace = <T,>(list: readonly T[], index: number, value: T) => list.map((item, i) => (i === index ? value : item))
@@ -166,25 +180,4 @@ export function weaponSkills(profession: Profession, { main, off }: WeaponSet, a
     const after = new Set(candidates.map((s) => s.flip_skill))
     return candidates.filter((s) => !after.has(s.id)).sort((a, b) => a.id - b.id)[0] ?? null
   })
-}
-
-/** Attributes at level 80 before any gear. */
-export function baseAttributes(professionId: string): { name: string; value: string }[] {
-  const health = ['Warrior', 'Necromancer'].includes(professionId) ? 19212
-    : ['Guardian', 'Thief', 'Elementalist'].includes(professionId) ? 11645 : 15922
-  const number = (n: number) => n.toLocaleString('es', { useGrouping: 'always' } as Intl.NumberFormatOptions)
-  return [
-    { name: 'Potencia', value: number(1000) },
-    { name: 'Precisión', value: number(1000) },
-    { name: 'Dureza', value: number(1000) },
-    { name: 'Vitalidad', value: number(1000) },
-    { name: 'Ferocidad', value: '0' },
-    { name: 'Daño de condición', value: '0' },
-    { name: 'Pericia', value: '0' },
-    { name: 'Concentración', value: '0' },
-    { name: 'Poder de curación', value: '0' },
-    { name: 'Salud', value: number(health) },
-    { name: 'Probabilidad de crítico', value: '5 %' },
-    { name: 'Daño crítico', value: '150 %' },
-  ]
 }
