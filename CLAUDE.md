@@ -6,7 +6,7 @@ Guild Wars 2 build editor in Spanish, made to replace gw2skills.net in the owner
 - **Static site on GitHub Pages.** No server, accounts or database. A build is stored in its share link, after the `#`, with a format version number so old links keep working.
 - **Spanish only.** The site's own interface is written in Spanish. Code, docs and commits are in English; the README is in Spanish.
 - **Saved data, never live API calls.** `npm run data` (about a minute) saves the data in `public/data`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
-- **Repository:** `mewleafs/tyria-builds`, so the site is served from `https://mewleafs.github.io/tyria-builds/` and every path must work under `/tyria-builds/`.
+- **Repository and address:** `mewleafs/tyria-builds`, published on every push to `main` by `.github/workflows/publish.yml`. GitHub Pages redirects to the custom domain `tyriabuilds.com`. Paths are relative (`base: './'`), so the site works at the domain and at `mewleafs.github.io/tyria-builds`.
 - **PvE first.** PvP and WvW come after version 1 has been shown to Spanish-speaking guilds.
 - **Own code and design.** Don't copy code, layout or assets from gw2skills.net.
 - **Commits are by mewleafs only.** Author and committer use the mewleafs name and email, set in this repository's own Git config because the computer's global identity is another one. Check `git var GIT_AUTHOR_IDENT` before the first commit in a new clone. No attribution lines.

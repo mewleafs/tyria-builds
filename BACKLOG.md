@@ -11,7 +11,7 @@ Version 1 is M1 to M6, PvE only.
 - [x] Confirm the three requests that timed out: Necromancer, Mesmer and legends
 
 ## M2 · Site and brand
-- [ ] Vite + TypeScript + React project with tests
+- [x] Vite + TypeScript + React project with tests
 - [ ] TyriaBuilds logo and Guild Wars 2 look, designed for phones and for reading on video
 - [ ] Fansite tab title, footer notice and data date
 
@@ -33,8 +33,8 @@ Version 1 is M1 to M6, PvE only.
 - [ ] Clean view of a build for videos and screenshots
 
 ## M6 · Publish
-- [ ] Owner: make the repository public (free GitHub Pages needs it), or move it to a `tyriabuilds` organization for an address without the owner's username
-- [ ] Publish automatically on each push to `main`
+- [x] Publish automatically on each push to `main`
+- [ ] Owner: point `tyriabuilds.com` at GitHub Pages in the domain's DNS, then turn on "Enforce HTTPS"
 - [ ] Recheck ArenaNet's rules and choose a licence for our code
 - [ ] Show it to Spanish-speaking guilds and decide on M7 from their answers
 
