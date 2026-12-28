@@ -196,9 +196,69 @@ test("a ranger picks each hammer skill, and an untamed changes them by unleashin
   const untamed = setSpec(p, picked, 2, 72)
   assert.deepEqual(ids(untamed), ids(hammer))
   assert.ok(look('Ranger', untamed).bar.every((c) => !c.versions))
-  assert.deepEqual(ids(untamed, { form: '63147' }), [63438, 63335, 63197, 63131, 63208])
+  // Unleashed, the first skill and its chain stay. The ambush, a moment of being unleashed, changes that one too.
+  assert.deepEqual(ids(untamed, { form: '63147' }), [63118, 63335, 63197, 63131, 63208])
+  assert.equal(look('Ranger', untamed, { form: '63147' }).bar[0].chain!.steps.length, 3)
+  assert.deepEqual(ids(untamed, { form: 'ambush' }), [63438, 63335, 63197, 63131, 63208])
   assert.deepEqual(untamed.versions, [63208])
   assert.ok(look('Ranger', setWeapon(p, emptyBuild(), 0, 'main', 'Greatsword')).bar.every((c) => !c.versions))
+})
+
+test('an ambush only changes the first skill of the other weapons, and being unleashed none', () => {
+  const p = get('Ranger')
+  const untamed = setSpec(p, setWeapon(p, emptyBuild(), 0, 'main', 'Greatsword'), 2, 72)
+  const ids = (play: Partial<Play> = {}) => look('Ranger', untamed, play).bar.map((c) => c.skill!.id)
+  const opened = look('Ranger', untamed).keys.filter((k) => k.skill).map((k) => [k.key, k.skill!.id, k.opens])
+  assert.deepEqual(opened, [['F5', 63344, '63344'], ['F5', 63147, undefined], ['', 63350, 'ambush']])
+  assert.deepEqual(ids({ form: 'ambush' }), [63350, ...ids().slice(1)])
+  assert.deepEqual(ids({ form: '63147' }), ids())
+})
+
+test("stealth changes the thief's first skill with every weapon, and a deadeye's spends malice", () => {
+  const p = get('Thief')
+  for (const spec of [null, 7, 58, 71, 77]) {
+    for (const underwater of [false, true]) {
+      for (const weapon of weaponOptions(p, 'main', underwater)) {
+        const weapons: Build['weapons'] = [{ main: weapon, off: null }, { main: null, off: null }]
+        const build = setSpec(p, underwater ? { ...emptyBuild(), water: { ...emptyBuild().water, weapons } } : { ...emptyBuild(), weapons }, 2, spec)
+        const usual = look('Thief', build, { underwater })
+        const [attack, ...rest] = look('Thief', build, { underwater, form: 'stealth' }).bar
+        const where = `${weapon} ${spec} ${underwater}`
+        assert.ok(usual.keys.some((k) => k.opens === 'stealth'), where)
+        assert.notEqual(attack.skill!.id, usual.bar[0].skill!.id, where)
+        assert.equal(attack.skill!.weapon_type, weapon, where)
+        assert.equal(attack.chain, undefined, where)
+        // The deadeye's versions are the only ones of that specialization.
+        assert.equal(attack.skill!.specialization === 58, spec === 58, where)
+        assert.deepEqual(rest.map((c) => c.skill?.id), usual.bar.slice(1).map((c) => c.skill?.id), where)
+      }
+    }
+  }
+  assert.ok(look('Thief', emptyBuild()).keys.every((k) => k.opens !== 'stealth'))
+})
+
+test("a ranger's land spear changes in stealth, except its first skill", () => {
+  const p = get('Ranger')
+  const spear = setWeapon(p, emptyBuild(), 0, 'main', 'Spear')
+  const ids = (build: Build, play: Partial<Play> = {}) => look('Ranger', build, play).bar.map((c) => c.skill!.id)
+  assert.deepEqual(ids(spear, { form: 'stealth' }), [ids(spear)[0], 73030, 72913, 73150, 72993])
+  for (const cell of look('Ranger', spear, { form: 'stealth' }).bar.slice(1)) {
+    assert.equal(cell.skill!.slot, `Weapon_${cell.key}`)
+  }
+  const wet = { ...emptyBuild(), water: { ...emptyBuild().water, weapons: spear.weapons } }
+  assert.ok(look('Ranger', wet, { underwater: true }).keys.every((k) => k.opens !== 'stealth'))
+})
+
+test('what a state puts in place of a skill counts once, under that state', () => {
+  const places = (id: string, build: Build, gain: string) => {
+    const { gives, effects } = look(id, build)
+    return (gives.get(gain) ?? effects.find((e) => e.id === gain)?.sources ?? []).map((s) => [s.id, s.place])
+  }
+  const armed = (id: string, weapon: string, spec: number) => setSpec(get(id), setWeapon(get(id), emptyBuild(), 0, 'main', weapon), 2, spec)
+  assert.deepEqual(places('Mesmer', armed('Mesmer', 'Greatsword', 59), 'Might').filter(([id]) => id === 44241), [[44241, 'Emboscada']])
+  assert.deepEqual(places('Thief', armed('Thief', 'Staff', 58), 'Quickness').filter(([id]) => id === 69250), [[69250, 'Sigilo']])
+  const might = places('Ranger', armed('Ranger', 'Hammer', 72), 'Might').filter(([id]) => id === 63208)
+  assert.deepEqual(might, [[63208, get('Ranger').skills.get(63147)!.name]])
 })
 
 test("the vindicator's switch shows each half on its own", () => {

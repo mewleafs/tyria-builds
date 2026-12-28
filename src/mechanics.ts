@@ -105,14 +105,20 @@ const openedInWiki = (profession: Profession, opener: number): SkillSet =>
 
 const mainWeapons = (build: Build) => [...new Set(build.weapons.flatMap((w) => w.main ?? []))]
 
-/** The land skill that a trait's list has for each chosen weapon. */
-const perWeapon = (profession: Profession, build: Build, trait: number): SetRow[] =>
+/** The one of these skills that goes with each chosen weapon, for land or for water. */
+const perWeapon = (profession: Profession, build: Build, ids: number[]): SetRow[] =>
   mainWeapons(build).flatMap((weapon) => {
-    const skill = profession.traits.get(trait)!.skills!
-      .map((s) => profession.skills.get(s.id)!)
+    const skill = ids
+      .map((id) => profession.skills.get(id)!)
       .find((s) => s.weapon_type === weapon && isLandOnly(s) !== Boolean(build.underwater))
     return skill ? [{ label: weaponName(weapon), skills: [skill] }] : []
   })
+
+const skillsOfTrait = (profession: Profession, trait: number) => profession.traits.get(trait)!.skills!.map((s) => s.id)
+
+/** Short states that change the weapon skills. They have no key of their own: something else in the game brings them. */
+const stateSet = (id: 'ambush' | 'stealth', rows: SetRow[]): SkillSet[] =>
+  (rows.length ? [{ id, name: id === 'ambush' ? t('Emboscada', 'Ambush') : t('Sigilo', 'Stealth'), rows }] : [])
 
 /** Daredevils and vindicators change what dodging does with a trait. */
 const dodge = (profession: Profession, build: Build, skills: Record<number, number>): KeySkill[] =>
@@ -279,10 +285,9 @@ const mesmer: Rules = (profession, build) => {
     : hasSpec(build, VIRTUOSO) ? [62617, 62616, 62602, 68273, 62597]
     : hasSpec(build, TROUBADOUR) ? [76552, 76746, 77079, 77077, 76931]
     : [10191, 10190, 10287, 10192]
-  const ambushes = hasSpec(build, MIRAGE) ? perWeapon(profession, build, 2150) : []
   return {
     keys: keysFrom(profession, shatters),
-    sets: ambushes.length ? [{ id: 'ambush', name: t('Emboscada', 'Ambush'), rows: ambushes }] : [],
+    sets: hasSpec(build, MIRAGE) ? stateSet('ambush', perWeapon(profession, build, skillsOfTrait(profession, 2150))) : [],
   }
 }
 
@@ -356,6 +361,13 @@ export function petSkill(profession: Profession, pet: Pet, underwater = false): 
   return skills.find((s) => isLandOnly(s) !== underwater) ?? skills[0]
 }
 
+/** The land spear's skills 2 to 5 in stealth, which Panther's Prowl gives. */
+const SPEAR_IN_STEALTH = [73030, 72913, 73150, 72993]
+
+/** A weapon's own first skill with these for the other four. */
+const afterFirst = (profession: Profession, main: string, ids: number[]): SetRow =>
+  ({ label: weaponName(main), skills: [weaponSkills(profession, { main, off: null })[0], ...byIds(profession, ids)] })
+
 const ranger: Rules = (profession, build) => {
   const pets = build.pets.flatMap((id) => (id === null ? [] : profession.pets.get(id)!))
   const keys: KeySkill[] = pets.length
@@ -376,25 +388,27 @@ const ranger: Rules = (profession, build) => {
     }
   }
   if (hasSpec(build, UNTAMED)) {
-    keys.push(...keysFrom(profession, [63344], 5))
+    // One key: it unleashes the pet, and then the ranger.
+    keys.push(...keysFrom(profession, [63344], 5), ...keysFrom(profession, [63147], 5))
     sets.push({
       ...openedBy(profession, 63344),
       rows: [{ keys: ['F1', 'F2', 'F3'], skills: byIds(profession, [63209, 63258, 63094]) }],
     })
-    // It also changes the rest of the hammer.
-    const ambushes = perWeapon(profession, build, 2268).map((row) => (row.skills[0]!.weapon_type === 'Hammer'
-      ? { ...row, skills: [...row.skills, ...weaponSkills(profession, { main: 'Hammer', off: null }).slice(1).map((s) => profession.skills.get(VERSIONS[s!.id])!)] }
-      : row))
-    if (ambushes.length) sets.push({ ...openedBy(profession, 63147), rows: ambushes })
+    // Being unleashed only changes the hammer, and not its first skill. The ambush, a moment of it, changes that one.
+    const usual = weaponSkills(profession, { main: 'Hammer', off: null }).slice(1)
+    const hammer = afterFirst(profession, 'Hammer', usual.map((s) => VERSIONS[s!.id]))
+    if (mainWeapons(build).includes('Hammer')) sets.push({ ...openedBy(profession, 63147), rows: [hammer] })
+    sets.push(...stateSet('ambush', perWeapon(profession, build, skillsOfTrait(profession, 2268)).map((row) => (
+      row.skills[0]!.weapon_type === 'Hammer' ? { ...row, skills: [...row.skills, ...hammer.skills.slice(1)] } : row))))
   }
   if (hasSpec(build, GALESHOT)) {
     keys.push(...keysFrom(profession, [76787], 5))
     sets.push(openedBy(profession, 76787, [77183, 77319, 77012, hasTrait(build, 2413) ? 76722 : 76807, 77174], [76664]))
   }
-  return {
-    keys,
-    sets,
+  if (!build.underwater && mainWeapons(build).includes('Spear')) {
+    sets.push(...stateSet('stealth', [afterFirst(profession, 'Spear', SPEAR_IN_STEALTH)]))
   }
+  return { keys, sets }
 }
 
 /** Heralds and conduits have a skill for each legend. */
@@ -443,7 +457,28 @@ const revenant: Rules = (profession, build) => {
   return { keys, sets }
 }
 
+/** What replaces a thief's first skill in stealth: the usual one of each weapon, and the deadeye's, which spends malice. */
+const STEALTH_ATTACKS: [usual: number, malicious: number][] = [
+  [13005, 50481], // Dagger
+  [13114, 50484], // Sword
+  [13115, 50466], // Pistol
+  [13129, 50451], // Shortbow
+  [30210, 69250], // Staff
+  [69316, 44087], // Rifle
+  [63314, 69173], // Scepter
+  [72034, 71835], // Axe
+  [73005, 72924], // Spear, on land
+  [13125, 50417], // Spear, underwater
+  [13126, 50449], // Harpoon gun
+]
+
 const thief: Rules = (profession, build) => {
+  const { keys, sets } = thiefKeys(profession, build)
+  const attacks = STEALTH_ATTACKS.map(([usual, malicious]) => (hasSpec(build, DEADEYE) ? malicious : usual))
+  return { keys, sets: [...sets, ...stateSet('stealth', perWeapon(profession, build, attacks))] }
+}
+
+const thiefKeys = (profession: Profession, build: Build): Mechanics => {
   if (hasSpec(build, DEADEYE)) {
     // One stolen skill at random, unless a trait makes it always the same.
     const stolen = hasTrait(build, 2146) ? [42863] : [39960, 40133, 40888, 40903, 40904, 42863, 43373, 43768, 44526]

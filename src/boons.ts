@@ -2,6 +2,7 @@
 // what triggers it, such as a cantrip or both halves of a combo, never what other players could bring. No interface code here.
 
 import type { Upgrade } from '../scripts/data/types.ts'
+import { IN_A_STATE } from './chains.ts'
 import { factOf, gainId, giftFacts, isBetter, LONGER, ownEffects, RELICS, SHARED, SIGILS, type GearGift } from './effects.ts'
 import { isUnlocked, type Build, type Profession, type Skill, type Trait } from './game.ts'
 import { activeTraits } from './gear.ts'
@@ -213,7 +214,7 @@ function skillsOf(profession: Profession, build: Build, weaponSkills: (Skill | n
   const places = new Map<number, string>()
   // A weapon can be used without the specialization that brought it, and its skills still carry that one.
   const take = (skill?: Skill | null, place?: string, ofWeapon = false) => {
-    for (let s = skill; s && !all.has(s.id) && (isUnlocked(s, build) || (ofWeapon && s.specialization === skill!.specialization)); s = profession.skills.get(s.next_chain ?? s.flip_skill ?? 0)) {
+    for (let s = skill; s && !all.has(s.id) && (s === skill || !IN_A_STATE.has(s.id)) && (isUnlocked(s, build) || (ofWeapon && s.specialization === skill!.specialization)); s = profession.skills.get(s.next_chain ?? s.flip_skill ?? 0)) {
       all.set(s.id, s)
       if (place) places.set(s.id, place)
     }
@@ -231,7 +232,7 @@ function skillsOf(profession: Profession, build: Build, weaponSkills: (Skill | n
     all.set(skill.id, skill)
     places.set(skill.id, key)
   }
-  sets.forEach((s) => s.rows.forEach((r) => r.skills.forEach((skill) => take(skill, s.name))))
+  sets.forEach((s) => s.rows.forEach((r) => r.skills.forEach((skill) => take(skill, s.name, true))))
   return { skills: [...all.values()], places }
 }
 

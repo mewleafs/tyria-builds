@@ -7,6 +7,11 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- Ambush and stealth are states of their own, each with a button beside the profession's keys:
+  - An untamed's "Unleash Ranger" now changes only the hammer's skills 2 to 5, as in the game, and "Emboscada" shows the ambush that replaces skill 1, with any weapon. Before, one button did both.
+  - Thieves have "Sigilo", with the stealth attack of each weapon, on land and underwater. A deadeye sees the malicious versions. The data now has the ones it lacked, such as Backstab.
+  - Rangers with a land spear have "Sigilo" too: it changes skills 2 to 5.
+  - The boons and effects of these skills say the state they need instead of only the weapon.
 - After a second design critique:
   - On a phone, Back closes the open sheet or the clean view instead of leaving the build.
   - After "Nueva build", the first screen offers to bring the build back. Undo and redo are two arrows in the header, and open the view where the change is. A game code is pasted in "Nueva build", no longer in "Compartir".
