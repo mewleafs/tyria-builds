@@ -112,6 +112,24 @@ test('a link that was cut or changed opens what can be read', () => {
   }
 })
 
+test('a link knows when part of it is missing', () => {
+  const whole = (link: string) => {
+    const { profession, stored, isWhole } = fromLink(link)!
+    return isWhole(get(profession), restore(get(profession), gear, stored))
+  }
+  for (const link of [...PUBLISHED.flat(), '#Thief.1', '#Thief.2', '#Thief.1.3', `${PUBLISHED[0][1]}.`, `${PUBLISHED[0][1]})`]) assert.ok(whole(link), link)
+  // A skill that doesn't exist, a weapon for the hand that a greatsword takes and an amulet of nobody.
+  for (const link of ['#Thief.1..-.---zzz', '#Guardian.1...4-b', '#Thief.1..............', '#Thief.1............1.zz']) {
+    assert.equal(whole(link), link === '#Thief.1..............', link)
+  }
+  // Without its last characters, a short one is only taken for whole where the cut leaves another build that makes sense.
+  for (const [, short] of PUBLISHED) {
+    const cuts = Array.from({ length: short.length - short.indexOf('.') - 3 }, (_, i) => short.slice(0, -1 - i))
+    const missed = cuts.filter(whole)
+    assert.ok(missed.length <= cuts.length / 6, `${missed.length} of ${cuts.length}: ${missed.join(' ')}`)
+  }
+})
+
 test('every ID of the data fits in a link', async () => {
   const pvp = JSON.parse(await readFile(new URL('../public/data/pvp.json', import.meta.url), 'utf8'))
   const fit = (bits: number, records: Iterable<{ id: number }>) => {

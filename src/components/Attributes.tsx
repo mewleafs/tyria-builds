@@ -41,40 +41,42 @@ export function Attributes({ profession, now, stacks, brief, children }: {
   const missing = `${t('Sin contar lo que estos rasgos dan solo en ciertas situaciones: ', 'Not counting what these traits only give in certain situations: ')}${left.join(', ')}.`
   return (
     <aside className="sheet stats" aria-labelledby="stats-title">
-      <div className="stats-table">
-        <h2 id="stats-title">
-          {!brief && left.length ? <button type="button" className="explains" {...details({ id: -200, name: title, description: missing })}>{title}</button> : title}
-        </h2>
-        {children}
-        <dl>
-          {ORDER.map((a) => (
-            <Row key={a} icon={ATTRIBUTE_ICONS[a]} name={attribute(a)} value={sum.attributes[a]} format={number} up={up(a)} by={by(a)} />
-          ))}
-        </dl>
-        <dl>
-          <Row icon={ATTRIBUTE_ICONS.Vitality} name={t('Salud', 'Health')} value={sum.health} format={number} up={up('Vitality')} by={by('Vitality')} />
-          <Row icon={ATTRIBUTE_ICONS.Toughness} name={t('Armadura', 'Armor')} value={sum.armor} format={number} up={up('Toughness')} by={by('Toughness')} />
-          <Row icon={ATTRIBUTE_ICONS.Precision} name={t('Prob. de crítico', 'Critical Chance')} value={sum.critChance} format={percent} up={up('Precision', 'crit')} by={by('Precision', 'crit')} />
-          <Row icon={ATTRIBUTE_ICONS.CritDamage} name={t('Daño crítico', 'Critical Damage')} value={sum.critDamage} format={percent} up={up('CritDamage')} by={by('CritDamage')} />
-          <Row icon={ATTRIBUTE_ICONS.ConditionDuration} name={durationOf('Condition')} value={sum.conditionDuration} format={percent} up={up('ConditionDuration')} by={by('ConditionDuration')} />
-          <Row icon={ATTRIBUTE_ICONS.BoonDuration} name={durationOf('Boon')} value={sum.boonDuration} format={percent} up={up('BoonDuration')} by={by('BoonDuration')} />
-          {sum.durations.map(({ id, value }) => <Row key={id} name={durationOf(id)} value={value} format={percent} />)}
-        </dl>
-      </div>
-      <div className="stats-notes">
-        {sum.effects.length > 0 && (
-          <section>
-            <h3>{t('Activo ahora', 'Active now')}</h3>
-            <ul className="active">
-              {sum.effects.map((effect) => (
-                <li key={`${effect.kind}-${effect.id}`}>
-                  <img src={iconOf(effect)} alt="" />
-                  <span>{nameOf(effect)}<small>{gainText(effect.points, effect.critChance)}</small></span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+      <div className="stats-body">
+        <div className="stats-table">
+          <h2 id="stats-title">
+            {!brief && left.length ? <button type="button" className="explains" {...details({ id: -200, name: title, description: missing })}>{title}</button> : title}
+          </h2>
+          {children}
+          <dl>
+            {ORDER.map((a) => (
+              <Row key={a} icon={ATTRIBUTE_ICONS[a]} name={attribute(a)} value={sum.attributes[a]} format={number} up={up(a)} by={by(a)} />
+            ))}
+          </dl>
+          <dl>
+            <Row icon={ATTRIBUTE_ICONS.Vitality} name={t('Salud', 'Health')} value={sum.health} format={number} up={up('Vitality')} by={by('Vitality')} />
+            <Row icon={ATTRIBUTE_ICONS.Toughness} name={t('Armadura', 'Armor')} value={sum.armor} format={number} up={up('Toughness')} by={by('Toughness')} />
+            <Row icon={ATTRIBUTE_ICONS.Precision} name={t('Prob. de crítico', 'Critical Chance')} value={sum.critChance} format={percent} up={up('Precision', 'crit')} by={by('Precision', 'crit')} />
+            <Row icon={ATTRIBUTE_ICONS.CritDamage} name={t('Daño crítico', 'Critical Damage')} value={sum.critDamage} format={percent} up={up('CritDamage')} by={by('CritDamage')} />
+            <Row icon={ATTRIBUTE_ICONS.ConditionDuration} name={durationOf('Condition')} value={sum.conditionDuration} format={percent} up={up('ConditionDuration')} by={by('ConditionDuration')} />
+            <Row icon={ATTRIBUTE_ICONS.BoonDuration} name={durationOf('Boon')} value={sum.boonDuration} format={percent} up={up('BoonDuration')} by={by('BoonDuration')} />
+            {sum.durations.map(({ id, value }) => <Row key={id} name={durationOf(id)} value={value} format={percent} />)}
+          </dl>
+        </div>
+        <div className="stats-notes">
+          {sum.effects.length > 0 && (
+            <section>
+              <h3>{t('Activo ahora', 'Active now')}</h3>
+              <ul className="active">
+                {sum.effects.map((effect) => (
+                  <li key={`${effect.kind}-${effect.id}`}>
+                    <img src={iconOf(effect)} alt="" />
+                    <span>{nameOf(effect)}<small>{gainText(effect.points, effect.critChance)}</small></span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       </div>
     </aside>
   )

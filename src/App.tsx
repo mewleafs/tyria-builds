@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { GearFile, ProfessionFile } from '../scripts/data/types.ts'
 import { Attributes } from './components/Attributes.tsx'
 import { fromCode, type BuildCode } from './build-code.ts'
@@ -20,7 +21,7 @@ import { inMode } from './live.ts'
 import type { Mode, ModesFile, PvpFile } from './modes.ts'
 import { now as nowOf, strengthOf, swapTo, type Now } from './now.ts'
 import { setMode, withPvp, type AllGear } from './pvp.ts'
-import { fromLink, toLink } from './link.ts'
+import { fromLink, toLink, type Link } from './link.ts'
 import { newPlay, restore, type Play } from './state.ts'
 
 interface Index {
@@ -38,6 +39,10 @@ interface Data {
   professions: Record<string, Profession>
 }
 
+/** Without any choice but what it's for. */
+const isBlank = (profession: Profession, build: Build) =>
+  toLink(profession, build) === toLink(profession, { ...emptyBuild(), race: build.race, mode: build.mode })
+
 type View = 'traits' | 'gear' | 'skills' | 'stats'
 const VIEWS: Record<View, Pair> = {
   traits: ['Rasgos', 'Traits'], gear: ['Equipo', 'Gear'], skills: ['Habilidades', 'Skills'], stats: ['Atributos', 'Attributes'],
@@ -47,11 +52,21 @@ const VIEWS: Record<View, Pair> = {
 const opened = fromLink(location.hash)
 const UNDO_LIMIT = 100
 
+interface Step {
+  id: string
+  build: Build
+}
+
 interface Waiting {
   profession: string
   /** What the link or the code says, still to be checked with `restore`. */
   read: (profession: Profession) => unknown
+  isWhole?: Link['isWhole']
 }
+
+/** What went wrong with a link: nothing could be read, or only a part. */
+type Damage = 'all' | 'part'
+const isBroken = () => location.hash.length > 1 && !fromLink(location.hash)
 
 export function App() {
   const [data, setData] = useState<Data>()
@@ -62,31 +77,41 @@ export function App() {
   /** The one chosen on the first screen, for new builds. */
   const [firstMode, setFirstMode] = useState<Mode>('pve')
   const [builds, setBuilds] = useState<Record<string, Build>>({})
-  const [past, setPast] = useState<{ id: string; build: Build }[]>([])
+  const [past, setPast] = useState<Step[]>([])
+  const [future, setFuture] = useState<Step[]>([])
+  const [damage, setDamage] = useState<Damage | null>(isBroken() ? 'all' : null)
+  /** A damaged link stays in the address until the first change, for whoever wants to look at it. */
+  const keepsAddress = useRef(false)
   const [chosenPlay, setPlay] = useState<Play>(newPlay)
   const [view, setView] = useState<View>('traits')
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const phone = usePhone()
   /** A build from a link that still waits for its profession's data. */
-  const waiting = useRef<Waiting | undefined>(opened && { profession: opened.profession, read: () => opened.stored })
+  const waiting = useRef<Waiting | undefined>(opened && { profession: opened.profession, read: () => opened.stored, isWhole: opened.isWhole })
   const [clean, setClean] = useState(false)
 
   const show = (build: Build, id = chosen!) => {
     setBuilds((all) => ({ ...all, [id]: build }))
     setRaceChoice(build.race)
   }
-  /** The first screen, for a new character. */
-  const start = () => {
+  /** One that comes from a link. Says if something was missing. */
+  const showLinked = (profession: Profession, build: Build, isWhole?: Link['isWhole']) => {
+    const whole = !isWhole || isWhole(profession, build)
+    keepsAddress.current = !whole
+    setDamage(whole ? null : 'part')
+    show(build, profession.id)
+  }
+  /** The first screen, for another character. The builds of the rest are still there. */
+  const start = (damage: Damage | null = null) => {
     waiting.current = undefined
     setChosen(null)
     setRaceChoice(null)
     setFirstMode('pve')
-    setBuilds({})
-    setPast([])
     setPlay(newPlay())
     setView('traits')
     setClean(false)
+    setDamage(damage)
   }
 
   useEffect(() => {
@@ -107,9 +132,10 @@ export function App() {
       if (!current) return
       if (language !== lang()) setLang(language)
       setData({ lang: language, index, gear, modes, professions })
-      if (chosen && !exists) return start()
+      if (chosen && !exists) return start('all')
       if (chosen && waiting.current?.profession === chosen) {
-        show(restore(professions[chosen], gear, waiting.current.read(professions[chosen])))
+        const { read, isWhole } = waiting.current
+        showLinked(professions[chosen], restore(professions[chosen], gear, read(professions[chosen])), isWhole)
         waiting.current = undefined
       }
     }
@@ -133,7 +159,7 @@ export function App() {
 
   // The address always holds the build on screen, so that reloading or sharing it brings it back.
   useEffect(() => {
-    if (!profession || !build || waiting.current) return
+    if (!profession || !build || waiting.current || keepsAddress.current) return
     const link = toLink(profession, build)
     if (link !== location.hash) history.replaceState(null, '', link)
   }, [profession, build])
@@ -148,11 +174,11 @@ export function App() {
   useEffect(() => {
     const onMove = () => {
       const next = fromLink(location.hash)
-      if (!next) return start()
+      if (!next) return start(isBroken() ? 'all' : null)
       const known = data?.professions[next.profession]
-      waiting.current = known && gear ? undefined : { profession: next.profession, read: () => next.stored }
+      waiting.current = known && gear ? undefined : { profession: next.profession, read: () => next.stored, isWhole: next.isWhole }
       setClean(false)
-      if (known && gear) show(restore(known, gear, next.stored), next.profession)
+      if (known && gear) showLinked(known, restore(known, gear, next.stored), next.isWhole)
       setChosen(next.profession)
     }
     addEventListener('popstate', onMove)
@@ -166,38 +192,63 @@ export function App() {
     document.documentElement.toggleAttribute('data-water', play.underwater)
   }, [chosen, play.underwater])
 
-  const setBuild = (next: Build) => {
-    setPast((all) => [...all, { id: chosen!, build: build! }].slice(-UNDO_LIMIT))
-    setBuilds((all) => ({ ...all, [chosen!]: next }))
-    setRaceChoice(next.race)
+  const remember = (step: Step) => (all: Step[]) => [...all, step].slice(-UNDO_LIMIT)
+  const change = (next: Build) => {
+    keepsAddress.current = false
+    setDamage(null)
+    show(next)
   }
-  const undoable = past.filter((p) => p.id === chosen)
+  const setBuild = (next: Build) => {
+    setPast(remember({ id: chosen!, build: build! }))
+    setFuture((all) => all.filter((step) => step.id !== chosen))
+    change(next)
+  }
+  const undoable = past.findLast((step) => step.id === chosen)
+  const redoable = future.findLast((step) => step.id === chosen)
   const undo = () => {
-    const last = undoable.at(-1)
-    if (!last) return
-    setPast((all) => all.filter((p) => p !== last))
-    setBuilds((all) => ({ ...all, [last.id]: last.build }))
-    setRaceChoice(last.build.race)
+    if (!undoable) return
+    setPast((all) => all.filter((step) => step !== undoable))
+    setFuture(remember({ id: chosen!, build: build! }))
+    change(undoable.build)
+  }
+  const redo = () => {
+    if (!redoable) return
+    setFuture((all) => all.filter((step) => step !== redoable))
+    setPast(remember({ id: chosen!, build: build! }))
+    change(redoable.build)
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || (e.target as Element).matches('input:not([type=range])')) return
+      const key = e.key.toLowerCase()
+      if (!['z', 'y'].includes(key) || !(e.ctrlKey || e.metaKey) || (e.target as Element).matches('input:not([type=range])')) return
       e.preventDefault()
-      undo()
+      if (key === 'y' || e.shiftKey) redo()
+      else undo()
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   })
 
   // Each of these is a step for the browser's Back button.
-  const startAgain = () => {
+  const goToStart = () => {
     history.pushState(null, '', location.pathname + location.search)
     start()
     scrollTo(0, 0)
   }
+  /** Only the build on screen is left behind, and undoing brings it back. */
+  const newBuild = () => {
+    if (!profession || !build) return goToStart()
+    if (!isBlank(profession, build)) setPast(remember({ id: profession.id, build }))
+    setBuilds(({ [profession.id]: _, ...rest }) => rest)
+    goToStart()
+  }
   const pickProfession = (id: string) => {
     if (id === chosen) return
     waiting.current = undefined
+    keepsAddress.current = false
+    setDamage(null)
+    // Without another race, one from the first screen comes back with its own.
+    if (!chosen && !race && builds[id]) setRaceChoice(builds[id].race)
     history.pushState(null, '', `#${id}`)
     scrollTo(0, 0)
     setChosen(id)
@@ -211,7 +262,9 @@ export function App() {
     const id = index?.professions.find((p) => p.code === code.profession)?.id
     if (!id || !gear) return
     if (id === chosen) return setBuild(restore(profession!, gear, fromCode(profession!, code, build!)))
-    const read = (p: Profession) => fromCode(p, code, { ...(builds[id] ?? { ...emptyBuild(), mode }), race })
+    const old = builds[id]
+    if (old) setPast(remember({ id, build: old }))
+    const read = (p: Profession) => fromCode(p, code, { ...(old ?? { ...emptyBuild(), mode }), race: race ?? (chosen ? null : old?.race ?? null) })
     const known = data?.professions[id]
     pickProfession(id)
     if (known) show(restore(known, gear, read(known)), id)
@@ -234,6 +287,10 @@ export function App() {
     onMode: (next: Mode) => setBuild(setMode(profession, build, next)),
   }
   const languages = <Languages chosen={language} onChoose={(next) => { rememberLang(next); setLanguage(next) }} />
+  const exitClean = useCallback(() => {
+    flushSync(() => setClean(false))
+    document.querySelector<HTMLElement>('.share-button')?.focus({ preventScroll: true })
+  }, [])
   const openView = (next: View) => { setView(next); scrollTo(0, 0) }
 
   const shownView: View = phone || view === 'gear' ? view : 'traits'
@@ -242,11 +299,16 @@ export function App() {
     <TooltipProvider live={live}>
       <Filters />
       {clean && profession && build && now && gear ? (
-        <Clean profession={profession} gear={gear} build={build} now={now} play={play} onExit={() => setClean(false)} />
+        <Clean profession={profession} gear={gear} build={build} now={now} play={play} onExit={exitClean} />
       ) : (
       <div className="app" data-view={shownView}>
+        {character && !phone && (
+          <button type="button" className="button skip" onClick={() => document.querySelector<HTMLElement>('.hud')?.focus()}>
+            {t('Ir a la barra de habilidades', 'Skip to the skill bar')}
+          </button>
+        )}
         <header className="top">
-          <a className="brand" href="./" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (chosen) startAgain() }}>
+          <a className="brand" href="./" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (chosen) goToStart() }}>
             <Logo />
             <div>
               {profession ? <h1>TyriaBuilds</h1> : <b>TyriaBuilds</b>}
@@ -260,17 +322,19 @@ export function App() {
               <div className="actions">
                 {!phone && (
                   <>
-                    <button type="button" className="button" disabled={!undoable.length} onClick={undo}>{t('Deshacer', 'Undo')}</button>
-                    <button type="button" className="button" onClick={startAgain}>{t('Nueva build', 'New build')}</button>
+                    <button type="button" className="button" disabled={!undoable} title={t('Ctrl+Z. Rehacer: Ctrl+Y', 'Ctrl+Z. Redo: Ctrl+Y')} onClick={undo}>{t('Deshacer', 'Undo')}</button>
+                    <button type="button" className="button" onClick={newBuild}>{t('Nueva build', 'New build')}</button>
                   </>
                 )}
                 <Share profession={character.profession} build={character.build} onCode={openCode} onClean={() => { setClean(true); scrollTo(0, 0) }} />
-                {phone && <Menu {...character} onUndo={undoable.length ? undo : undefined} onNew={startAgain}>{languages}</Menu>}
+                {phone && <Menu {...character} onUndo={undoable && undo} onRedo={redoable && redo} onNew={newBuild}>{languages}</Menu>}
               </div>
             </>
           )}
           {!(phone && character) && languages}
         </header>
+
+        {damage && !failed && <Damaged damage={damage} onClose={() => setDamage(null)} />}
 
         {failed ? (
           <main className="notice" role="alert">
@@ -279,7 +343,7 @@ export function App() {
           </main>
         ) : !chosen && index ? (
           <Create
-            professions={index.professions} mode={firstMode} race={race}
+            professions={index.professions} saved={Object.keys(builds).filter((id) => data!.professions[id] && !isBlank(data!.professions[id], builds[id]))} mode={firstMode} race={race}
             onCode={openCode} onMode={setFirstMode} onRace={setRaceChoice} onProfession={pickProfession}
           />
         ) : profession && build && now && gear ? (
@@ -341,6 +405,18 @@ function Editor({ view, phone, onSkills, ...props }: HudProps & { view: View; ph
       {(!phone || view === 'skills') && <Hud {...props} />}
       {phone && (view === 'traits' || view === 'gear') && <SkillStrip now={now} onOpen={onSkills} />}
     </>
+  )
+}
+
+/** A link that lost something on the way, said once and out of the way of the build. */
+function Damaged({ damage, onClose }: { damage: Damage; onClose: () => void }) {
+  return (
+    <div className="damaged" role="status">
+      <p>{damage === 'part'
+        ? t('Falta parte de la build: el enlace está cortado o tiene algo que ya no existe en el juego.', 'Part of the build is missing: the link was cut or has something that no longer exists in the game.')
+        : t('No se pudo leer el enlace. Cópialo entero y vuelve a abrirlo.', 'The link couldn’t be read. Copy all of it and open it again.')}</p>
+      <button type="button" className="button" onClick={onClose}>{t('Cerrar', 'Close')}</button>
+    </div>
   )
 }
 

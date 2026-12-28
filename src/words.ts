@@ -106,16 +106,16 @@ export function whoGets(description: string | undefined, name: string): 'self' |
   return group === self ? undefined : group ? 'group' : 'self'
 }
 
-const number = (value: unknown) => Number(value).toLocaleString(lang(), { maximumFractionDigits: 2 })
+const number = (value: unknown) => Number(value).toLocaleString(lang(), { maximumFractionDigits: 2, useGrouping: 'always' } as Intl.NumberFormatOptions)
 
-/** Spanish leaves a space before the unit. */
-export const seconds = (value: unknown) => `${number(value)}${t(' ', '')}s`
+/** Spanish leaves a space before the unit, where a line never breaks. */
+export const seconds = (value: unknown) => `${number(value)}${t('\u00A0', '')}s`
 
 /** Attributes, with the thousands apart even below 10 000. */
 export const points = (n: number) => n.toLocaleString(lang(), { useGrouping: 'always' } as Intl.NumberFormatOptions)
 
-/** Spanish leaves a space before the sign. */
-export const percent = (n: unknown) => `${number(n)}${t(' ', '')}%`
+/** Here too. */
+export const percent = (n: unknown) => `${number(n)}${t('\u00A0', '')}%`
 
 /** "A, B y C" */
 export const listed = (names: string[]) => new Intl.ListFormat(lang()).format(names)
@@ -205,7 +205,7 @@ export function sumUp(bonuses: string[]): string[] {
     const [, amount, rest] = /^([+-]\s*\d+)\s*(%? ?.+?)\.?$/.exec(text) ?? [, '', text]
     sums.set(rest!, (sums.get(rest!) ?? 0) + Number(amount!.replace(/\s/g, '')))
   }
-  return [...sums].map(([rest, sum]) => (sum ? `${sum > 0 ? '+' : ''}${sum}${rest.startsWith('%') ? t(' ', '') : ' '}${rest}` : rest))
+  return [...sums].map(([rest, sum]) => (sum ? `${sum > 0 ? '+' : ''}${sum}${rest.startsWith('%') ? t('\u00A0', '') : ' '}${rest}` : rest))
 }
 
 /** English doesn't break by syllables that a rule can find, so only after these beginnings and before these endings. */
@@ -230,11 +230,11 @@ export interface TextPart {
   tone?: string
 }
 
-/** Splits a description on the game's markup: `<c=@reminder>…</c>` and `<br>`. */
+/** Splits a description on the game's markup: `<c=@reminder>…</c>` and `<br>`. No line breaks between a number and its "%". */
 export function parseText(source: string): TextPart[] {
   const parts: TextPart[] = []
   let tone: string | undefined
-  for (const piece of source.split(/(<[^>]+>)/)) {
+  for (const piece of source.replace(/(\d) %/g, '$1\u00A0%').split(/(<[^>]+>)/)) {
     if (piece.startsWith('<')) {
       if (/^<br/i.test(piece)) parts.push({ text: '\n' })
       else tone = /^<c=@?(\w+)>/i.exec(piece)?.[1].toLowerCase()

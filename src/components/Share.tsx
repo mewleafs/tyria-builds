@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ChangeEvent } from 'react'
 import { readCode, toCode, type BuildCode } from '../build-code.ts'
 import type { Build, Profession } from '../game.ts'
 import { t } from '../i18n.ts'
+import { toLink } from '../link.ts'
 import { Down } from './Options.tsx'
-import { Popover, useClose } from './Popover.tsx'
+import { Popover, useClose, usePhone } from './Popover.tsx'
 
 /** Every way in and out of the page: the link, the game's own code and the view for videos. */
 export function Share({ profession, build, onCode, onClean }: {
@@ -12,16 +13,17 @@ export function Share({ profession, build, onCode, onClean }: {
   onCode: (code: BuildCode) => void
   onClean: () => void
 }) {
+  const phone = usePhone()
   return (
     <Popover
       label={t('Compartir', 'Share')}
       width={26}
-      trigger={(props) => <button {...props} className="button">{t('Compartir', 'Share')}<Down /></button>}
+      trigger={(props) => <button {...props} className="button share-button">{t('Compartir', 'Share')}<Down /></button>}
     >
       <div className="share">
         <section>
           <h3>{t('Enlace', 'Link')}</h3>
-          <Copy label={t('Copiar enlace', 'Copy link')} text={() => location.href} />
+          <Copy label={t('Copiar enlace', 'Copy link')} text={() => new URL(toLink(profession, build), location.href).href} />
           <p className="hint">{t('Lleva la build completa, con el equipo.', 'It holds the whole build, gear included.')}</p>
         </section>
         <section>
@@ -40,7 +42,9 @@ export function Share({ profession, build, onCode, onClean }: {
         <section>
           <h3>{t('Vista limpia', 'Clean view')}</h3>
           <Open onClick={onClean} />
-          <p className="hint">{t('Toda la build en una pantalla, para videos y capturas.', 'The whole build on one screen, for videos and screenshots.')}</p>
+          <p className="hint">{phone
+            ? t('Toda la build seguida, solo para leer.', 'The whole build in one go, only to read.')
+            : t('Toda la build en una pantalla, para videos y capturas.', 'The whole build on one screen, for videos and screenshots.')}</p>
         </section>
       </div>
     </Popover>
@@ -71,15 +75,17 @@ function Copy({ label, text }: { label: string; text: () => string }) {
   )
 }
 
-/** Takes a build code as soon as it's whole. */
+/** Takes a build code as soon as it's whole. It only complains about one that is pasted or left there, not while typing. */
 export function Paste({ onCode }: { onCode: (code: BuildCode) => void }) {
   const [text, setText] = useState('')
+  const [wrong, setWrong] = useState(false)
   const close = useClose()
   const hint = useId()
-  const read = (next: string) => {
+  const read = (e: ChangeEvent<HTMLInputElement>) => {
+    const next = e.target.value
     setText(next)
     const code = readCode(next)
-    if (!code) return
+    if (!code) return setWrong(next.trim() !== '' && /^insertFrom(Paste|Drop)/.test((e.nativeEvent as InputEvent).inputType))
     close()
     onCode(code)
   }
@@ -90,13 +96,17 @@ export function Paste({ onCode }: { onCode: (code: BuildCode) => void }) {
         value={text}
         placeholder={t('Pega un código: [&DQ…]', 'Paste a code: [&DQ…]')}
         aria-label={t('Pega un código de build del juego', 'Paste a build code from the game')}
-        aria-describedby={text ? hint : undefined}
-        aria-invalid={text !== '' || undefined}
+        aria-describedby={wrong ? hint : undefined}
+        aria-invalid={wrong || undefined}
         autoComplete="off"
         spellCheck={false}
-        onChange={(e) => read(e.target.value)}
+        onChange={read}
+        onBlur={() => setWrong(text.trim() !== '')}
       />
-      {text !== '' && <p id={hint} className="wrong" role="alert">{t('Esto no es un código de build completo.', 'This isn’t a whole build code.')}</p>}
+      {wrong && <p id={hint} className="wrong" role="alert">{t(
+        'El código no está completo. Cópialo entero del panel de builds del juego: empieza por [&DQ y termina en ].',
+        'The code isn’t whole. Copy all of it from the game’s build panel: it starts with [&DQ and ends with ].',
+      )}</p>}
     </>
   )
 }

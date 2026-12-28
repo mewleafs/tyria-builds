@@ -1,8 +1,8 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { setSpec, specOptions, toggleTrait, type Build, type Profession, type SpecLine } from '../game.ts'
 import { t } from '../i18n.ts'
 import { Options, Down, type Group } from './Options.tsx'
-import { Popover } from './Popover.tsx'
+import { nearest, Popover } from './Popover.tsx'
 import { useDetails } from './Tooltip.tsx'
 import { Words } from './Words.tsx'
 
@@ -113,6 +113,16 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
   const trait = (id: number) => profession.traits.get(id)!
   /** Where the chosen one of a tier is, from the top. None is -1. */
   const rowOf = (tier: number) => data.major_traits.slice(tier * 3, tier * 3 + 3).findIndex((id) => id === spec.traits[tier])
+  // Tab stops once in each tier, at the chosen trait, and the arrows go around the whole line.
+  const [focused, setFocused] = useState<number>()
+  const move = (e: KeyboardEvent<HTMLElement>) => {
+    const from = (e.target as HTMLElement).closest('button')
+    // The keys pressed in a details sheet arrive here too.
+    if (!from || !e.currentTarget.contains(from)) return
+    const next = nearest(from, [...e.currentTarget.closest('.spec')!.querySelectorAll<HTMLElement>('.tier button')], e.key)
+    if (e.key.startsWith('Arrow')) e.preventDefault()
+    next?.focus()
+  }
   return (
     <>
       {[0, 1, 2].map((tier) => {
@@ -120,9 +130,18 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
         const majors = data.major_traits.slice(tier * 3, tier * 3 + 3).map(trait)
         const picked = spec.traits[tier]
         const row = rowOf(tier)
+        const inTier = [minor, ...majors].map(({ id }) => id)
+        const stop = focused !== undefined && inTier.includes(focused) ? focused : row >= 0 ? majors[row].id : majors[0].id
+        const tabStop = (id: number) => ({ tabIndex: id === stop ? 0 : -1, 'data-trait': id })
         return (
-          <div key={tier} className="tier">
-            <button type="button" className="minor" aria-label={t(`${minor.name}, rasgo fijo`, `${minor.name}, minor trait`)} {...details(minor)}>
+          <div
+            key={tier}
+            className="tier"
+            onKeyDown={move}
+            onFocusCapture={(e) => setFocused(Number((e.target as HTMLElement).dataset.trait) || undefined)}
+            onBlurCapture={() => setFocused(undefined)}
+          >
+            <button type="button" className="minor" {...tabStop(minor.id)} aria-label={t(`${minor.name}, rasgo fijo`, `${minor.name}, minor trait`)} {...details(minor)}>
               <img src={minor.icon} alt="" />
             </button>
             <svg className="path" viewBox="0 0 24 144" preserveAspectRatio="none" aria-hidden="true">
@@ -133,10 +152,10 @@ function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: Sp
                 <button
                   key={major.id}
                   type="button"
+                  {...tabStop(major.id)}
                   aria-pressed={major.id === picked}
                   data-long={major.name.length > 30 || undefined}
-                  onClick={onTrait && (() => onTrait(tier, major.id))}
-                  {...details(major)}
+                  {...details(onTrait ? { ...major, action: { label: major.id === picked ? t('Quitar', 'Remove') : t('Elegir', 'Choose'), run: () => onTrait(tier, major.id) } } : major)}
                 >
                   <img src={major.icon} alt="" />
                   <span><Words>{major.name}</Words></span>

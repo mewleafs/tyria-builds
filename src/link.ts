@@ -148,7 +148,8 @@ function readSection(text = ''): Value[] {
   })
 }
 
-export function toLink(profession: Profession, build: Build): string {
+/** Every choice of a build, in the order of a link. */
+function sectionsOf(profession: Profession, build: Build): Value[][] {
   const loadout = ({ weapons, skills, legends, pets }: Pick<Build, 'weapons' | 'skills' | 'legends' | 'pets'>, sigils: Value[][]) => [
     ...weapons.flatMap((w) => [code(WEAPONS, w.main), code(WEAPONS, w.off)]),
     ...skills,
@@ -157,7 +158,7 @@ export function toLink(profession: Profession, build: Build): string {
     ...sigils.flat(),
   ]
   const { gear, water, pvp } = build
-  return `#${profession.id}.${PACKED}${write([
+  return [
     [code(RACES, build.race)],
     build.specs.flatMap((s) => [s?.id, ...[0, 1, 2].map((tier) => {
       const trait = s?.traits[tier]
@@ -175,19 +176,33 @@ export function toLink(profession: Profession, build: Build): string {
     [code(MODES, build.mode)],
     [pvp.amulet, pvp.rune, pvp.relic, ...pvp.sigils.flat()],
     build.versions,
-  ])}`
+  ]
 }
 
-/** The profession and its choices, still to be checked with `restore`. Nothing if it isn't a link to a build. */
-export function fromLink(hash: string): { profession: string; stored: unknown } | undefined {
+export const toLink = (profession: Profession, build: Build): string =>
+  `#${profession.id}.${PACKED}${write(sectionsOf(profession, build))}`
+
+export interface Link {
+  profession: string
+  /** Its choices, still to be checked with `restore`. */
+  stored: unknown
+  /** Whether everything in the link is in the build that came out of it. If not, it was cut or changed, or the game lost something. */
+  isWhole: (profession: Profession, build: Build) => boolean
+}
+
+/** Being exotic says nothing about a piece without a combination. */
+const EXOTIC = 5
+const chosen = (sections: Value[][]) => sections.map((values, i) => (i === EXOTIC ? 0 : values.filter(Boolean).length))
+
+/** Nothing if it isn't a link to a build. */
+export function fromLink(hash: string): Link | undefined {
   // Some apps escape the "~" when a link is sent.
   const [profession, version, ...rest] = hash.replace(/^#/, '').replace(/%7e/gi, '~').split('.')
   if (!/^[A-Za-z]+$/.test(profession)) return undefined
   const [, packed] = new RegExp(`^${PACKED}([0-9A-Za-z]*)`).exec(version ?? '') ?? []
   if (packed === undefined && version !== LONG) return undefined
-  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions] = packed === undefined
-    ? Array.from({ length: SECTIONS }, (_, i) => readSection(rest[i]))
-    : read(packed)
+  const sections = packed === undefined ? Array.from({ length: SECTIONS }, (_, i) => readSection(rest[i])) : read(packed)
+  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions] = sections
   const loadout = (v: Value[]) => ({
     weapons: [0, 2].map((i) => ({ main: name(WEAPONS, v[i]), off: name(WEAPONS, v[i + 1]) })),
     skills: v.slice(4, 9),
@@ -198,6 +213,12 @@ export function fromLink(hash: string): { profession: string; stored: unknown } 
   const { sigils, ...onLand } = loadout(land)
   return {
     profession,
+    // A short link is always written the same way. A long one may be written by hand, so only what is missing counts.
+    isWhole: (p, build) => {
+      if (packed !== undefined) return toLink(p, build) === `#${p.id}.${PACKED}${packed}`
+      const kept = chosen(sectionsOf(p, build))
+      return chosen(sections).every((count, i) => count <= kept[i])
+    },
     stored: {
       race: name(RACES, race[0]),
       specs: chunks(specs, 4).map(([id, ...picks]) => (id ? { id, [packed === undefined ? 'traits' : 'choices']: picks } : null)),

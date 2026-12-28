@@ -110,9 +110,10 @@ export function CharacterName({ profession, build }: Pick<CharacterProps, 'profe
 }
 
 /** Everything else that a wide header has, in one sheet for phones. */
-export function Menu({ professions, profession, build, onProfession, onRace, onMode, onUndo, onNew, children }: CharacterProps & {
+export function Menu({ professions, profession, build, onProfession, onRace, onMode, onUndo, onRedo, onNew, children }: CharacterProps & {
   /** Nothing to undo without it. */
   onUndo?: () => void
+  onRedo?: () => void
   onNew: () => void
   /** The language switch. */
   children: ReactNode
@@ -122,6 +123,7 @@ export function Menu({ professions, profession, build, onProfession, onRace, onM
       <div className="menu">
         <div className="menu-actions">
           <button type="button" className="button" disabled={!onUndo} onClick={onUndo}>{t('Deshacer', 'Undo')}</button>
+          <button type="button" className="button" disabled={!onRedo} onClick={onRedo}>{t('Rehacer', 'Redo')}</button>
           <button type="button" className="button" onClick={onNew}>{t('Nueva build', 'New build')}</button>
         </div>
         <section>
@@ -169,8 +171,10 @@ const RaceSwitch = ({ race, onRace }: { race: string | null; onRace: (id: string
 )
 
 /** The first visit: who do you want to play? */
-export function Create({ professions, mode, race, onCode, onMode, onRace, onProfession }: {
+export function Create({ professions, saved, mode, race, onCode, onMode, onRace, onProfession }: {
   professions: ProfessionSummary[]
+  /** The ones that already have a build, to go on with it. */
+  saved: string[]
   mode: Mode
   race: string | null
   onCode: (code: BuildCode) => void
@@ -196,7 +200,7 @@ export function Create({ professions, mode, race, onCode, onMode, onRace, onProf
         <div className="professions">
           {byWeight(professions).map(({ id, name, icon_big, art }) => (
             <button key={id} type="button" data-profession={id} style={{ '--art': `url(${art})` } as CSSProperties} onClick={() => onProfession(id)}>
-              <img src={icon_big} alt="" />{name}
+              <img src={icon_big} alt="" /><span>{name}{saved.includes(id) && <small>{t('Seguir con tu build', 'Go on with your build')}</small>}</span>
             </button>
           ))}
         </div>

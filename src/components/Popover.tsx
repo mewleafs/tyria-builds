@@ -112,16 +112,20 @@ function Panel({ id, label, width, anchor, sheet: always = false, onClose, child
     const root = document.getElementById('root')!
     const onPress = (e: PointerEvent) => {
       const target = e.target as Element
-      if (!panel.current?.contains(target) && !anchor?.current?.contains(target) && !target.closest('.details')) latest.current()
+      if (!panel.current?.contains(target) && !anchor?.current?.contains(target) && !target.closest('.details, .veil, .panel-sheet')) latest.current()
     }
-    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') latest.current() }
+    // With one over another, only the one on top closes.
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape' && [...document.querySelectorAll('.panel')].at(-1) === panel.current) latest.current()
+    }
+    const wasInert = root.inert
     addEventListener('keydown', onKey)
     if (sheet) root.inert = true
     else addEventListener('pointerdown', onPress)
     return () => {
       removeEventListener('keydown', onKey)
       removeEventListener('pointerdown', onPress)
-      root.inert = false
+      root.inert = wasInert
     }
   }, [sheet])
 
@@ -137,7 +141,7 @@ function Panel({ id, label, width, anchor, sheet: always = false, onClose, child
         tabIndex={-1}
         className={sheet ? 'panel panel-sheet' : 'panel'}
         style={sheet ? undefined : place ?? UNPLACED}
-        onKeyDown={moveWithArrows}
+        onKeyDown={(e) => { moveWithArrows(e); keepInside(e) }}
       >
         {sheet && (
           <div className="sheet-head">
@@ -152,16 +156,27 @@ function Panel({ id, label, width, anchor, sheet: always = false, onClose, child
   )
 }
 
-/** Arrow keys go to the nearest option in that direction, whatever the number of columns. */
-export function moveWithArrows(e: KeyboardEvent<HTMLElement>) {
-  const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]
-  const from = e.target as HTMLElement
-  const typing = from.matches('input')
-  if (!step || (typing && e.key !== 'ArrowDown') || from.matches('input[type=range]')) return
-  const options = [...e.currentTarget.querySelectorAll<HTMLElement>('.options button:not(:disabled)')]
-  if (!options.length || !(typing || options.includes(from))) return
+/** Tab goes around what is open, and Escape is the way out. */
+function keepInside(e: KeyboardEvent<HTMLElement>) {
+  const box = e.currentTarget
+  // React also sends here the keys of a sheet opened from this one.
+  if (e.key !== 'Tab' || !box.contains(e.target as Node)) return
+  const stops = [...box.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), textarea')]
+    .filter((el) => el.tabIndex >= 0 && el.checkVisibility())
+  if (!stops.length) return e.preventDefault()
+  const at = stops.indexOf(document.activeElement as HTMLElement)
+  if (e.shiftKey ? at > 0 : at >= 0 && at < stops.length - 1) return
+  if (!e.shiftKey && at < 0) return
   e.preventDefault()
-  if (typing) return options[0].focus()
+  stops.at(e.shiftKey ? -1 : 0)!.focus()
+}
+
+const STEPS: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
+
+/** The nearest one in the direction of the arrow key. */
+export function nearest(from: HTMLElement, options: HTMLElement[], key: string): HTMLElement | undefined {
+  const step = STEPS[key]
+  if (!step) return
   const centre = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }
   const [x, y] = centre(from)
   const [dx, dy] = step
@@ -171,7 +186,21 @@ export function moveWithArrows(e: KeyboardEvent<HTMLElement>) {
     const aside = Math.abs((ox - x) * dy) + Math.abs((oy - y) * dx)
     return ahead > 4 ? ahead + aside * 3 : Infinity
   }
-  const next = options.map((el) => [distance(el), el] as const).sort(([a], [b]) => a - b)[0]
-  if (next[0] < Infinity) next[1].focus()
+  const [best] = options.map((el) => [distance(el), el] as const).sort(([a], [b]) => a - b)
+  return best && best[0] < Infinity ? best[1] : undefined
+}
+
+/** Arrow keys go to the nearest option in that direction, whatever the number of columns. */
+export function moveWithArrows(e: KeyboardEvent<HTMLElement>) {
+  const step = STEPS[e.key]
+  const from = e.target as HTMLElement
+  const typing = from.matches('input')
+  if (!step || (typing && e.key !== 'ArrowDown') || from.matches('input[type=range]')) return
+  const options = [...e.currentTarget.querySelectorAll<HTMLElement>('.options button:not(:disabled)')]
+  if (!options.length || !(typing || options.includes(from))) return
+  e.preventDefault()
+  if (typing) return options[0].focus()
+  const next = nearest(from, options, e.key)
+  if (next) next.focus()
   else if (e.key === 'ArrowUp') e.currentTarget.querySelector<HTMLElement>('input[type=search]')?.focus()
 }

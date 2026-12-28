@@ -90,6 +90,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .word { display: inline-block; max-width: 100%; }
 .hint { color: var(--soft); max-width: 65ch; }
 
+/* Only for the keyboard, over the header, until the focus leaves it. */
+.skip { position: absolute; z-index: 30; top: 0.5rem; left: 0.75rem; background: var(--panel); }
+.skip:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.hud:focus, .clean:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .button, .drop {
@@ -191,8 +195,10 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
   filter: url(#edge);
 }
 
-.legal { display: grid; gap: 0.5rem; padding: 1.5rem var(--side); font-size: 0.9375rem; color: var(--soft); }
-.legal p { max-width: 110ch; }
+.legal { display: grid; gap: 0.625rem; padding: 1.5rem var(--side); font-size: 0.9375rem; line-height: 1.4; color: var(--soft); }
+.legal p { max-width: 72ch; }
+
+.damaged { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0.625rem var(--side) 0; padding: 0.5rem 0.5rem 0.5rem 0.875rem; border: 1px solid var(--down); border-radius: var(--radius); background: var(--deep); }
 
 .notice { flex: 1; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 2rem; text-align: center; }
 .loading { flex: 1; display: grid; grid-template-rows: repeat(3, 10rem); gap: 0.5rem; padding: 1rem var(--side); }
@@ -237,13 +243,14 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 /* This painting is lower than the others. */
 .professions [data-profession='Thief'] { --art-width: 60rem; }
 .professions img { width: 3rem; height: 3rem; }
+.professions small { display: block; margin-top: 0.25rem; font: 500 0.9375rem/1.1 'Alegreya Sans', sans-serif; }
 .professions button:hover { border-color: var(--prof); }
 .professions button:hover::before { scale: 1.05; }
 
 /* Traits */
 
 /* The three lines share what the header and the skill bar leave of the screen. */
-.specs { display: grid; grid-template-rows: repeat(3, minmax(clamp(8.9rem, (100dvh - 23.5rem) / 3, 15rem), auto)); gap: 0.5rem; }
+.specs { --strip: clamp(8.9rem, (100dvh - 23.5rem) / 3, 15rem); display: grid; grid-template-rows: repeat(3, minmax(var(--strip), auto)); gap: 0.5rem; }
 
 .spec {
   position: relative;
@@ -256,7 +263,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
   background: oklch(0.18 0.01 55);
 }
 
-/* The game's file is 1024 × 256, but the painting is only its lower left 647 × 136. */
+/* The game's file is 1024 × 256, but the painting is only its lower left 647 × 136: wide enough for the strip, and for its height too. */
 .spec::before {
   content: '';
   position: absolute;
@@ -264,7 +271,7 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
   z-index: -1;
   background:
     linear-gradient(90deg, transparent 10%, oklch(0.165 0.01 55 / 0.84) 34%, oklch(0.165 0.01 55 / 0.74)),
-    var(--art) left bottom / max(158%, 72rem) auto no-repeat;
+    var(--art) left bottom / max(158%, 72rem, var(--strip) * 7.6) auto no-repeat;
 }
 
 .spec-name { align-self: stretch; display: flex; flex-direction: column; justify-content: end; align-items: start; gap: 0.3rem; padding: 0.625rem 0.875rem; }
@@ -274,18 +281,19 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .spec-name:focus-visible { outline-offset: -4px; }
 
 /* A trait's frame stops at 15rem. What is left goes to the lines, the same for each, so that they stay in sight. */
-.tier { --name: minmax(0, 15rem); display: grid; grid-template-columns: 2.75rem minmax(1.5rem, 1fr) var(--name) minmax(1.25rem, 1fr); align-items: center; }
+.tier { --name: minmax(0, 15rem); --row: 2.7rem; display: grid; grid-template-columns: 2.75rem minmax(1.5rem, 1fr) var(--name) minmax(1.25rem, 1fr); align-items: center; }
 .minor { position: relative; width: 2.75rem; height: 2.75rem; }
 .minor::before, .minor img { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .minor::before { content: ''; position: absolute; inset: 0; background: var(--prof); }
 .minor img { position: relative; width: calc(100% - 4px); height: calc(100% - 4px); margin: 2px; object-fit: cover; background: var(--deep); }
-.path { width: 100%; height: 9rem; overflow: visible; fill: none; stroke: var(--prof); stroke-width: 2; }
+.path { width: 100%; height: calc((var(--row) + 0.3rem) * 3); overflow: visible; fill: none; stroke: var(--prof); stroke-width: 2; }
 /* The line of a phone, where the paths don't fit. */
 .step { display: none; }
 .majors { display: grid; gap: 0.3rem; }
-.majors button { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr); gap: 0.6rem; align-items: center; height: 2.7rem; line-height: 1.02; color: var(--soft); }
-.majors img { width: 2.7rem; height: 2.7rem; border: 1px solid #000; border-radius: var(--radius); filter: grayscale(0.85) brightness(0.65); transition: filter 0.2s; }
-.majors [data-long] { font-size: 0.9375rem; }
+.majors button { display: grid; grid-template-columns: var(--row) minmax(0, 1fr); gap: 0.6rem; align-items: center; height: var(--row); line-height: 1.02; color: var(--soft); }
+.majors img { width: var(--row); height: var(--row); border: 1px solid #000; border-radius: var(--radius); filter: grayscale(0.85) brightness(0.65); transition: filter 0.2s; }
+/* A long name takes three lines, which fit in the row a little closer together. */
+.majors [data-long] { font-size: 0.9375rem; line-height: 0.92; }
 .majors button:hover { color: var(--ink); }
 .majors button:hover img { filter: none; }
 .majors [aria-pressed='true'] { color: var(--ink); font-weight: 700; }
@@ -294,12 +302,12 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 @media (min-width: 40rem) {
   .tier:last-child { grid-template-columns: 2.75rem minmax(1.5rem, 1fr) var(--name) minmax(0, 1fr); }
   /* A name of three lines makes its frame grow over the gaps, without moving the rows or the path. */
-  .majors { grid-template-rows: repeat(3, 2.7rem); align-items: center; }
-  .majors [aria-pressed='true'] { z-index: 1; height: auto; min-height: 2.7rem; column-gap: 0.45rem; padding-right: 0.1875rem; border-radius: var(--radius); background: oklch(from var(--deep) l c h / 0.8); box-shadow: 0 0 0 2px var(--prof); }
-  .majors [aria-pressed='true'] img { height: 100%; min-height: 2.7rem; object-fit: cover; border-radius: var(--radius) 0 0 var(--radius); box-shadow: none; }
+  .majors { grid-template-rows: repeat(3, var(--row)); align-items: center; }
+  .majors [aria-pressed='true'] { z-index: 1; height: auto; min-height: var(--row); column-gap: 0.45rem; padding-right: 0.1875rem; border-radius: var(--radius); background: oklch(from var(--deep) l c h / 0.8); box-shadow: 0 0 0 2px var(--prof); }
+  .majors [aria-pressed='true'] img { height: 100%; min-height: var(--row); object-fit: cover; border-radius: var(--radius) 0 0 var(--radius); box-shadow: none; }
 }
 /* Where a column is narrow, the path gives its room to the names. */
-@media (min-width: 40rem) and (max-width: 70rem), (min-width: 80rem) and (max-width: 92rem) {
+@media (min-width: 40rem) and (max-width: 70rem) {
   .tier { grid-template-columns: 2.75rem minmax(1.125rem, 1fr) var(--name) minmax(0.875rem, 1fr); }
   .tier:last-child { grid-template-columns: 2.75rem minmax(1.125rem, 1fr) var(--name) minmax(0, 1fr); }
   .majors [aria-pressed='true'] { font-size: 0.9375rem; }
@@ -345,7 +353,8 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 .options button:not(:has(.icon)) { padding-left: 0.5rem; }
 .options button > span:last-child { min-width: 0; }
 .options b { font-weight: 500; }
-.options small { display: block; margin-top: 0.1rem; font-size: 0.9375rem; color: var(--soft); }
+.options small { display: block; margin-top: 0.1rem; font-size: 0.9375rem; line-height: 1.2; color: var(--soft); }
+.options .clamp { line-height: 1.25; }
 .options .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .options button:hover { background: var(--raised); }
 .options button:focus-visible { outline-offset: -2px; }
@@ -373,6 +382,10 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 
 .veil { position: fixed; inset: 0; z-index: 19; background: #0009; }
 .panel-sheet { inset: auto 0 0; max-height: 86dvh; border-width: 2px 0 0; border-radius: 0; padding-bottom: max(1rem, env(safe-area-inset-bottom)); animation: sheet 0.28s var(--ease); }
+/* A sheet over another one covers it too. */
+.panel-sheet ~ .veil { z-index: 20; }
+.sheet-foot { position: sticky; bottom: calc(-1 * max(1rem, env(safe-area-inset-bottom))); margin-top: 0.875rem; padding-bottom: max(1rem, env(safe-area-inset-bottom)); margin-bottom: calc(-1 * max(1rem, env(safe-area-inset-bottom))); background: var(--deep); }
+.sheet-foot .button { width: 100%; min-height: 2.75rem; font-weight: 700; }
 .sheet-head { position: sticky; top: -0.875rem; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -0.875rem -1rem 0.75rem; padding: 0.625rem 1rem; background: var(--deep); border-bottom: 1px solid var(--line); }
 @keyframes sheet { from { translate: 0 100%; } }
 
@@ -445,14 +458,15 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 
 /* Attributes */
 
-.stats, .stats-table, .stats-notes { display: flex; flex-direction: column; gap: 0.5rem; }
+.stats-body, .stats-table, .stats-notes { display: flex; flex-direction: column; gap: 0.5rem; }
 .stats dl { display: grid; }
 .stats dl + dl, .stats section { border-top: 1px solid var(--line); padding-top: 0.5rem; }
 .stats dl > div { display: grid; grid-template-columns: 1.5rem 1fr auto; gap: 0.5rem; align-items: center; min-height: 1.5rem; }
 .stats dl img { width: 1.375rem; height: 1.375rem; }
 .stats dt { line-height: 1.05; }
 .by { display: inline-flex; gap: 0.1875rem; margin-left: 0.375rem; vertical-align: middle; }
-.by button { border-radius: 2px; }
+.by button { position: relative; border-radius: 2px; }
+.by button::after { content: ''; position: absolute; inset: -0.125rem; }
 .by button:hover { box-shadow: 0 0 0 1px var(--gold); }
 .stats dl .by img { display: block; width: 1.25rem; height: 1.25rem; border-radius: 2px; }
 .stats dd { position: relative; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
@@ -626,14 +640,14 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   box-shadow: 0 10px 26px #000a;
   pointer-events: none;
 }
-:is(.details, .chosen-details) strong { display: block; font-size: 1.1875rem; line-height: 1.1; color: var(--gold); }
-:is(.details, .chosen-details) p { margin-top: 0.375rem; white-space: pre-line; }
-:is(.details, .chosen-details) ul { display: grid; gap: 0.25rem; margin-top: 0.625rem; }
-:is(.details, .chosen-details) li { display: flex; align-items: center; gap: 0.5rem; }
-.details li small { display: block; font-size: 0.9375rem; line-height: 1.1; color: var(--soft); }
-:is(.details, .chosen-details) li img { width: 1.5rem; height: 1.5rem; flex: none; }
+:is(.details, .chosen-details, .details-sheet) strong { display: block; font-size: 1.1875rem; line-height: 1.1; color: var(--gold); }
+:is(.details, .chosen-details, .details-sheet) p { margin-top: 0.375rem; white-space: pre-line; }
+:is(.details, .chosen-details, .details-sheet) ul { display: grid; gap: 0.25rem; margin-top: 0.625rem; }
+:is(.details, .chosen-details, .details-sheet) li { display: flex; align-items: center; gap: 0.5rem; }
+:is(.details, .details-sheet) li small { display: block; font-size: 0.9375rem; line-height: 1.1; color: var(--soft); }
+:is(.details, .chosen-details, .details-sheet) li img { width: 1.5rem; height: 1.5rem; flex: none; }
 .chosen-details { margin-bottom: 0.875rem; padding-bottom: 0.875rem; border-bottom: 1px solid var(--line); }
-.details-sheet { inset: auto 0 0; width: auto; max-width: none; max-height: 60dvh; overflow-y: auto; border-width: 2px 0 0; border-radius: 0; pointer-events: auto; padding-bottom: max(1rem, env(safe-area-inset-bottom)); animation: sheet 0.25s var(--ease); }
+.details-sheet > :first-child { margin-top: 0; }
 .chain { display: flex; gap: 0.5rem; margin-bottom: 0.625rem; }
 .chain img { width: 2.25rem; height: 2.25rem; border: 1px solid #000; border-radius: var(--radius); filter: brightness(0.6); }
 .chain :is([aria-current], [aria-pressed='true']) img { box-shadow: 0 0 0 2px var(--gold); filter: none; }
@@ -656,6 +670,9 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .credits > :last-child { flex-basis: 100%; }
 .credits ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .legal a, .credits a { color: var(--ink); text-underline-offset: 0.2em; text-decoration-color: var(--edge); }
+/* Easier to hit than their letters, without taking more room. */
+.legal a { padding-block: 0.1875rem; }
+.credits a { display: inline-block; margin: -0.125rem -0.4375rem; padding: 0.125rem 0.4375rem; }
 .legal a:hover, .credits a:hover { color: var(--gold); text-decoration-color: currentColor; }
 
 /* Clean view: the whole build in one picture. On a wide screen it's drawn at 1600 × 900 and scaled to
@@ -675,8 +692,20 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean .majors button, .clean-bars .skill { cursor: default; }
 .clean .majors button:not([aria-pressed='true']):hover { color: var(--soft); }
 
+.clean-traits { display: grid; gap: 0.625rem; align-content: start; }
+.spec-blank { display: none; background: oklch(from var(--panel) l c h / 0.55); }
+/* The profession's keys, in one line under the traits. */
+.clean-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.75rem; }
+.clean-keys li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; line-height: 1.05; }
+.clean-keys img { flex: none; width: 2.25rem; height: 2.25rem; border: 1px solid #000; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--edge); }
+.clean-keys kbd { font: inherit; font-weight: 700; color: var(--soft); font-variant-numeric: lining-nums; }
+.clean-keys small { display: block; font-size: 0.9375rem; color: var(--soft); }
+
 .clean-gear { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-content: start; padding: 0.875rem 1rem; }
 .clean-gear ul:nth-child(n + 3) { padding-top: 1rem; border-top: 1px solid var(--line); }
+/* Nothing over the weapons, or nothing at one side of them. */
+.clean-gear:not(:has(ul:nth-child(-n + 2) > li)) ul:nth-child(-n + 2) { display: none; }
+.clean-gear:not(:has(ul:nth-child(-n + 2) > li)) .clean-weapons { padding-top: 0; border-top: 0; }
 .clean-gear ul { display: grid; gap: 0.3125rem; align-content: start; }
 .clean-gear li { display: grid; grid-template-columns: 2.375rem minmax(0, 1fr); gap: 0.5rem; align-items: center; line-height: 1.05; }
 .clean-gear li > img { width: 2.375rem; height: 2.375rem; border: 1px solid var(--ascended); border-radius: var(--radius); }
@@ -696,24 +725,71 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean[data-fit][data-resting] header .button:not(:focus-visible) { opacity: 0; }
 .clean[data-fit] .clean-brand { display: flex; }
 .clean[data-fit] .clean-main { grid-template-columns: minmax(0, 1fr) 24rem 17rem; }
-.clean[data-fit] .specs { grid-template-rows: none; grid-auto-rows: minmax(9rem, 1fr); }
+.clean[data-fit] .clean-main:not(:has(.clean-gear)) { grid-template-columns: minmax(0, 1fr) 17rem; }
+/* Always three rows, so that a painting keeps its size in a build that is still being filled in. */
+.clean[data-fit] .clean-traits { grid-template-rows: minmax(0, 1fr); }
+.clean[data-fit] .specs { --strip: calc((100cqh - 1rem) / 3); container-type: size; min-height: 28rem; grid-template-rows: repeat(3, minmax(9rem, 1fr)); }
+.clean[data-fit] .spec-blank { display: block; }
+.clean[data-fit] .clean-keys { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .clean[data-fit] .spec { grid-template-columns: 9rem repeat(3, minmax(0, 1fr)); padding-right: 0.5rem; }
 .clean[data-fit] .tier { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr) 0.875rem; }
 .clean[data-fit] .majors button { column-gap: 0.4rem; }
 .clean[data-fit] .tier:last-child { grid-template-columns: 2.5rem 1.125rem minmax(0, 1fr); padding-right: 0.25rem; }
 .clean[data-fit] .minor { width: 2.5rem; height: 2.5rem; }
 .clean[data-fit] .majors [aria-pressed='false'] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.clean[data-fit] .stats { display: flex; }
+.clean[data-fit] .stats { display: block; }
+.clean[data-fit] .stats-body { display: flex; }
 .clean[data-fit] .stats::before { display: block; }
 .clean[data-fit] :is(.stats-table, .stats-notes) { padding: 0; }
 .clean[data-fit] :is(.stats-table, .stats-notes)::before { display: none; }
 .clean[data-fit] .stats dl { grid-template-columns: minmax(0, 1fr); }
 .clean[data-fit] .active { grid-template-columns: minmax(0, 1fr); }
 .clean[data-fit] .clean-bars { display: flex; justify-content: space-between; }
+.clean[data-fit] .clean-bars:not(:has(> :nth-child(3))) { justify-content: start; gap: 3rem; }
+.clean-bars .bar .skill > span:not(.hole) { min-height: 2.04em; }
 
-/* Over the weapons, which stay level with the other end of the bar. */
 @media (min-width: 80rem) {
+  /* Over the weapons, which stay level with the other end of the bar. */
   .hud-weapons .form { order: -1; }
+  /* The numbers stay in sight, to see what a piece of gear further down does to them. */
+  .app .stats-body { position: sticky; top: 0.75rem; }
+}
+@media (min-width: 56rem) {
+  /* What comes and goes grows upwards, so that the switch stays under the pointer. */
+  .hud-side > .button { order: -1; }
+  /* The evoker's familiar is a sixth key. */
+  .keys:has(> :nth-child(6)) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+/* A low window: a smaller bar, to leave the three lines in sight. */
+@media (min-width: 56rem) and (max-height: 48rem) {
+  .hud { padding-block: 0.625rem 0.5rem; }
+  .hud-left, .hud-right { row-gap: 0.3125rem; }
+  .hud .bar .skill > img, .hud .bar .skill > .hole, .hud .bar .skill .mark { width: min(3rem, 100% - 0.25rem); }
+  .hud .bar .skill kbd { left: max(0.125rem, 50% - 1.5rem); }
+  .hud .bar .skill > span:not(.hole) { min-height: 2.04em; }
+  .keys .skill > img, .keys .skill > .hole, .keys .skill .mark { width: 1.875rem; }
+  .keys .skill kbd { left: calc(50% - 0.9375rem - 0.625rem); }
+  .keys[data-change] .skill > span:not(.hole) { min-height: 2em; }
+  .gains { --gain: 1.625rem; }
+  .orb { width: 7rem; }
+  .orb b { font-size: 1.5rem; }
+  .app .sheet { padding-block: 0.625rem; }
+  .app .tier { --row: 2.5rem; }
+}
+/* Next to the numbers a column is at its narrowest here, and the longest names need all of it. */
+@media (min-width: 80rem) and (max-width: 92rem) {
+  .window { grid-template-columns: minmax(0, 1fr) 17rem; gap: 0.875rem; }
+  .app .sheet { padding-inline: 0.875rem; }
+  .app .spec { grid-template-columns: 9.25rem repeat(3, minmax(0, 1fr)); padding-right: 0.375rem; }
+  .app .spec-name b { font-size: 1.25rem; }
+  .app .spec-name { padding-right: 0; }
+  .app .tier { grid-template-columns: 2.5rem minmax(0.75rem, 1fr) var(--name) minmax(0.625rem, 1fr); }
+  .app .tier:last-child { grid-template-columns: 2.5rem minmax(0.75rem, 1fr) var(--name) minmax(0, 1fr); }
+  .app .minor { width: 2.5rem; height: 2.5rem; }
+  .app .majors button { column-gap: 0.4rem; font-size: 0.9375rem; }
+}
+@media (min-width: 80rem) and (max-height: 48rem) {
+  .app .specs { --strip: clamp(8.5rem, (100dvh - 19.5rem) / 3, 15rem); }
 }
 /* On a small laptop the numbers close up, to leave what is active in sight. */
 @media (min-width: 80rem) and (max-height: 51.99rem) {
@@ -733,12 +809,15 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .hud-weapons { grid-area: 1 / 1 / 2 / 4; max-width: none; padding-right: calc(40% + 1rem); grid-template-columns: 1fr 1fr; }
   .hud-side { grid-area: 1 / 1 / 2 / 4; justify-self: end; align-self: start; max-width: 40%; grid-template-columns: 1fr 1fr; }
   .hud-weapons .form, .hud-side .segments, .hud-side .button { grid-column: 1 / -1; }
+  .hud:not(:has(.form)) .hud-side { align-self: end; }
+  /* The room of the form, next to it, is enough. */
+  .hud:has(.form) .hud-side > .button { order: 0; }
   .hud-left { justify-self: end; }
 
   /* The numbers go first and keep their height, so that choosing below doesn't move anything. */
   .window { grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
-  .specs { grid-template-rows: repeat(3, minmax(clamp(8.9rem, (100dvh - 37rem) / 3, 15rem), auto)); }
-  .stats { display: contents; }
+  .specs { --strip: clamp(8.9rem, (100dvh - 37rem) / 3, 15rem); }
+  .stats, .stats-body { display: contents; }
   .stats::before { display: none; }
   .stats-table, .stats-notes { position: relative; isolation: isolate; padding: 0.875rem 1.125rem; }
   .stats-table::before, .stats-notes::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--panel); border-top: 2px solid var(--edge); filter: url(#edge); }
@@ -778,9 +857,10 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .app:has(.skill-strip) + .legal { padding-bottom: calc(var(--tabs) + var(--strip) + 1.5rem + env(safe-area-inset-bottom)); }
   .top { position: relative; flex-wrap: wrap; gap: 0.375rem 0.5rem; }
   .brand { flex: 1; }
-  .brand .logo { height: 2.25rem; }
+  /* As wide as the profession's icon under it, so that both names start at the same place. */
+  .brand .logo { width: 2.25rem; height: 2.25rem; }
   .brand h1 { font-size: 1.25rem; }
-  .actions .button { min-height: 2.5rem; }
+  .button, .field, .brand { min-height: 2.5rem; }
   .who { order: 1; width: 100%; gap: 0.625rem; }
   .who > img { width: 2.25rem; height: 2.25rem; }
   .who h2 { font-size: 1.375rem; }
@@ -788,7 +868,9 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .menu { display: grid; gap: 1.125rem; }
   .menu section { display: grid; gap: 0.5rem; }
   .menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-  .menu .segments { flex-wrap: wrap; }
+  .menu-actions :last-child { grid-column: 1 / -1; }
+  .menu .segments { flex-wrap: wrap; padding-left: 1px; }
+  .menu .segments button { margin-left: -1px; }
   .menu .segments img { width: 1.5rem; height: 1.5rem; }
   .menu .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .views {
@@ -824,7 +906,8 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .professions [data-profession='Thief'] { --art-width: 44rem; }
   .create { gap: 1.25rem; }
   .create-first { grid-template-columns: minmax(0, 1fr); }
-  .create .segments { flex-wrap: wrap; }
+  .create .segments { flex-wrap: wrap; padding-left: 1px; }
+  .create .segments button { margin-left: -1px; }
 
   .window { display: block; padding-inline: 0; }
   .app[data-view='skills'] .window { flex: none; padding: 0; }
@@ -836,7 +919,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   /* The game's strip: its name goes on top, to leave the whole width to the traits. */
   .spec { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; padding: 0 0.5rem 0.375rem; }
   .spec::before { background: linear-gradient(oklch(0.165 0.01 55 / 0.25), oklch(0.165 0.01 55 / 0.78) 2.75rem), var(--art) left bottom / auto 190% no-repeat; }
-  .spec-name { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; min-height: 2.25rem; padding: 0.1875rem 0.25rem; }
+  .spec-name { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; min-height: 2.5rem; padding: 0.1875rem 0.25rem; }
   .spec-name b { font-size: 1.1875rem; }
   .spec-empty { padding: 0.875rem 0.75rem; }
   .spec-empty .options-list { gap: 0.875rem; }
@@ -856,6 +939,9 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 
   .stats dl { grid-template-columns: minmax(0, 1fr); }
   .stats dl > div { min-height: 2rem; }
+  .by { gap: 0.625rem; margin-left: 0.625rem; }
+  .stats dl .by img { width: 1.5rem; height: 1.5rem; }
+  .by button::after { inset: -0.5rem -0.3125rem; }
   .sources li { grid-template-columns: 2.25rem minmax(0, 1fr); }
   .amounts { grid-column: 2; max-width: none; text-align: left; }
   .active { grid-template-columns: minmax(0, 1fr); }
@@ -880,8 +966,10 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .plate-use { min-height: 3rem; }
   .plate-change { width: 2.75rem; }
   .orb { display: none; }
+  /* The finger gets more room than what shows. */
   .use { min-height: 1.75rem; }
-  .gains { --gain: 2.1875rem; min-height: 0; }
+  .use::after { content: ''; position: absolute; inset: -0.75rem -0.25rem 0; }
+  .gains { --gain: 2.5rem; min-height: 0; }
   .gains ul { gap: 0.25rem; }
   .gains li { width: var(--gain); }
 }

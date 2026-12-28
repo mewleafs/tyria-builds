@@ -141,11 +141,14 @@ One family with two voices: the serif names people and places, the sans does the
 - **Headline** (700, 1.25 to 1.5rem): the wordmark, the character, specializations and professions. The set number on a plate is also serif.
 - **Title** (700, 1.1875rem; 1.0625rem for groups): gold headings in the sans.
 - **Body** (500, 1.0625rem): almost everything. Explanations stop at 65ch.
+- **Small** (500, 1rem): buttons, the language switch, second lines of the gear and the hints in "Compartir".
 - **Label** (500, 0.9375rem): skill names, second lines and the legal text.
 - **Key label** (500, 0.875rem): the F keys and their names.
 
+Between 40 and 56rem the professions of the first screen go in three narrow columns, with their names at 1.125rem.
+
 ### Named Rules
-**The Video Rule.** Nothing under 15px, except 14px on the F keys and the line under the wordmark.
+**The Video Rule.** Nothing under 15px, except 14px on the F keys, the line under the wordmark and the number of stacks over a boon.
 
 **The Whole Name Rule.** Names wrap instead of being cut. A word breaks with a hyphen only if it is wider than its place (`Words.tsx`).
 
@@ -158,7 +161,8 @@ On a wide screen: a slim top row (logo, character, tabs, actions), then the open
 | Width | What changes |
 |---|---|
 | Over 110rem | The page stops growing and stays in the middle; only the background of the skill bar goes on to the edges. |
-| 80rem and up | Everything in one row. The plates' weapon icons show from 96rem. |
+| 80rem and up | Everything in one row, with the attributes always in sight. The plates' weapon icons show from 96rem. Up to 92rem the attributes take 17rem and the traits' names are a step smaller. |
+| Under 48rem high, from 56rem wide | A lower skill bar and tighter trait rows. |
 | Under 80rem | The attributes go above the sheet in three columns; the plates go over the skills. |
 | Under 67rem | The line under the wordmark goes. |
 | Under 60rem | Gear in two columns; its options open as a sheet. |
@@ -202,7 +206,7 @@ The icon with its key in the upper left corner and its name below.
 - **Has two versions to pick:** the gold arrow of the chosen skills. A click opens a chooser with both. Only the ranger's hammer has them.
 
 ### Choosers
-One component (`Popover`, `Options`) for everything. Above 56rem it opens beside its button, wherever there is room; below, it is a sheet from the bottom with a title and "Cerrar". The chosen option is `raised` with a gold outline and gold name, and "Quitar" empties the place. Arrow keys move between options and Escape closes. On a phone each option also shows its description.
+One component (`Popover`, `Options`) for everything. Above 56rem it opens beside its button, wherever there is room; below, it is a sheet from the bottom with a title and "Cerrar". The chosen option is `raised` with a gold outline and gold name, and "Quitar" with its name empties the place. Arrow keys move between options, Tab goes around inside and Escape closes. On a phone each option also shows its description.
 
 ### Gear
 Pieces sit at both sides, as in the game's equipment panel, and the middle shows the options for the selected one. Runes and sigils are separate buttons on their piece. The weapon set that isn't in use is dimmed.
@@ -216,7 +220,7 @@ The title has a dotted underline when some traits aren't counted, and says which
 
 ### Boons and special effects
 Icons without names over the utility skills, as in the game: special effects on top, boons below. A row fits the twelve boons at any width, and there is always room for two rows, so that the bar doesn't move.
-- **The build gives it:** full colour. **Only the group could:** grey and dim, and only if it changes the attributes.
+- **The build gives it:** full colour. **Only the group could:** grey and dim, and only if it changes the attributes and the build has a weapon or a skill.
 - **Active:** a green ring, with the stacks of might in the corner. Hovered or open: a gold ring.
 
 Hovering sums up what gives one; a click opens a chooser panel. A boon that changes the attributes has its switch at the top, with a slider for might. Then each source: name and place, trigger, who gets it and how often, and at the right the amount, "8 s → 12 s", with the better one and its reason in green.
@@ -224,10 +228,10 @@ Hovering sums up what gives one; a click opens a chooser panel. A boon that chan
 **Lit:** while a boon is hovered or its panel is open, the traits and skills behind it have a green ring and glow. It doesn't move.
 
 ### Details
-A box on hover or keyboard focus. On touch, a bottom sheet for what isn't a chooser. Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it.
+A box on hover, after 150 ms (none between neighbours), or on keyboard focus. On touch, a bottom sheet for what isn't a chooser: a tap never changes the build, and what a click would do is a button at the foot of the sheet ("Elegir", "Quitar", "Usar"). Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it.
 
 ### Clean view
-The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere; under 1100 pixels wide it stacks like the phone layout. Only the chosen traits are named, and the next steps of a skill are small icons under it. Nothing in it changes the build, and the exit button fades while the mouse rests.
+The build as one picture for videos and screenshots: painted strips on the left, gear and attributes on sheets, every skill bar below. It's drawn at 1600 × 900 and scaled to the window, so it looks the same everywhere; under 1100 pixels wide it stacks like the phone layout. There are always three strips, and one that isn't chosen is a quiet empty panel; the rest of what isn't chosen is left out. The profession's keys go in a line under the strips, without the attunements, and "en uso" in green marks the weapon set and legend that the numbers are for. Only the chosen traits are named, and the next steps of a skill are small icons under it. Nothing in it changes the build, and the exit button fades while the mouse rests.
 
 ### Buttons, segments and tabs
 - **Button:** `panel` with an `edge` border; `raised` with a gold border on hover; 45% opacity when disabled.
@@ -235,12 +239,20 @@ The build as one picture for videos and screenshots: painted strips on the left,
 - **Tabs:** plain bold text; the open one sits on the red brush stroke.
 - **Focus:** a 2px gold outline on everything.
 
+### Notices and undo
+- **Damaged link:** a line with a red border under the header, with "Cerrar". It goes away with the first change.
+- **Undo and redo:** also for "Nueva build", which empties only the profession on screen. Nothing asks for confirmation. A profession with a saved build says "Seguir con tu build" on the first screen.
+
+### Keyboard
+Each trait tier is one Tab stop, at the chosen trait, and arrows move around the strip. The first stop of the page is a button to skip to the skill bar, only seen with the focus.
+
 ### Motion
 Short and only to explain: a chooser rises (0.18s), a sheet slides up (0.28s), water tints the page (0.5s). Easing is `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion, nothing moves.
 
 ### Artwork and logo
 - Official paintings and icons from `render.guildwars2.com`, or the Spanish wiki for the few it lacks. They load from there and aren't stored here.
 - Interface marks (plus, arrow, land, water) are our own line SVGs.
+- The preview card of shared links (`public/card.png`) has only our logo and name, since the game's art isn't stored here.
 - The logo is our own vector: a T of three trait nodes that is also a sword, with a gem in the profession's colour, red when there is none (`Logo.tsx`, `public/favicon.svg`).
 
 ## Do's and Don'ts

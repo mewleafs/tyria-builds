@@ -13,7 +13,7 @@ import { boonInfo, GameText, useDetails, useLight, type Info } from './Tooltip.t
 
 /**
  * Everything the build gives, as icons over the skills: special effects, then boons, with the ones that only your
- * group could give dimmed if they change the attributes. A hover sums each one up; a click opens everything about it.
+ * group could give dimmed if they change the attributes, once there is a weapon or a skill to compare them with. A hover sums each one up; a click opens everything about it.
  */
 export function Gains({ profession, now, play, onPlay }: {
   profession: Profession
@@ -21,8 +21,10 @@ export function Gains({ profession, now, play, onPlay }: {
   play: Play
   onPlay: (play: Play) => void
 }) {
-  const { gives, effects, counting } = now
-  const boons = [...new Set([...gives.keys(), ...counting])].sort(byName(boonName))
+  const { gives, effects, counting, view } = now
+  const started = view.weapons.some(({ main, off }) => main || off) || [...view.skills, ...view.legends].some((id) => id !== null)
+  const shown = started ? counting : counting.filter((id) => play.boons[id])
+  const boons = [...new Set([...gives.keys(), ...shown])].sort(byName(boonName))
   const special = [...effects].sort(byName((e) => e.name))
   return (
     <div className="gains">
@@ -67,7 +69,7 @@ function Gain({ info, icon, stacks = 0, most = 1, children }: {
 }) {
   const details = useDetails(false)
   const count = most > 1 && stacks > 0 && stacks
-  const label = [info.name, count && `×${count}`, stacks > 0 && t('activa', 'active')].filter(Boolean).join(', ')
+  const label = [info.name, count && `×${count}`, stacks > 0 && t('activa', 'active'), !info.sources && t('solo de tu grupo', 'only from your group')].filter(Boolean).join(', ')
   return (
     <Popover
       label={info.name}

@@ -55,6 +55,7 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
     .filter((g) => g.options.length || (g.hint && !text))
   const done = (act: () => void) => { act(); if (!stay) close() }
   const clearable = onClear && value !== null && !stay
+  const current = groups.flatMap((g) => g.options).find((o) => o.value === value)?.name ?? ''
 
   return (
     <>
@@ -64,7 +65,7 @@ export function Options({ groups, value, search, stay, columns, onPick, onClear 
           {search && (
             <input type="search" placeholder={search} aria-label={search} value={text} onChange={(e) => setText(e.target.value)} />
           )}
-          {clearable && <button type="button" className="button" onClick={() => done(onClear)}>{t('Quitar', 'Remove')}</button>}
+          {clearable && <button type="button" className="button" onClick={() => done(onClear)}>{t(`Quitar ${current}`, `Remove ${current}`).trim()}</button>}
         </div>
       )}
       <div className="options-list" style={columns ? { '--columns': columns } as React.CSSProperties : undefined}>

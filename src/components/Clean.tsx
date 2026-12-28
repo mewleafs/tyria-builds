@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import type { Build, Profession } from '../game.ts'
 import { ARMOUR, BREATHER, findSlot, isExotic, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
@@ -30,6 +30,9 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
 }) {
   const resting = useRest()
   const fit = useFit()
+  const main = useRef<HTMLElement>(null)
+  // On the view itself: on the button, its outline would be in the picture.
+  useEffect(() => main.current!.focus({ preventScroll: true }), [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onExit() }
     addEventListener('keydown', onKey)
@@ -39,22 +42,26 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   const { view } = now
   const who = whoIs(profession, build)
   const seen = (change: Partial<Play>) => nowOf(profession, build, { ...play, form: null, steps: {}, ...change }, gear)
-  const bars: { title: string; cells: Cell[] }[] = [
-    ...[0, 1].flatMap((set) => {
+  const bars: Bar[] = [
+    ...oneInUse([0, 1].flatMap((set) => {
       const title = weaponName(view.weapons[set])
-      return title ? [{ title, cells: seen({ set }).bar }] : []
-    }),
+      return title ? [{ title, cells: seen({ set }).bar, used: play.set === set }] : []
+    })),
     ...(profession.legends.length
-      ? [0, 1].flatMap((legend) => {
+      ? oneInUse([0, 1].flatMap((legend) => {
         const own = profession.legends.find((l) => l.id === view.legends[legend])
-        return own ? [{ title: profession.skills.get(own.swap)!.name, cells: seen({ legend }).slots }] : []
-      })
-      : [{ title: t('Curación, utilidad y élite', 'Healing, utility and elite'), cells: seen({}).slots }]),
+        return own ? [{ title: profession.skills.get(own.swap)!.name, cells: seen({ legend }).slots, used: play.legend === legend }] : []
+      }))
+      : view.skills.some((id) => id !== null) ? [{ title: t('Curación, utilidad y élite', 'Healing, utility and elite'), cells: seen({}).slots }] : []),
   ]
   const pets = view.pets.flatMap((id) => (id === null ? [] : profession.pets.get(id) ?? []))
+  // Every elementalist attunes the same way, so that says nothing about the build.
+  const keys = seen({}).keys.filter((k) => k.skill && !k.attunes)
 
   return (
     <main
+      ref={main}
+      tabIndex={-1}
       className="clean"
       data-resting={resting || undefined}
       data-fit={fit ? '' : undefined}
@@ -70,16 +77,28 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         <p className="clean-brand"><Logo /><b>TyriaBuilds</b></p>
       </header>
       <div className="clean-main">
-        <div className="specs">
-          {build.specs.map((spec, line) => spec && <Strip key={line} profession={profession} spec={spec} />)}
+        <div className="clean-traits">
+          <div className="specs">
+            {build.specs.map((spec, line) => (spec ? <Strip key={line} profession={profession} spec={spec} /> : <i key={line} className="spec-blank" />))}
+          </div>
+          {keys.length > 0 && (
+            <ul className="clean-keys" aria-label={t('Habilidades de profesión', 'Profession skills')}>
+              {keys.map(({ key, skill, name, from }, i) => (
+                <li key={i}>
+                  <img src={skill!.icon as string} alt="" />
+                  <span>{key && <kbd>{key}</kbd>} {name ?? skill!.name}{from && <small>{from}</small>}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <GearList profession={profession} gear={gear} view={view} />
         <Attributes profession={profession} now={now} stacks={play.boons} brief />
       </div>
       <div className="clean-bars">
-        {bars.map(({ title, cells }, i) => (
+        {bars.map(({ title, cells, used }, i) => (
           <section key={i}>
-            <h2>{title}</h2>
+            <h2>{title}{used && <span className="up"> {t('en uso', 'in use')}</span>}</h2>
             <ul className="bar">{cells.map((cell) => (
               <li key={cell.key}>
                 <Plain cell={{ key: cell.key, skill: cell.skill }} />
@@ -101,19 +120,31 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   )
 }
 
-/** What each piece has, in the order of the game's panel. */
+interface Bar {
+  title: string
+  cells: Cell[]
+  /** The numbers are for this one. */
+  used?: boolean
+}
+
+/** With only one there is nothing to tell apart. */
+const oneInUse = (bars: Bar[]) => (bars.length > 1 ? bars : bars.map((bar) => ({ ...bar, used: false })))
+
+/** What each piece has, in the order of the game's panel. Without what isn't chosen. */
 function GearList({ profession, gear, view }: { profession: Profession; gear: AllGear; view: Build }) {
   const statOf = (place: string) => gear.stats.find((s) => s.id === view.gear.stats[place])
   const find = (list: Upgrade[], id: number | null) => list.find((u) => u.id === id)
   const piece = ({ place, slot, name }: (typeof ARMOUR)[number]) => {
+    if (!statOf(place)) return null
     const icons = findSlot(gear, slot).icon
     return <Line key={place} icon={icons[WEIGHTS[profession.id]] ?? icons.any} name={say(name)} exotic={isExotic(view, place)} stat={statOf(place)} />
   }
   const { pvp } = view
-  const weapons = (sigils: Upgrade[], chosen: Build['gear']['sigils']) => [0, 1].map((set) => (
-    <ul key={set}>
+  const hasWeapons = view.weapons.some(({ main, off }) => main || off)
+  const weapons = (sigils: Upgrade[], chosen: Build['gear']['sigils']) => hasWeapons && [0, 1].map((set) => (
+    <ul key={set} className="clean-weapons">
       {weaponPieces(profession, view, set).map(({ place, slot, sigils: places }) => (
-        <Line key={place} plain={view.mode === 'pvp'} icon={findSlot(gear, slot).icon.any} name={weapon(slot)} {...(view.mode === 'pvp' ? { text: weapon(slot) } : { stat: statOf(place), exotic: isExotic(view, place) })}>
+        <Line key={place} plain={view.mode === 'pvp' || !statOf(place)} icon={findSlot(gear, slot).icon.any} name={weapon(slot)} {...(view.mode === 'pvp' || !statOf(place) ? { text: weapon(slot) } : { stat: statOf(place), exotic: isExotic(view, place) })}>
           {places.flatMap((i) => find(sigils, chosen[set][i]) ?? []).map((sigil, i) => (
             <span key={i} className="clean-sigil"><img src={sigil.icon} alt="" />{shortName(sigil)}</span>
           ))}
@@ -124,6 +155,7 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
   if (view.mode === 'pvp') {
     const amulet = gear.pvp!.amulets.find((a) => a.id === pvp.amulet)
     const [rune, relic] = [find(gear.pvp!.runes, pvp.rune), find(gear.pvp!.relics, pvp.relic)]
+    if (!amulet && !rune && !relic && !hasWeapons) return null
     return (
       <section className="sheet clean-gear" aria-label={t('Equipo', 'Gear')}>
         <ul>
@@ -141,6 +173,8 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
     const rune = find(gear.runes, id)
     return rune ? [{ rune, count }] : []
   })
+  const worn = [...(view.underwater ? [BREATHER, ...ARMOUR.filter((p) => p.place !== 'Helm')] : ARMOUR), ...TRINKETS].some((p) => statOf(p.place))
+  if (!worn && !relic && !infusions && !runes.length && !hasWeapons) return null
   return (
     <section className="sheet clean-gear" aria-label={t('Equipo', 'Gear')}>
       <ul>
@@ -171,7 +205,7 @@ function Line({ icon, name, stat, text, plain, exotic, children }: {
   return (
     <li>
       <img src={icon} alt="" className={plain || exotic ? 'plain' : undefined} />
-      <span><b>{text ?? (stat ? statName(stat) : t('Sin atributos', 'No stats'))}</b>{text !== name && <small>{name}{exotic && ` · ${exoticText()}`}</small>}{children}</span>
+      <span><b>{text ?? statName(stat!)}</b>{text !== name && <small>{name}{exotic && ` · ${exoticText()}`}</small>}{children}</span>
     </li>
   )
 }

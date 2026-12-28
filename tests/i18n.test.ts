@@ -106,9 +106,9 @@ test('short names and numbers follow each language', () => {
   assert.equal(petName('Lobo juvenil'), 'Lobo')
   assert.deepEqual([statName('de berserker'), upgradeName('Runa superior del erudito')], ['Berserker', 'Erudito'])
   assert.deepEqual(sumUp(['+10 % de duración de condición', '+5 % de duración de condición', '+25 de potencia']), [
-    '+15 % de duración de condición', '+25 de potencia',
+    '+15\u00A0% de duración de condición', '+25 de potencia',
   ])
-  assert.deepEqual([percent(5.5), gainText({ Power: 1750, ConditionDamage: 1750 })], ['5,5 %', '+1.750 de potencia y daño de condición'])
+  assert.deepEqual([percent(5.5), gainText({ Power: 1750, ConditionDamage: 1750 })], ['5,5\u00A0%', '+1.750 de potencia y daño de condición'])
   setLang('en')
   assert.equal(petName('Juvenile Wolf'), 'Wolf')
   assert.deepEqual(['Shadowstep', 'Regeneration', 'Undercurrent', 'Fireball'].map((n) => hyphenate(n).replaceAll('\u00AD', '-')), [

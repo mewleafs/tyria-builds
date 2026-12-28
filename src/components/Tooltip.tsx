@@ -11,6 +11,7 @@ import { damage, liveFacts } from '../live.ts'
 import type { Chain } from '../now.ts'
 import { signetPoints } from '../gear.ts'
 import { boon as boonName, BOON_IDS, describeFact, gainText, parseText } from '../words.ts'
+import { Sheet } from './Popover.tsx'
 
 export interface Info {
   id: number
@@ -26,7 +27,12 @@ export interface Info {
   sources?: Source[]
   /** The skills it turns into when pressed, and the way to go to one of them. */
   chain?: Chain & { go?: (to: number) => void }
+  /** What a click does. A tap opens the details instead, with a button for it. */
+  action?: { label: string; run: () => void }
 }
+
+/** A finger can't hover, so a tap only reads. */
+export const isTouch = (e: MouseEvent) => (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch'
 
 /** What gives a boon. The negative numbers don't clash with the game's. */
 export const boonInfo = (boon: string, sources?: Source[]): Info => ({
@@ -39,6 +45,10 @@ export const boonInfo = (boon: string, sources?: Source[]): Info => ({
 /** The details are only a summary: the panel that opens on click has everything. */
 const MOST_NAMES = 3
 const MOST_SOURCES = 6
+
+/** So that crossing the page doesn't open details on the way. Between neighbours they change at once. */
+const HOVER_MS = 150
+const NEIGHBOUR_MS = 300
 
 /** What the rest of the build does to the details. */
 export interface Live {
@@ -56,7 +66,8 @@ interface Shown {
   sheet: boolean
 }
 
-type Show = (shown: Shown | null) => void
+/** With `waits`, only once the pointer stays. */
+type Show = (shown: Shown | null, waits?: boolean) => void
 interface Shared {
   show: Show
   /** Changes the details on screen, or closes them, if they are the ones of this element. */
@@ -88,7 +99,7 @@ export function useDetails(touch = true) {
       'aria-describedby': current === info.id ? id : undefined,
       'data-lit': (!info.sources && (info.chain?.steps ?? [info]).some((s) => lit?.has(s.name))) || undefined,
       onPointerEnter: (e: PointerEvent) => {
-        if (e.pointerType === 'mouse') show({ info, anchor: e.currentTarget, sheet: false })
+        if (e.pointerType === 'mouse') show({ info, anchor: e.currentTarget, sheet: false }, true)
       },
       onPointerLeave: (e: PointerEvent) => { if (e.pointerType === 'mouse') show(null) },
       onFocus: (e: FocusEvent) => {
@@ -97,10 +108,9 @@ export function useDetails(touch = true) {
       // A click on another skill blurs this one, and that one already shows its own.
       onBlur: (e: FocusEvent) => follow(e.currentTarget, null),
       onClickCapture: (e: MouseEvent) => {
-        if (touch && (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') {
-          show({ info, anchor: e.currentTarget, sheet: true })
-        }
+        if (touch && isTouch(e)) show({ info, anchor: e.currentTarget, sheet: true })
       },
+      ...(info.action && { onClick: (e: MouseEvent) => { if (!isTouch(e)) info.action!.run() } }),
     }
   }
 }
@@ -118,27 +128,36 @@ export function useFollow<T extends Element>(info: Info | null | undefined) {
 export function TooltipProvider({ live, children }: { live: Live | null; children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null)
   const id = useId()
-  const show = useCallback<Show>((next) => setShown(next), [])
+  const timer = useRef(0)
+  const closed = useRef(-Infinity)
+  const show = useCallback<Show>((next, waits) => {
+    clearTimeout(timer.current)
+    if (waits && performance.now() - closed.current > NEIGHBOUR_MS) {
+      timer.current = window.setTimeout(() => { if (next!.anchor.isConnected) setShown(next) }, HOVER_MS)
+      return
+    }
+    setShown((now) => {
+      if (now && !next) closed.current = performance.now()
+      return next
+    })
+  }, [])
   const follow = useCallback<Shared['follow']>(
-    (anchor, info) => setShown((now) => (now?.anchor === anchor && now ? info && { ...now, info } : now)), [],
+    // The sheet takes the focus away from what opened it, and stays.
+    (anchor, info) => setShown((now) => (now?.anchor === anchor && now && (info || !now.sheet) ? info && { ...now, info } : now)), [],
   )
   const [open, light] = useState<Set<string>>()
   const lit = useMemo(() => (shown?.info.sources ? namesOf(shown.info.sources) : open), [shown, open])
-  const value = useMemo(() => ({ show, follow, id, current: shown?.info.id, live, lit, light }), [show, follow, id, shown, live, lit])
+  const current = shown?.sheet ? undefined : shown?.info.id
+  const value = useMemo(() => ({ show, follow, id, current, live, lit, light }), [show, follow, id, current, live, lit])
+  const close = useCallback(() => show(null), [show])
 
   useEffect(() => {
-    if (!shown) return
-    const close = () => setShown(null)
+    if (!shown || shown.sheet) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    const onPress = (e: globalThis.PointerEvent) => {
-      if (shown.sheet && !(e.target as Element).closest('.details')) close()
-    }
     addEventListener('keydown', onKey)
-    addEventListener('pointerdown', onPress)
-    if (!shown.sheet) addEventListener('scroll', close, { passive: true })
+    addEventListener('scroll', close, { passive: true })
     return () => {
       removeEventListener('keydown', onKey)
-      removeEventListener('pointerdown', onPress)
       removeEventListener('scroll', close)
     }
   }, [shown])
@@ -147,17 +166,33 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
     <TooltipContext value={value}>
       {children}
       {/* The box is placed again for each skill; the sheet stays, so that it doesn't slide in at every step. */}
-      {shown && createPortal(<Details key={shown.sheet ? 'sheet' : shown.info.id} {...shown} id={id} />, document.body)}
+      {shown && (shown.sheet
+        ? <DetailsSheet info={shown.info} onClose={close} />
+        : createPortal(<Details key={shown.info.id} {...shown} id={id} />, document.body))}
     </TooltipContext>
   )
 }
 
-function Details({ info, anchor, sheet, id }: Shown & { id: string }) {
+/** For a finger: the details over the page, and what the tap would have done as a button. */
+function DetailsSheet({ info, onClose }: { info: Info; onClose: () => void }) {
+  return (
+    <Sheet label={info.name} onClose={onClose}>
+      <div className="details-sheet"><Description info={info} sheet /></div>
+      {info.action && (
+        <div className="sheet-foot">
+          <button type="button" className="button" onClick={() => { info.action!.run(); onClose() }}>{info.action.label}</button>
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+function Details({ info, anchor, id }: Omit<Shown, 'sheet'> & { id: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [place, setPlace] = useState<{ left: number; top: number }>()
 
   useLayoutEffect(() => {
-    if (sheet || !ref.current) return
+    if (!ref.current) return
     const target = anchor.getBoundingClientRect()
     const { width, height } = ref.current.getBoundingClientRect()
     const gap = 10
@@ -168,17 +203,17 @@ function Details({ info, anchor, sheet, id }: Shown & { id: string }) {
       left: Math.max(gap, Math.min(target.left, page.clientWidth - width - gap)),
       top: Math.max(gap, top),
     })
-  }, [anchor, sheet])
+  }, [anchor])
 
   return (
     <div
       ref={ref}
       id={id}
       role="tooltip"
-      className={sheet ? 'details details-sheet' : 'details'}
-      style={sheet ? undefined : { ...place, visibility: place ? 'visible' : 'hidden' }}
+      className="details"
+      style={{ ...place, visibility: place ? 'visible' : 'hidden' }}
     >
-      <Description info={info} sheet={sheet} />
+      <Description info={info} />
     </div>
   )
 }
@@ -193,11 +228,12 @@ export function Description({ info, sheet }: { info: Info; sheet?: boolean }) {
     // For a signet's passive the data only repeats the signet's name.
     const text = passive && fact.status === info.name ? `${t('Pasivo', 'Passive')}: ${gainText(passive)}` : describeFact(fact, real)
     return text ? [{ text, icon: fact.icon as string | undefined, by: 'by' in fact ? live!.traitName(fact.by as number) : undefined }] : []
-  })
+  // Some records have the same line twice.
+  }).filter(({ text, by }, i, all) => all.findIndex((f) => f.text === text && f.by === by) === i)
   return (
     <>
       {info.chain && <Steps {...info.chain} sheet={sheet} />}
-      <strong>{info.name}</strong>
+      {!sheet && <strong>{info.name}</strong>}
       {info.gain && <p className="up">{info.gain}</p>}
       {info.description && <p><GameText source={info.description} /></p>}
       {facts.length > 0 && (

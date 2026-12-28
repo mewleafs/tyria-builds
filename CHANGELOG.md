@@ -7,6 +7,16 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- After a design critique of the whole editor:
+  - On a phone, a tap on a trait only opens its details, with "Elegir" or "Quitar" inside. The same goes for the keys that change the bar, with "Usar". Buttons and fields are at least 40 pixels high.
+  - "Nueva build" and the logo keep the builds of the other professions, and undoing brings back the one that was emptied. The first screen says which professions have one. There is redo: Ctrl+Y, or "Rehacer" in the phone's menu.
+  - A link that was cut says that part of the build is missing, and stays in the address until the first change. A few cuts that leave a build that makes sense still go unnoticed. The error about a game code waits until it is pasted, and says where to copy it.
+  - On low or narrow windows no trait's name is cut, the skill bar is lower, up to six profession keys fit in one row and the attributes stay in sight beside the gear.
+  - The clean view always has three strips, leaves out what isn't chosen, shows the profession's keys and marks the weapon set and legend in use.
+  - With the keyboard, each trait tier is one stop with arrows inside, a first button skips to the skill bar, and the focus stays in an open chooser and comes back after the clean view.
+  - Core specializations follow the game's order. The button that empties a place says what it removes. Boons that only the group gives wait until there is a weapon or a skill.
+  - Thousands always have their separator, a "%" never goes alone to the next line, and details don't repeat a line.
+  - Details wait a moment before opening, so crossing the page doesn't open them. Shared links have a preview card, with our own logo.
 - Wide screens no longer stretch the page, after feedback about it. It stops at 110rem (1760 pixels at the usual size) and stays in the middle, and on screens larger than 1080p everything grows with them, up to a quarter.
 - The frame of a chosen trait stops at 15rem, and the spare width goes to the lines between traits, so that they stay in sight.
 - Skill names of four lines no longer make the traits page a little taller than the window.

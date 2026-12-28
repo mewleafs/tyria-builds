@@ -12,7 +12,7 @@ import { byName, legendName, petName, points, race as raceName, weapon as nameOf
 import { Gains } from './Gains.tsx'
 import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
 import { Popover, usePhone } from './Popover.tsx'
-import { useDetails, useFollow, type Info } from './Tooltip.tsx'
+import { isTouch, useDetails, useFollow, type Info } from './Tooltip.tsx'
 import { Words } from './Words.tsx'
 
 export interface HudProps {
@@ -30,7 +30,7 @@ export interface HudProps {
 export function Hud(props: HudProps) {
   const { profession, now } = props
   return (
-    <section className="hud" aria-label={t('Barra de habilidades', 'Skill bar')}>
+    <section className="hud" tabIndex={-1} aria-label={t('Barra de habilidades', 'Skill bar')}>
       <div className="hud-weapons">
         {[0, 1].map((set) => <WeaponPlate key={set} {...props} set={set} />)}
         <FormPlate {...props} />
@@ -295,9 +295,7 @@ function useSteps({ skill, chain }: Cell, { play, onPlay }: Playing) {
   const go = chain && play && onPlay ? (to?: number) => onPlay(stepTo(play, chain, to)) : undefined
   const info: Info | null = skill && chain ? { ...skill, chain: { ...chain, go } } : skill
   const ref = useFollow<HTMLButtonElement>(info)
-  const onClick = go && ((e: MouseEvent) => {
-    if ((e.nativeEvent as PointerEvent).pointerType !== 'touch') go()
-  })
+  const onClick = go && ((e: MouseEvent) => { if (!isTouch(e)) go() })
   return { ref, onClick, ...details(info) }
 }
 
@@ -349,7 +347,8 @@ function Use({ cell, play, onPlay }: { cell: Cell } & Pick<HudProps, 'play' | 'o
 
 function Key(props: HudProps & { cell: KeyCell }) {
   const { profession, build, now, play, onBuild, onPlay, cell } = props
-  const details = useDetails()
+  // A tap on a choice opens its chooser, which already has the details.
+  const details = useDetails(!cell.choice)
   const { choice, opens, attunes, list, skill } = cell
   if (list) {
     return (
@@ -383,10 +382,11 @@ function Key(props: HudProps & { cell: KeyCell }) {
   const act = attunes ? () => onPlay(attune(play, attunes)) : opens ? () => onPlay(toggleForm(play, opens)) : undefined
   if (!act) return <Plain cell={cell} play={play} onPlay={onPlay} />
   const on = attunes ? now.attunements.includes(attunes) : now.form?.id === opens
+  const info: Info | null = skill && { ...skill, action: { label: opens && on ? t('Salir', 'Exit') : t('Usar', 'Use'), run: act } }
   const hand = attunes && now.attunements[0] !== now.attunements[1] && on
     ? attunes === now.attunements[0] ? t('principal', 'main') : t('secundaria', 'off') : undefined
   return (
-    <button type="button" className="skill does" aria-pressed={on} data-hand={hand} onClick={act} {...details(skill)}>
+    <button type="button" className="skill does" aria-pressed={on} data-hand={hand} onClick={act} {...details(info)}>
       <Face cell={cell} />
       {hand && <small>{hand}</small>}
     </button>

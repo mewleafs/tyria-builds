@@ -103,7 +103,7 @@ test('every fact of every skill and trait reads as finished text', () => {
       for (const { text } of parseText(record.description ?? '')) assert.ok(!/[<>]/.test(text), record.name)
     }
   }
-  assert.equal(describeFact({ type: 'Buff', status: 'Vulnerabilidad', duration: 8, apply_count: 5 }), 'Vulnerabilidad ×5 (8 s)')
+  assert.equal(describeFact({ type: 'Buff', status: 'Vulnerabilidad', duration: 8, apply_count: 5 }), 'Vulnerabilidad ×5 (8\u00A0s)')
 })
 
 test('only long words can break, and only at a syllable', () => {

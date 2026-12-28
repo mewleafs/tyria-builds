@@ -61,8 +61,10 @@ export function buildOutput(raw: Raw, lang: Lang): Output {
 }
 
 function buildProfession(raw: Raw, id: string, labels: Labels): ProfessionFile {
-  const { skills_by_palette, specializations: _, ...profession } = raw.professions.find((p) => p.id === id)!
-  const specializations = raw.specializations.filter((s) => s.profession === id).sort(byId)
+  const { skills_by_palette, specializations: order, ...profession } = raw.professions.find((p) => p.id === id)!
+  // In the game's own order, which only the profession's list has. One missing from it goes last.
+  const place = (s: { id: number }) => (order.includes(s.id) ? order.indexOf(s.id) : Infinity)
+  const specializations = raw.specializations.filter((s) => s.profession === id).sort((a, b) => place(a) - place(b) || a.id - b.id)
   const traitIds = new Set(specializations.flatMap((s) => [...s.minor_traits, ...s.major_traits]))
   const legends = id === 'Revenant' ? raw.legends : undefined
   const pets = id === 'Ranger' ? raw.pets : undefined
