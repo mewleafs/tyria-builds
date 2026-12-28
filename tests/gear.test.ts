@@ -85,7 +85,7 @@ test('only the active weapon set counts', () => {
   build = setSigil(build, 1, 0, sigil('de precisión'))
   assert.equal(sum('Warrior', build, 0).attributes.Power - sum('Warrior', build, 1).attributes.Power, 251 - 125)
   assert.equal(round(sum('Warrior', build, 0).critChance), 50.71)
-  assert.equal(round(sum('Warrior', build, 1).critChance), round(5 + (960 - 179 + 90) / 21 + 7))
+  assert.equal(sum('Warrior', build, 1).critChance, 53.47) // 5 + (960 - 179 + 90) / 21 + 7 = 53.476, cut
 })
 
 test('every profession can be fully geared, with each weapon and combination', () => {
@@ -252,8 +252,8 @@ test('every trait that touches an attribute was looked at', () => {
 
 test("each conditional trait's numbers are still in the saved data", () => {
   const traits = new Map(professions.flatMap((p) => [...p.traits]))
-  // The API names Weaver's four attunement bonuses but gives no numbers.
-  for (const [id, conditions] of Object.entries(CONDITIONAL).filter(([id]) => id !== '2081')) {
+  // The API names Weaver's four attunement bonuses, the evoker's better boons and "Notoriedad", but gives no numbers.
+  for (const [id, conditions] of Object.entries(CONDITIONAL).filter(([id]) => !['2081', '2382', '1765'].includes(id))) {
     const facts = (traits.get(Number(id))?.facts ?? []) as Fact[]
     for (const { add = {}, critChance } of conditions) {
       for (const [attribute, value] of Object.entries(add)) {
@@ -320,4 +320,17 @@ test('underwater, the breather and the underwater weapon take the place of the o
   assert.deepEqual([sum('Guardian', build).conditionDuration, sum('Guardian', viewOf(build, true)).conditionDuration], [10, 0])
   const bare = viewOf(setStat(build, 'HelmAquatic', null), true)
   assert.equal(sum('Guardian', viewOf(build, true)).attributes.Power - sum('Guardian', bare).attributes.Power, 63)
+})
+
+test('traits that change what a boon gives', () => {
+  const now = (id: string, build: Build) => totals(get(id), build, gear, 0, { boons: { Poder: 25, Furia: 1 } })
+  // "Notoriedad": 40 power and 20 condition damage a stack, instead of 30 and 30.
+  const rev = toggleTrait(setSpec(get('Revenant'), emptyBuild(), 0, 15), 0, 1, 1765)
+  assert.equal(now('Revenant', rev).attributes.Power, 2000)
+  assert.equal(now('Revenant', rev).attributes.ConditionDamage, 500)
+  // An evoker's hare makes fury better; the other familiars don't.
+  const evoker = setSpec(get('Elementalist'), emptyBuild(), 2, 80)
+  assert.equal(now('Elementalist', { ...evoker, familiar: 'Air' }).critChance, 45)
+  assert.equal(now('Elementalist', { ...evoker, familiar: 'Air' }).attributes.CritDamage, 75)
+  assert.equal(now('Elementalist', { ...evoker, familiar: 'Water' }).critChance, 30)
 })

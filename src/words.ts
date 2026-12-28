@@ -46,7 +46,7 @@ export function gainText(gained: Partial<Record<string, number>>, critChance = 0
   const byValue = new Map<number, string[]>()
   for (const [a, value] of Object.entries(gained)) byValue.set(value!, [...(byValue.get(value!) ?? []), ATTRIBUTES[a].toLowerCase()])
   return list.format([
-    ...[...byValue].map(([value, names]) => `+${points(value)} de ${list.format(names)}`),
+    ...[...byValue].map(([value, names]) => `${value < 0 ? '' : '+'}${points(value)} de ${list.format(names)}`),
     ...(critChance ? [`+${percent(critChance)} de prob. de crítico`] : []),
   ])
 }
