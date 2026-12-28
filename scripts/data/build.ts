@@ -204,7 +204,7 @@ function buildSlots(gear: ApiItem[]): Slot[] {
     return {
       id,
       kind,
-      icon: slotIcons(items),
+      icon: WEAPON_ICONS[id] ? { any: `https://render.guildwars2.com/file/${WEAPON_ICONS[id]}.png` } : slotIcons(items),
       adjustment: per((i) => i.details!.attribute_adjustment),
       ...((armour || id === 'Shield') && {
         defense: per(
@@ -218,6 +218,32 @@ function buildSlots(gear: ApiItem[]): Slot[] {
       }),
     }
   }).sort((a, b) => GEAR_TYPES.indexOf(a.kind) - GEAR_TYPES.indexOf(b.kind) || (a.id < b.id ? -1 : 1))
+}
+
+/**
+ * The game's plain look of each weapon: skins 3854 to 3873, named just "Axe" or "Dagger". The spear is the one
+ * for land, "Polearm" (3870). A skin's icon never changes, so they aren't asked for every time.
+ */
+const WEAPON_ICONS: Record<string, string> = {
+  Axe: 'F0386CA4B7B424B01B54D7724D12A3DF09203E6D/66151',
+  Dagger: 'BDAAF7437FD44F2AA7592F0A1EC5F9EEC690F635/66164',
+  Focus: '0F3FED6ECD0A990BBC5B29501F590FC7052776CF/66170',
+  Greatsword: '67B2C9A40C0E963567B7B42359A327B19F56195D/66176',
+  Hammer: '993ED9650B92F3589ED0D350F8370170F329F450/66178',
+  Longbow: '4FA22FDDFD0A2BE9654504E608FB6D5D0295CE0C/66157',
+  Mace: '6E350F079207B60BFBD5A54A9F14E667677E0016/66184',
+  Pistol: 'B4BA303072A62C0AB73A0CBAF0632A38D8B4794A/66190',
+  Rifle: '05909FE40ACD31F0201E02DD7E03C41ABD9CC401/66196',
+  Scepter: '40539A620E4FF85EEE0D104BBE234E185142A2CC/66202',
+  Shield: '7DB35F1B7E15540C901650FE08B635FC7F01C852/66208',
+  Shortbow: '32AE4DE8B03E026B54E1726C6EFBD5FAF4C09DD9/67395',
+  Spear: 'E39FA50EE0C4E8F3371B42E824E602DE06B4A842/780623',
+  Speargun: '491298E66504934335705E5091CCCF29C2925B47/66246',
+  Staff: 'FA1C40555C74D2BAAED3729F7B2560F517E2171A/66214',
+  Sword: '4208D4020193450C234C0DC55F7EFCFAB236007B/66216',
+  Torch: '5B92FF4408386F02FB75F2034F2DCDBF53DDA206/66218',
+  Trident: '0C1D90976492C401B61EF1A5272F2B3D593C6592/66274',
+  Warhorn: 'F464B3A80B0EFF2105630C0E48BBC6C5CA1CB651/66224',
 }
 
 /** The first ascended piece of each weight stands for its slot. */
