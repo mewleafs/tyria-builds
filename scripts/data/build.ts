@@ -204,7 +204,7 @@ function buildSlots(gear: ApiItem[]): Slot[] {
     return {
       id,
       kind,
-      icon: WEAPON_ICONS[id] ? { any: `https://render.guildwars2.com/file/${WEAPON_ICONS[id]}.png` } : slotIcons(items),
+      icon: slotIcons(id),
       adjustment: per((i) => i.details!.attribute_adjustment),
       ...((armour || id === 'Shield') && {
         defense: per(
@@ -221,10 +221,52 @@ function buildSlots(gear: ApiItem[]): Slot[] {
 }
 
 /**
- * The game's plain look of each weapon: skins 3854 to 3873, named just "Axe" or "Dagger". The spear is the one
- * for land, "Polearm" (3870). A skin's icon never changes, so they aren't asked for every time.
+ * Plain looks of the game, so no slot seems to ask for a particular skin. An icon never changes, so they aren't
+ * asked for every time.
+ * - Weapons: skins 3854 to 3873, named just "Axe" or "Dagger". The spear is the one for land, "Polearm" (3870).
+ * - Armour: the Chainmail (heavy), Rawhide (medium) and Country (light) skins.
+ * - The rest: Turquoise Copper Amulet, Bandit Ring, Garnet Copper Stud and Universal Multitool Pack.
  */
-const WEAPON_ICONS: Record<string, string> = {
+const PLAIN_ICONS: Record<string, string | Record<'Heavy' | 'Light' | 'Medium', string>> = {
+  Helm: {
+    Heavy: '5F7BD5804C9794B507341AC94A5DA59711A4E174/61102',
+    Light: 'F1FF6F22DEF0E6121D00ECD42976FB4664E2100E/61084',
+    Medium: 'F804E912B12B14C11309C7B6CB7F0113C4D4270E/218899',
+  },
+  Shoulders: {
+    Heavy: 'D575D5E048D86C1F1D4C049768E699692DD20DB0/61106',
+    Light: '5DA8BA0F9E99A554FB74017361F60DB2053695A6/61093',
+    Medium: '0D5426EE18FB02513846120FF9F25B4874F74616/218900',
+  },
+  Coat: {
+    Heavy: 'A2D0D6DA90056E76F1BE244F0C9EF333F95D9746/61098',
+    Light: 'F03808FFE89B40044671EED2E427053B389BE0A1/61007',
+    Medium: 'D39FF60AFE11FF260A3F0B24484CA8BCB909E0B0/61015',
+  },
+  Gloves: {
+    Heavy: '1E1768B71B5422D87870D76A3BBA185A41AFEF4C/61100',
+    Light: 'C5E6FBE6C802BC12035D38FE0D3216EA2917D930/61072',
+    Medium: 'A4FDB6CC2F56DC489CB01753B3216294D3D00626/61034',
+  },
+  Leggings: {
+    Heavy: '9321FD09DF90E8D10D80B5C41D722F357FE5970A/61104',
+    Light: '1CE056916131A73FCE22D7BC24090AC577CA6773/61087',
+    Medium: '5AEBD46A0ACC3C3CE1EBB60F0445322D14049171/61348',
+  },
+  Boots: {
+    Heavy: '061CAE3A9244396F68B543089E43A11EC5E933C3/61096',
+    Light: '0CC3CC0819042C9692916BE0132CDB0E2E0325AA/61026',
+    Medium: 'E6255C53689406A5E525394273ED04BEB3A0625E/61017',
+  },
+  HelmAquatic: {
+    Heavy: 'FA1D042B0845BED8DA3CFA0FAA0837D5EB0207A6/61297',
+    Light: 'FA1D042B0845BED8DA3CFA0FAA0837D5EB0207A6/61297',
+    Medium: 'FA1D042B0845BED8DA3CFA0FAA0837D5EB0207A6/61297',
+  },
+  Amulet: 'BA77541A56E7F639CCC5A379F4662EA2C55420BE/340120',
+  Ring: '0A402568104F5BE5BC644665653302005F6266CF/66800',
+  Accessory: '2C934ED19C1834224C460DC62CB17992D6130205/340128',
+  Back: '80E36806385691D4C0910817EF2A6C2006AEE353/61755',
   Axe: 'F0386CA4B7B424B01B54D7724D12A3DF09203E6D/66151',
   Dagger: 'BDAAF7437FD44F2AA7592F0A1EC5F9EEC690F635/66164',
   Focus: '0F3FED6ECD0A990BBC5B29501F590FC7052776CF/66170',
@@ -246,13 +288,12 @@ const WEAPON_ICONS: Record<string, string> = {
   Warhorn: 'F464B3A80B0EFF2105630C0E48BBC6C5CA1CB651/66224',
 }
 
-/** The first ascended piece of each weight stands for its slot. */
-function slotIcons(items: ApiItem[]): Record<string, string> {
-  const icons: Record<string, string> = {}
-  for (const { rarity, icon, details } of [...items].sort(byId)) {
-    if (rarity === 'Ascended' && icon) icons[details!.weight_class ?? 'any'] ??= icon
-  }
-  return Object.fromEntries(Object.entries(icons).sort(([a], [b]) => (a < b ? -1 : 1)))
+/** By armour weight, or `any` when it makes no difference. */
+function slotIcons(id: string): Record<string, string> {
+  const plain = PLAIN_ICONS[id]
+  if (!plain) throw new Error(`No icon for the slot ${id}`)
+  return Object.fromEntries(Object.entries(typeof plain === 'string' ? { any: plain } : plain)
+    .map(([weight, path]) => [weight, `https://render.guildwars2.com/file/${path}.png`]))
 }
 
 /** A few old or event items have odd numbers, so the usual one wins. */
