@@ -18,13 +18,15 @@ export const ATTRIBUTES: Record<string, string> = {
   BoonDuration: 'Concentración', Healing: 'Poder de curación',
 }
 
+// The API gives combos only as codes. Wording from its own texts ("Campo de combo: relámpago",
+// "remates de rotación") and, for the rest, from the Spanish wiki's skill tooltips.
 const FIELDS: Record<string, string> = {
-  Fire: 'fuego', Ice: 'hielo', Light: 'luz', Lightning: 'relámpagos', Water: 'agua', Smoke: 'humo',
+  Fire: 'fuego', Ice: 'hielo', Light: 'luz', Lightning: 'relámpago', Water: 'agua', Smoke: 'humo',
   Dark: 'oscuridad', Poison: 'veneno', Ethereal: 'etéreo',
 }
 
 const FINISHERS: Record<string, string> = {
-  Leap: 'salto', Blast: 'descarga', Projectile: 'proyectil', Whirl: 'torbellino',
+  Leap: 'salto', Blast: 'descarga', Projectile: 'proyectil físico', Whirl: 'rotación',
 }
 
 const number = (value: unknown) => Number(value).toLocaleString('es', { maximumFractionDigits: 2 })

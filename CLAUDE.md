@@ -23,9 +23,16 @@ Guild Wars 2 build editor in Spanish, made to replace gw2skills.net in the owner
 ## ArenaNet's rules
 Source: https://www.arena.net/en/legal/content-terms-of-use (version of 2025-10-28). Recheck before publishing.
 - The tab title must say it is an unofficial fansite, and the footer must carry the copyright notice (text in `README.md`).
-- Translating their content is prohibited. Skill, trait and item text comes only from the API's official Spanish, never from our own or a machine translation.
+- Their terms prohibit translating their content. The owner knows and accepts our own translations as a last resort (see "Game text" below).
 - Non-commercial. Discreet, non-gating ads are allowed; donations are not among the listed exceptions, so no donation button.
 - Don't redistribute their content as standalone assets. Load icons from `render.guildwars2.com`.
+
+## Game text (source of truth, in this order)
+1. **The API's official Spanish.** It holds the in-game names and always wins.
+2. **The Spanish wiki** (`wiki-es.guildwars2.com`), usually updated soon after the game.
+3. **Our own translation**, only when neither has it. Mark each one in the code with `// own translation`, so it is easy to find and replace once the API or the wiki has the text.
+
+The wikis are also fine for facts and numbers the API lacks. Note in the code which text and facts came from a wiki, since `npm run data` won't refresh them.
 
 ## Data facts
 Checked against `https://api.guildwars2.com/v2` with `lang=es` on 2026-12-28.
