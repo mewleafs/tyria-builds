@@ -304,7 +304,7 @@ button.skill[aria-expanded='true'] img, button.skill[aria-expanded='true'] .hole
 aside dl { padding: 0.375rem 1rem; border-radius: var(--radius); background: var(--panel); }
 aside dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; }
 aside dl div:nth-child(10) { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
-aside dd { font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+aside dd { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
 aside > p { margin-top: 0.75rem; font-size: 1rem; color: var(--ink-soft); }
 
 /* Details of a trait or skill */
