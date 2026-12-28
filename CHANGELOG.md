@@ -7,6 +7,7 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- Links are about half as long, and after the profession they only have letters and numbers. The ones from before still open, and turn into short ones. `docs/links.md` explains both formats: the long one is still the one to make links by hand.
 - The skill bar keeps its size when a form such as berserk or a shroud opens: the room for its "Salir" strip and for longer skill names is always there. On wide screens the strip goes over the weapon sets, which no longer move. Only names of four lines, such as some of the firebrand's and the bladesworn's, still push it a little.
 - The footer invites people to write with feedback or bugs.
 - A ranger's hammer lets you pick the usual or the unleashed version of skills 2 to 5, one by one, unless the build is an untamed's. The link and the game's build code keep the choice. An untamed changes them all at once with "Unleash Ranger", which before only changed skill 1.

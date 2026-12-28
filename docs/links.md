@@ -2,19 +2,26 @@
 
 A TyriaBuilds link holds the whole build. Nothing is stored on a server, so anyone can make a link by hand or with a program, and it opens in the editor like any other.
 
+There are two formats, and the site opens both:
+
+- **Long**, version 1: IDs written one after the other. It's the one to make links with, and this page is mostly about it.
+- **Short**, version 2: the same build packed into letters and numbers. It's the one that the site writes: a long link turns into a short one when it opens. See [Short links](#short-links).
+
+This is a long one:
+
 ```
 https://tyriabuilds.com/#Guardian.1.3.16-hm-i5-hp-1a-hd-gy-h0-r-1j3-1ez-1ib.4--a-3-70u-729-nfg-70c-n4d-----izr-j6s-izr-j6s..4h-4h-4h-4h-4h-4h-4h-4h-4h-4h-4h-4h--4h---4h-4h..j5w-6.1-i.25a1
 ```
 
 A link opens in Spanish, or in the language that the visitor chose before. To open it in English, put `?lang=en` before the `#`: `https://tyriabuilds.com/?lang=en#Thief.1`. `?lang=es` always opens in Spanish.
 
-## Format
+## Long links
 
 ```
 #<Profession>.1.<race>.<specializations>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>
 ```
 
-- `1` is the version of the format. TyriaBuilds is in open beta: the format can grow, but links made since then keep working. This page always describes the current one.
+- `1` is the version of the format. TyriaBuilds is in open beta: the formats can grow, but links made since then keep working. This page always describes the current ones.
 - Dots separate sections, and dashes separate the values of a section.
 - Numbers are in **base 36**, in lower case: `161` is `4h`.
 - An empty value means that nothing is chosen. Empty values at the end of a section can be left out, and so can empty sections at the end of the link: `#Thief.1` is a thief with nothing chosen.
@@ -135,4 +142,60 @@ const link = 'https://tyriabuilds.com/#' + [
   section([1, 18]), // 18 power infusions
   section([100153]), // Relic of Fractal
 ].join('.')
+```
+
+## Short links
+
+```
+#<Profession>.2<code>
+```
+
+The code is a row of bits written with the digits `0-9A-Za-z`, in that order. Each group of eight characters is a number in base 62 that holds 47 bits. The last group can be shorter: 1 to 7 characters hold 5, 11, 17, 23, 29, 35 or 41 bits. Zeros at the end are left out, so whatever is missing is zero, which means not chosen.
+
+The numbers are the ones of the long links, except the traits: `1`, `2` or `3` is the place of the trait in its tier. This JavaScript reads a code, with the values in their order:
+
+```js
+function readShort(link) {
+  const [, profession, code] = /#([A-Za-z]+)\.2([0-9A-Za-z]*)/.exec(link)
+  const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+  let bits = ''
+  for (const group of code.match(/.{1,8}/g) ?? []) {
+    const size = [0, 5, 11, 17, 23, 29, 35, 41, 47][group.length]
+    const number = [...group].reduce((all, digit) => all * 62 + digits.indexOf(digit), 0)
+    bits += number.toString(2).padStart(size, '0')
+  }
+  let at = 0
+  const next = (size) => parseInt(bits.slice(at, at += size).padEnd(size, '0') || '0', 2)
+  const times = (count, read) => Array.from({ length: count }, read)
+  const sizeOf = (most) => (most ? most.toString(2).length : 0)
+  // How many different values there are, each of them once, and then which one goes in each place, from 1.
+  const shared = (places, size) => {
+    const values = times(next(sizeOf(places)), () => next(size))
+    return times(places, () => values[next(sizeOf(values.length)) - 1] ?? 0)
+  }
+  // One bit says if there is any.
+  const maybe = (count, size) => (next(1) ? times(count, () => next(size)) : [])
+
+  return {
+    profession,
+    race: next(3),
+    mode: next(2),
+    specializations: times(3, () => ({ id: next(8), traits: times(3, () => next(2)) })),
+    weapons: times(4, () => next(5)), // Main and off hand of each set
+    waterWeapons: times(2, () => next(5)),
+    skills: shared(10, 18), // Five on land and five underwater, like the rest that is for both
+    legends: maybe(4, 4),
+    pets: maybe(4, 8),
+    sigils: shared(8, 18),
+    stats: shared(19, 12),
+    relic: next(18),
+    runes: times(next(3), () => ({ id: next(18), count: next(3) })),
+    infusions: times(next(4), () => ({ id: next(4), count: next(5) })),
+    exotic: maybe(19, 1),
+    morphs: maybe(3, 18),
+    familiar: next(3),
+    versions: times(next(4), () => next(18)),
+    pvp: next(1) ? { amulet: next(8), rune: next(18), relic: next(18), sigils: shared(4, 18) } : null,
+  }
+}
 ```

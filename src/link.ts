@@ -1,15 +1,18 @@
 // A whole build in the part of the address after the "#", so that reloading or sharing it keeps the build.
 //
+//   #Mesmer.2<code>    the one the site writes: every choice packed into letters and numbers, as `layout` says
 //   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>
 //
-// The 1 is the version. Sections go between dots and their values between dashes, in base 36; nothing means not chosen.
-// Links must keep working since the open beta (2026-12-28): only add to the end of these lists and of each section, and
-// for any other change use a new version and keep reading the old one.
+// The second is the first one there was, and still the one to write by hand: sections go between dots and their values
+// between dashes, in base 36; nothing means not chosen.
+// Links must keep working since the open beta (2026-12-28): only add to the end of these lists, of `layout` and of each
+// section of the long ones, and for any other change use a new version and keep reading the old ones.
 
-import type { Build } from './game.ts'
+import type { Build, Profession } from './game.ts'
 import type { Mode } from './modes.ts'
 
-const VERSION = '1'
+const LONG = '1'
+const PACKED = '2'
 
 const RACES = ['Asura', 'Charr', 'Human', 'Norn', 'Sylvari']
 const ELEMENTS = ['Fire', 'Water', 'Air', 'Earth']
@@ -34,22 +37,110 @@ type Value = number | null | undefined
 const code = (list: string[], value: string | null) => (value === null ? null : list.indexOf(value) + 1 || null)
 const name = (list: string[], value: Value) => (value ? list[value - 1] ?? null : null)
 
-/** Repeated values go once with how many there are: "4h~19". */
-function write(values: Value[]): string {
-  const text = values.map((v) => v?.toString(36) ?? '')
-  while (text.at(-1) === '') text.pop()
-  const runs: [string, number][] = []
-  for (const t of text) {
-    const last = runs.at(-1)
-    if (last?.[0] === t) last[1]++
-    else runs.push([t, 1])
-  }
-  return runs.flatMap(([t, n]) => (n > 2 ? [`${t}~${n}`] : Array(n).fill(t))).join('-')
+const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
+
+const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+/** Each group of eight characters is a number of its own, small enough for JavaScript. */
+const GROUP = 8
+/** The bits that fit in so many characters. */
+const held = (characters: number) => Math.floor(characters * Math.log2(DIGITS.length))
+/** The bits that a number up to this one needs. */
+const room = (most: number) => 32 - Math.clz32(most)
+
+/** Zeros at the end go without saying. */
+function pack(bits: string): string {
+  const text = bits.replace(/0+$/, '')
+  return chunks([...text], held(GROUP)).map((part) => {
+    let size = 1
+    while (held(size) < part.length) size++
+    let number = parseInt(part.join('').padEnd(held(size), '0'), 2)
+    let digits = ''
+    for (; digits.length < size; number = Math.floor(number / DIGITS.length)) digits = DIGITS[number % DIGITS.length] + digits
+    return digits
+  }).join('')
 }
 
+const unpack = (text: string) => chunks([...text], GROUP).map((part) => {
+  const number = part.reduce((all, digit) => all * DIGITS.length + DIGITS.indexOf(digit), 0)
+  return number.toString(2).padStart(held(part.length), '0').slice(-held(part.length))
+}).join('')
+
+/** Writes a value in so many bits, or reads the next ones. Gives the value either way, and 0 is not chosen. */
+type Bits = (width: number, value?: Value) => number
+
+/** IDs of skills and items. A test checks that every ID of the data fits in its place. */
+const ID = 18
+
+/** What goes in a packed link, in order. The same steps write it and read it, so both always agree. */
+function layout(bits: Bits, sections: Value[][]): Value[][] {
+  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions] = sections
+  const row = (widths: number[], values: Value[]) => widths.map((width, i) => bits(width, values[i]))
+  /** One bit says if there is any. */
+  const maybe = (widths: number[], values: Value[]) => (bits(1, values.some(Boolean) ? 1 : 0) ? row(widths, values) : widths.map(() => 0))
+  /** Each different value once, and then which of them goes in each place. */
+  const shared = (size: number, width: number, values: Value[]) => {
+    const known = [...new Set(values.filter(Boolean))]
+    const count = bits(room(size), known.length)
+    const each = Array.from({ length: count }, (_, i) => bits(width, known[i]))
+    return Array.from({ length: size }, (_, i) => each[bits(room(count), known.indexOf(values[i]) + 1) - 1] ?? 0)
+  }
+  /** How many there are, and then each one. */
+  const several = (width: number, widths: number[], values: Value[]) =>
+    Array.from({ length: bits(width, Math.ceil(values.length / widths.length)) }, (_, i) => row(widths, values.slice(i * widths.length))).flat()
+  const both = (from: number, to: number) => [...land.slice(from, to), ...water.slice(from, to)]
+  const four = (width: number) => Array<number>(4).fill(width)
+
+  const newRace = row([3], race)
+  const newMode = row([2], mode)
+  const newSpecs = row([8, 2, 2, 2, 8, 2, 2, 2, 8, 2, 2, 2], specs)
+  const weapons = row(four(5), land)
+  // Underwater every weapon takes both hands.
+  const [first, second] = row([5, 5], [water[0], water[2]])
+  const skills = shared(10, ID, both(4, 9))
+  const legends = maybe(four(4), both(9, 11))
+  const pets = maybe(four(8), both(11, 13))
+  const sigils = shared(8, ID, both(13, 17))
+  const newStats = shared(PLACES.length, 12, stats)
+  const newRelic = row([ID], relic)
+  const newRunes = several(3, [ID, 3], runes)
+  const newInfusions = several(4, [4, 5], infusions)
+  const newExotic = maybe(PLACES.map(() => 1), exotic)
+  const newMorphs = maybe([ID, ID, ID], morphs)
+  const newFamiliar = row([3], familiar)
+  const newVersions = several(4, [ID], versions)
+  const newPvp = bits(1, pvp.some(Boolean) ? 1 : 0) ? [...row([8, ID, ID], pvp), ...shared(4, ID, pvp.slice(3))] : []
+  return [
+    newRace, newSpecs,
+    [...weapons, ...skills.slice(0, 5), ...legends.slice(0, 2), ...pets.slice(0, 2), ...sigils.slice(0, 4)],
+    [first, 0, second, 0, ...skills.slice(5), ...legends.slice(2), ...pets.slice(2), ...sigils.slice(4)],
+    newStats, newExotic, newRunes, newInfusions, newRelic, newMorphs, newFamiliar, newMode, newPvp, newVersions,
+  ]
+}
+
+function write(sections: Value[][]): string {
+  let text = ''
+  layout((width, value) => {
+    const number = value && value < 2 ** width ? value : 0
+    if (width) text += number.toString(2).padStart(width, '0')
+    return number
+  }, sections)
+  return pack(text)
+}
+
+function read(packed: string): Value[][] {
+  const text = unpack(packed)
+  let at = 0
+  return layout((width) => {
+    const part = text.slice(at, at += width)
+    return part ? parseInt(part.padEnd(width, '0'), 2) : 0
+  }, Array(SECTIONS).fill([]))
+}
+
+const SECTIONS = 14
+/** The longest run of a value in a long link: "4h~19" is 19 times "4h". */
 const MOST = 40
 
-function read(text = ''): Value[] {
+function readSection(text = ''): Value[] {
   return text.split('-').flatMap((part) => {
     const [value, times] = part.split('~')
     const number = /^[0-9a-z]+$/.test(value) ? parseInt(value, 36) : null
@@ -57,43 +148,46 @@ function read(text = ''): Value[] {
   })
 }
 
-const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
-
-export function toLink(profession: string, build: Build): string {
-  const loadout = ({ weapons, skills, legends, pets }: Pick<Build, 'weapons' | 'skills' | 'legends' | 'pets'>, sigils: Value[][]) => write([
+export function toLink(profession: Profession, build: Build): string {
+  const loadout = ({ weapons, skills, legends, pets }: Pick<Build, 'weapons' | 'skills' | 'legends' | 'pets'>, sigils: Value[][]) => [
     ...weapons.flatMap((w) => [code(WEAPONS, w.main), code(WEAPONS, w.off)]),
     ...skills,
     ...legends.map((l) => (l === null ? null : Number(l.replace(LEGEND, '')))),
     ...pets,
     ...sigils.flat(),
-  ])
+  ]
   const { gear, water, pvp } = build
-  return `#${[
-    profession,
-    VERSION,
-    write([code(RACES, build.race)]),
-    write(build.specs.flatMap((s) => (s ? [s.id, ...s.traits] : [null, null, null, null]))),
+  return `#${profession.id}.${PACKED}${write([
+    [code(RACES, build.race)],
+    build.specs.flatMap((s) => [s?.id, ...[0, 1, 2].map((tier) => {
+      const trait = s?.traits[tier]
+      return trait ? (profession.specializations.get(s.id)!.major_traits.indexOf(trait) % 3) + 1 : null
+    })]),
     loadout(build, gear.sigils),
     loadout(water, water.sigils),
-    write(PLACES.map((place) => gear.stats[place])),
-    write(PLACES.map((place) => (gear.exotic.includes(place) ? 1 : null))),
-    write(gear.runes.flatMap(({ id, count }) => [id, count])),
-    write(gear.infusions.flatMap(({ id, count }) => [code(INFUSIONS, id), count])),
-    write([gear.relic]),
-    write(build.morphs),
-    write([code(ELEMENTS, build.familiar)]),
-    write([code(MODES, build.mode)]),
-    write([pvp.amulet, pvp.rune, pvp.relic, ...pvp.sigils.flat()]),
-    write(build.versions),
-  ].join('.').replace(/\.+$/, '')}`
+    PLACES.map((place) => gear.stats[place]),
+    PLACES.map((place) => (gear.exotic.includes(place) ? 1 : null)),
+    gear.runes.flatMap(({ id, count }) => [id, count]),
+    gear.infusions.flatMap(({ id, count }) => [code(INFUSIONS, id), count]),
+    [gear.relic],
+    build.morphs,
+    [code(ELEMENTS, build.familiar)],
+    [code(MODES, build.mode)],
+    [pvp.amulet, pvp.rune, pvp.relic, ...pvp.sigils.flat()],
+    build.versions,
+  ])}`
 }
 
 /** The profession and its choices, still to be checked with `restore`. Nothing if it isn't a link to a build. */
 export function fromLink(hash: string): { profession: string; stored: unknown } | undefined {
   // Some apps escape the "~" when a link is sent.
-  const [profession, version, ...sections] = hash.replace(/^#/, '').replace(/%7e/gi, '~').split('.')
-  if (!/^[A-Za-z]+$/.test(profession) || version !== VERSION) return undefined
-  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions] = Array.from({ length: 14 }, (_, i) => read(sections[i]))
+  const [profession, version, ...rest] = hash.replace(/^#/, '').replace(/%7e/gi, '~').split('.')
+  if (!/^[A-Za-z]+$/.test(profession)) return undefined
+  const [, packed] = new RegExp(`^${PACKED}([0-9A-Za-z]*)`).exec(version ?? '') ?? []
+  if (packed === undefined && version !== LONG) return undefined
+  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions] = packed === undefined
+    ? Array.from({ length: SECTIONS }, (_, i) => readSection(rest[i]))
+    : read(packed)
   const loadout = (v: Value[]) => ({
     weapons: [0, 2].map((i) => ({ main: name(WEAPONS, v[i]), off: name(WEAPONS, v[i + 1]) })),
     skills: v.slice(4, 9),
@@ -106,7 +200,7 @@ export function fromLink(hash: string): { profession: string; stored: unknown } 
     profession,
     stored: {
       race: name(RACES, race[0]),
-      specs: chunks(specs, 4).map(([id, ...traits]) => (id ? { id, traits } : null)),
+      specs: chunks(specs, 4).map(([id, ...picks]) => (id ? { id, [packed === undefined ? 'traits' : 'choices']: picks } : null)),
       ...onLand,
       water: loadout(water),
       gear: {

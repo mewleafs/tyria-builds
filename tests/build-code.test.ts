@@ -116,7 +116,7 @@ test("the picked versions of the hammer's skills go in the code and in the link"
   assert.deepEqual(readCode(toCode(p, setSpec(p, build, 2, 72)))!.versions, [])
   assert.deepEqual(load(p, RANGER, build).versions, [63131, 63335])
 
-  assert.deepEqual(restore(p, gear, fromLink(toLink('Ranger', build))!.stored), build)
+  assert.deepEqual(restore(p, gear, fromLink(toLink(p, build))!.stored), build)
   assert.deepEqual(restore(p, gear, { versions: [1, ...Object.values(VERSIONS)] }).versions, [63131, 63197, 63208, 63335])
   assert.deepEqual(restore(get('Warrior'), gear, { versions: Object.values(VERSIONS) }).versions, [])
 })

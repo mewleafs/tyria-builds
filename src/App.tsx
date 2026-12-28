@@ -133,10 +133,10 @@ export function App() {
 
   // The address always holds the build on screen, so that reloading or sharing it brings it back.
   useEffect(() => {
-    if (!build || waiting.current) return
-    const link = toLink(chosen!, build)
+    if (!profession || !build || waiting.current) return
+    const link = toLink(profession, build)
     if (link !== location.hash) history.replaceState(null, '', link)
-  }, [chosen, build])
+  }, [profession, build])
 
   // It also says the language, on the first screen too.
   useEffect(() => {

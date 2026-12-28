@@ -14,6 +14,12 @@ const gear = await read('gear.json')
 const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
 const professions = await Promise.all(ids.map(async (id) => toProfession(await read(`professions/${id}.json`))))
 
+const get = (id: string) => professions[ids.indexOf(id)]
+const open = (link: string) => {
+  const { profession, stored } = fromLink(link)!
+  return restore(get(profession), gear, stored)
+}
+
 test('a build comes back from its link the same, in every profession and elite specialization', () => {
   for (const p of professions) {
     for (const elite of [...p.specializations.values()].filter((s) => s.elite)) {
@@ -29,11 +35,11 @@ test('a build comes back from its link the same, in every profession and elite s
       }
       build = setRelic(addRune({ ...build, gear: { ...build.gear, stats: setAllStats(build, gear.stats[0].id).gear.stats } }, gear.runes[0].id), gear.relics[0].id)
       build = setInfusions(setExotic(build, ['Helm', 'Ring2', 'water2'], true), [{ id: 'Healing', count: 10 }, { id: 'Power', count: 3 }])
-      const link = toLink(p.id, build)
+      const link = toLink(p, build)
       const back = fromLink(link)!
       assert.equal(back.profession, p.id)
       assert.deepEqual(restore(p, gear, back.stored), build, `${p.id} ${elite.name}`)
-      assert.match(link, /^#[\w.~-]{20,320}$/)
+      assert.match(link, /^#[A-Za-z]+\.2[0-9A-Za-z]{10,110}$/)
     }
   }
 })
@@ -50,30 +56,73 @@ test('what no longer exists comes back empty', () => {
 })
 
 test('an empty build has a short link, and what isn\'t a link to a build gives nothing', () => {
-  assert.equal(toLink('Thief', emptyBuild()), '#Thief.1')
+  assert.equal(toLink(get('Thief'), emptyBuild()), '#Thief.2')
+  assert.deepEqual(open('#Thief.2'), emptyBuild())
   assert.deepEqual(restore(professions[0], gear, fromLink('#Thief.1')!.stored), emptyBuild())
-  for (const other of ['', '#', '#Thief', '#Thief.2.3', '#../x.1', '#1.1']) assert.equal(fromLink(other), undefined)
+  for (const other of ['', '#', '#Thief', '#Thief.3', '#Thief.12', '#../x.1', '#1.1']) assert.equal(fromLink(other), undefined)
   // Damaged ones give what can be read.
-  for (const damaged of ['#Guardian.1.zz.~-~99999999.---.%', '#Guardian.1.9.9~1e99']) {
+  for (const damaged of ['#Guardian.1.zz.~-~99999999.---.%', '#Guardian.1.9.9~1e99', '#Guardian.2-~', '#Guardian.2%']) {
     assert.deepEqual(restore(professions[0], gear, fromLink(damaged)!.stored), emptyBuild())
   }
 })
 
 test('links know every weapon and race', () => {
-  for (const race of RACE_IDS) assert.equal((fromLink(toLink('Thief', { ...emptyBuild(), race }))!.stored as Build).race, race)
+  for (const race of RACE_IDS) assert.equal((fromLink(toLink(get('Thief'), { ...emptyBuild(), race }))!.stored as Build).race, race)
   for (const main of WEAPON_IDS) {
     const build: Build = { ...emptyBuild(), weapons: [{ main, off: null }, { main: null, off: null }] }
-    assert.equal((fromLink(toLink('Thief', build))!.stored as Build).weapons[0].main, main)
+    assert.equal((fromLink(toLink(get('Thief'), build))!.stored as Build).weapons[0].main, main)
   }
 })
 
-test('links open the same as when they were made', () => {
-  for (const link of [
+/** Links that are already out there. Never change them: the long one of each pair says what the short one holds. */
+const PUBLISHED: [long: string, short: string][] = [
+  [
     '#Mesmer.1.3.1-jh-1ig-jk-a-iy-js-ix-1n-1mm-1oi-1mp.1-h-f--gs6-7wc-7w8-7wa-mrz-~4-izr-j6s..4h~19.--1.j5w-6.1-c-5-4.25a1',
+    '#Mesmer.2EzaeQPH41vhL57rjRWU4hzl4JvJpG1lU000c2PqL5g41OCtjdxZgDx4C5aLfb0',
+  ],
+  [
     '#Revenant.1.3.3-1c4-1cw-1br-9-1c0-1cc-1df-1x-1pw-1qr-1q0.4--g-1-~5-7-2---izr-j6s..4h~19.--1.j5w-6.1-c-5-4.25a1',
+    '#Revenant.2F0C9fyDO50voYvqq0A8FuqTBJyswEAONasN3mlEeIx4qm',
+  ],
+  [
     '#Ranger.1.3.8-sd-rs-1b6-p-r6-qs-su-1j-1lk-1mv-1n4.4--6--gst-9na-9oe-9n8-9jf---1-1j-izr-j6s..4h~19.--1.j5w-6.1-c-5-4.25a1',
-  ]) {
-    const { profession, stored } = fromLink(link)!
-    assert.equal(toLink(profession, restore(professions[ids.indexOf(profession)], gear, stored)), link)
+    '#Ranger.2F1hw7GOU50AmpT2GGIHagBrn24Gruws8004i2lP65EGDL53w009kJzvJL6n9FP72ONGK',
+  ],
+]
+
+test('links open the same as when they were made', () => {
+  for (const [long, short] of PUBLISHED) {
+    const { profession } = fromLink(long)!
+    const build = open(long)
+    assert.equal(toLink(get(profession), build), short)
+    assert.deepEqual(open(short), build)
+    // Nothing of the long one was dropped.
+    assert.ok(build.specs.every((s) => s?.traits.every(Boolean)))
+    assert.ok(build.weapons[0].main && build.gear.relic && build.gear.infusions.length === 2)
+    assert.equal(Object.keys(build.gear.stats).length, 19)
+  }
+})
+
+test('a link that was cut or changed opens what can be read', () => {
+  for (const [, short] of PUBLISHED) {
+    for (let end = short.indexOf('.') + 2; end < short.length; end++) assert.ok(open(short.slice(0, end)))
+    for (let at = short.indexOf('.') + 2; at < short.length; at++) assert.ok(open(`${short.slice(0, at)}z${short.slice(at + 1)}`))
+    // A dot or a parenthesis that an app takes as part of the link.
+    for (const extra of ['.', ')', '%20']) assert.deepEqual(open(short + extra), open(short))
+  }
+})
+
+test('every ID of the data fits in a link', async () => {
+  const pvp = JSON.parse(await readFile(new URL('../public/data/pvp.json', import.meta.url), 'utf8'))
+  const fit = (bits: number, records: Iterable<{ id: number }>) => {
+    for (const { id } of records) assert.ok(id > 0 && id < 2 ** bits, `${id} needs more than ${bits} bits`)
+  }
+  fit(18, [...gear.runes, ...gear.sigils, ...gear.relics, ...pvp.runes, ...pvp.sigils])
+  fit(12, gear.stats)
+  fit(8, pvp.amulets)
+  for (const p of professions) {
+    fit(18, p.skills.values())
+    fit(8, [...p.specializations.values(), ...p.pets.values()])
+    fit(4, p.legends.map((l) => ({ id: Number(l.id.replace('Legend', '')) })))
   }
 })

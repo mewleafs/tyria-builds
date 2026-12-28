@@ -70,10 +70,10 @@ test('PvP takes the race skills away, and nothing else', () => {
 test('a link keeps the mode and the PvP gear, and drops what does not exist', () => {
   const build = setPvpSigil(setPvp(pvp(), { relic: relics[3].id }), 1, 0, sigils[2].id)
   const back = (link: string) => restore(guardian, gear, fromLink(link)!.stored)
-  assert.deepEqual(back(toLink('Guardian', build)), build)
-  assert.equal(back(toLink('Guardian', { ...build, mode: 'wvw' })).mode, 'wvw')
+  assert.deepEqual(back(toLink(guardian, build)), build)
+  assert.equal(back(toLink(guardian, { ...build, mode: 'wvw' })).mode, 'wvw')
   const wrong = { ...build, pvp: { amulet: 99999, rune: own.runes[0].id, relic: file.missingRelics[0], sigils: build.pvp.sigils } }
-  assert.deepEqual({ ...back(toLink('Guardian', wrong)).pvp, sigils: null }, { amulet: null, rune: null, relic: null, sigils: null })
+  assert.deepEqual({ ...back(toLink(guardian, wrong)).pvp, sigils: null }, { amulet: null, rune: null, relic: null, sigils: null })
   assert.ok(amulets.length && runes.length)
 })
 

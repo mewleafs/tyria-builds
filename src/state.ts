@@ -44,7 +44,9 @@ export function restore(profession: Profession, gear: AllGear, stored: unknown):
     const spec = line && profession.specializations.get(line.id)
     if (!spec || (spec.elite && i !== 2) || build.specs.some((s) => s?.id === spec.id)) return
     build = setSpec(profession, build, i, spec.id)
-    list(line.traits).slice(0, 3).forEach((trait, tier) => {
+    // Packed links say the place of each trait in its tier, from 1.
+    const traits = line.choices ? list(line.choices).map((n, tier) => spec.major_traits[tier * 3 + n - 1]) : list(line.traits)
+    traits.slice(0, 3).forEach((trait, tier) => {
       if (spec.major_traits.slice(tier * 3, tier * 3 + 3).includes(trait)) build = toggleTrait(build, i, tier, trait)
     })
   })

@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { toProfession, VERSIONS, type Build } from '../src/game.ts'
+import { emptyBuild, toProfession, VERSIONS, type Build } from '../src/game.ts'
 import { INFUSIONS, PLACES } from '../src/gear.ts'
 import { fromLink, toLink } from '../src/link.ts'
 import { restore } from '../src/state.ts'
 
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
 const doc = (await read('docs/links.md')).replace(/\r/g, '')
+const scripts = [...doc.matchAll(/```js\n([\s\S]+?)```/g)].map(([, code]) => code)
 const section = (title: string) => doc.split(`### ${title}\n`)[1].split('\n#')[0]
 const stored = (link: string) => fromLink(link)!.stored as Build
 const data = async (name: string) => JSON.parse(await read(`public/data/es/${name}.json`))
@@ -43,10 +44,48 @@ test('the versions are where it says, with the IDs of the code', () => {
 
 test('the example makes the link at the top, and everything in it exists', async () => {
   const [, example] = /```\n(https:\S+)\n```/.exec(doc)!
-  const [, code] = /```js\n([\s\S]+?)```/.exec(doc)!
+  const [code] = scripts
   assert.equal(new Function(`${code}; return link`)(), example)
   const { profession, stored: build } = fromLink(new URL(example).hash)!
   const gear = await data('gear')
   const p = toProfession(await data(`professions/${profession}`))
-  assert.equal(toLink(profession, restore(p, gear, build)), toLink(profession, build as Build))
+  const { specs, weapons, skills, gear: { stats, runes, infusions, sigils, relic } } = restore(p, gear, build)
+  const wanted = build as Build
+  assert.deepEqual({ specs, weapons, skills, stats, runes, infusions, sigils, relic }, {
+    specs: wanted.specs, weapons: wanted.weapons, skills: wanted.skills, stats: wanted.gear.stats, runes: wanted.gear.runes,
+    infusions: wanted.gear.infusions, sigils: wanted.gear.sigils, relic: wanted.gear.relic,
+  })
+})
+
+test('the reader of short links reads what the site writes', async () => {
+  const readShort = new Function(`${scripts[1]}; return readShort`)()
+  const p = toProfession(await data('professions/Ranger'))
+  const all: Build = {
+    ...emptyBuild(), race: 'Norn', mode: 'wvw',
+    specs: [{ id: 8, traits: [null, null, null] }, null, { id: 55, traits: [null, null, null] }],
+    weapons: [{ main: 'Hammer', off: null }, { main: 'Axe', off: 'Warhorn' }],
+    skills: [11, 12, 13, 14, 15], legends: ['Legend1', null], pets: [59, 66], familiar: 'Air', morphs: [21, null, 23], versions: [63131, 63335],
+    water: {
+      weapons: [{ main: 'Spear', off: null }, { main: 'Speargun', off: null }], skills: [11, null, 16, 14, 17],
+      legends: [null, 'Legend8'], pets: [27, null], sigils: [[31, 32], [null, 33]],
+    },
+    gear: {
+      stats: { Helm: 161, Ring2: 1826, water2: 161 }, exotic: ['Coat', 'water2'], runes: [{ id: 41, count: 4 }, { id: 42, count: 2 }],
+      infusions: [{ id: 'Healing', count: 18 }], sigils: [[31, 31], [34, null]], relic: 110152,
+    },
+    pvp: { amulet: 52, rune: 51, relic: 53, sigils: [[54, 55], [54, null]] },
+  }
+  const majors = p.specializations.get(8)!.major_traits
+  all.specs[0]!.traits = [majors[2], null, majors[6]]
+  assert.deepEqual(readShort(`https://tyriabuilds.com/${toLink(p, all)}`), {
+    profession: 'Ranger', race: 4, mode: 2,
+    specializations: [{ id: 8, traits: [3, 0, 1] }, { id: 0, traits: [0, 0, 0] }, { id: 55, traits: [0, 0, 0] }],
+    weapons: [5, 0, 1, 19], waterWeapons: [13, 14], skills: [11, 12, 13, 14, 15, 11, 0, 16, 14, 17],
+    legends: [1, 0, 0, 8], pets: [59, 66, 27, 0], sigils: [31, 31, 34, 0, 31, 32, 0, 33],
+    stats: [161, ...Array(10).fill(0), 1826, ...Array(6).fill(0), 161], relic: 110152,
+    runes: [{ id: 41, count: 4 }, { id: 42, count: 2 }], infusions: [{ id: 8, count: 18 }],
+    exotic: [0, 0, 1, ...Array(15).fill(0), 1], morphs: [21, 0, 23], familiar: 3, versions: [63131, 63335],
+    pvp: { amulet: 52, rune: 51, relic: 53, sigils: [54, 55, 54, 0] },
+  })
+  assert.equal(readShort('#Thief.2').pvp, null)
 })
