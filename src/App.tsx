@@ -360,7 +360,7 @@ function Situation({ now, play, onPlay, ...rest }: Omit<HudProps, 'gear' | 'onVi
     <div className="situation">
       <div className="segments" role="group" aria-label={t('Set de armas en uso', 'Weapon set in use')}>
         {now.view.weapons.map((set, i) => (
-          <button key={i} type="button" aria-pressed={play.set === i} onClick={() => onPlay(swapTo(play, i))}>
+          <button key={i} type="button" aria-pressed={play.set === i} onClick={() => onPlay(swapTo(play, i, now.form))}>
             {i + 1}: {weaponName(set) ?? t('sin armas', 'no weapons')}
           </button>
         ))}

@@ -1,6 +1,6 @@
 // A whole build in the part of the address after the "#", so that reloading or sharing it keeps the build.
 //
-//   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>
+//   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>
 //
 // The 1 is the version. Sections go between dots and their values between dashes, in base 36; nothing means not chosen.
 // While the site is in alpha the format can change freely. From the open beta on, links must keep working: only add to
@@ -84,6 +84,7 @@ export function toLink(profession: string, build: Build): string {
     write([code(ELEMENTS, build.familiar)]),
     write([code(MODES, build.mode)]),
     write([pvp.amulet, pvp.rune, pvp.relic, ...pvp.sigils.flat()]),
+    write(build.versions),
   ].join('.').replace(/\.+$/, '')}`
 }
 
@@ -92,7 +93,7 @@ export function fromLink(hash: string): { profession: string; stored: unknown } 
   // Some apps escape the "~" when a link is sent.
   const [profession, version, ...sections] = hash.replace(/^#/, '').replace(/%7e/gi, '~').split('.')
   if (!/^[A-Za-z]+$/.test(profession) || version !== VERSION) return undefined
-  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp] = Array.from({ length: 13 }, (_, i) => read(sections[i]))
+  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions] = Array.from({ length: 14 }, (_, i) => read(sections[i]))
   const loadout = (v: Value[]) => ({
     weapons: [0, 2].map((i) => ({ main: name(WEAPONS, v[i]), off: name(WEAPONS, v[i + 1]) })),
     skills: v.slice(4, 9),
@@ -120,6 +121,7 @@ export function fromLink(hash: string): { profession: string; stored: unknown } 
       familiar: name(ELEMENTS, familiar[0]),
       mode: name(MODES, mode[0]),
       pvp: { amulet: pvp[0], rune: pvp[1], relic: pvp[2], sigils: chunks(pvp.slice(3, 7), 2) },
+      versions,
     },
   }
 }

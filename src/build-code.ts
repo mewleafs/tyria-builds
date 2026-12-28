@@ -7,7 +7,7 @@
 //   16 bytes of the ranger's pets or the revenant's legends, then a count and u16 for each kind of
 //   weapon, and a count and u32 for each weapon skill variant.
 
-import { isLandOnly, isTwoHanded, viewOf, type Build, type Profession, type WeaponSet } from './game.ts'
+import { hasSpec, isLandOnly, isTwoHanded, UNTAMED, viewOf, type Build, type Profession, type WeaponSet } from './game.ts'
 
 const BUILD = 0x0d
 const LENGTH = 44
@@ -32,6 +32,8 @@ export interface BuildCode {
   /** Pets or legends: two on land, two underwater. */
   companions: number[]
   weapons: number[]
+  /** The skills picked in place of the usual ones, by their own ID. */
+  versions: number[]
 }
 
 /** Nothing if the text isn't a build code. */
@@ -47,19 +49,22 @@ export function readCode(text: string): BuildCode | undefined {
   if (bytes.length < LENGTH || bytes[0] !== BUILD) return undefined
   const view = new DataView(bytes.buffer)
   const skills = (first: number) => [0, 1, 2, 3, 4].map((i) => view.getUint16(first + i * 4, true))
-  const count = Math.min(bytes[LENGTH] ?? 0, Math.floor((bytes.length - LENGTH - 1) / 2))
+  const count = Math.max(0, Math.min(bytes[LENGTH] ?? 0, Math.floor((bytes.length - LENGTH - 1) / 2)))
+  const after = LENGTH + 1 + count * 2
+  const picked = Math.max(0, Math.min(bytes[after] ?? 0, Math.floor((bytes.length - after - 1) / 4)))
   return {
     profession: bytes[1],
     specs: [2, 4, 6].map((i) => ({ id: bytes[i], choices: [0, 2, 4].map((shift) => (bytes[i + 1] >> shift) & 3) })),
     land: skills(8),
     water: skills(10),
     companions: [...bytes.slice(28, 32)],
-    weapons: Array.from({ length: Math.max(0, count) }, (_, i) => view.getUint16(LENGTH + 1 + i * 2, true)),
+    weapons: Array.from({ length: count }, (_, i) => view.getUint16(LENGTH + 1 + i * 2, true)),
+    versions: Array.from({ length: picked }, (_, i) => view.getUint32(after + 1 + i * 4, true)),
   }
 }
 
-export function writeCode({ profession, specs, land, water, companions, weapons }: BuildCode, revenant = false): string {
-  const bytes = new Uint8Array(LENGTH + (weapons.length ? 2 + weapons.length * 2 : 0))
+export function writeCode({ profession, specs, land, water, companions, weapons, versions }: BuildCode, revenant = false): string {
+  const bytes = new Uint8Array(LENGTH + (weapons.length ? 2 + weapons.length * 2 + versions.length * 4 : 0))
   const view = new DataView(bytes.buffer)
   bytes[0] = BUILD
   bytes[1] = profession
@@ -79,6 +84,9 @@ export function writeCode({ profession, specs, land, water, companions, weapons 
   if (weapons.length) {
     bytes[LENGTH] = weapons.length
     weapons.forEach((id, i) => view.setUint16(LENGTH + 1 + i * 2, id, true))
+    const after = LENGTH + 1 + weapons.length * 2
+    bytes[after] = versions.length
+    versions.forEach((id, i) => view.setUint32(after + 1 + i * 4, id, true))
   }
   return `[&${btoa(String.fromCharCode(...bytes))}]`
 }
@@ -102,6 +110,7 @@ export function toCode(profession: Profession, build: Build): string {
     land,
     water,
     companions: views.flatMap(({ legends, pets }) => (revenant ? legends.map(legend) : pets.map((id) => id ?? 0))),
+    versions: build.weapons.some((w) => w.main === 'Hammer') && !hasSpec(build, UNTAMED) ? build.versions : [],
     weapons: [...new Set(build.weapons.flatMap(({ main, off }) => [main, off]).flatMap((id) => (id ? WEAPONS[id] : [])))],
   }, revenant)
 }
@@ -125,6 +134,7 @@ export function fromCode(profession: Profession, code: BuildCode, current: Build
     ...loadout(code.land, code.companions.slice(0, 2)),
     water: { ...current.water, ...loadout(code.water, code.companions.slice(2)) },
     weapons: intoSets(profession, code.weapons) ?? current.weapons,
+    versions: code.weapons.includes(WEAPONS.Hammer) ? code.versions : current.versions,
   }
 }
 

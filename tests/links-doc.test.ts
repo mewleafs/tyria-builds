@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { toProfession, type Build } from '../src/game.ts'
+import { toProfession, VERSIONS, type Build } from '../src/game.ts'
 import { INFUSIONS, PLACES } from '../src/gear.ts'
 import { fromLink, toLink } from '../src/link.ts'
 import { restore } from '../src/state.ts'
@@ -32,6 +32,13 @@ test('the mode and the PvP gear are where it says', () => {
   assert.equal(build.mode, 'pvp')
   assert.deepEqual(build.pvp, { amulet: 10, rune: 11, relic: 12, sigils: [[13, 14], [15, 16]] })
   assert.equal(stored('#Thief.1............2').mode, 'wvw')
+})
+
+test('the versions are where it says, with the IDs of the code', () => {
+  const row = doc.split('| Versions |')[1].split('\n')[0]
+  const ids = [...row.matchAll(/\d{5}/g)].map(([id]) => Number(id))
+  assert.deepEqual([...ids].sort(), Object.values(VERSIONS).sort())
+  assert.deepEqual((stored(`#Ranger.1${'.'.repeat(14)}${ids.map((id) => id.toString(36)).join('-')}`)).versions, ids)
 })
 
 test('the example makes the link at the top, and everything in it exists', async () => {

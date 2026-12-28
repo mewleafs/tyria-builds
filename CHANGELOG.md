@@ -5,6 +5,8 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 ## 2026-12-28
 
 ### The editor
+- A ranger's hammer lets you pick the usual or the unleashed version of skills 2 to 5, one by one, unless the build is an untamed's. The link and the game's build code keep the choice. An untamed changes them all at once with "Unleash Ranger", which before only changed skill 1.
+- The vindicator's Alliance Tactics is a plain switch: the red skills no longer show the blue ones as their next step, and the key itself goes back. Changing weapons leaves it as it is.
 - Skills with a chain go through it. A click on a skill moves it to its next step, as in the game, in weapons, the radiant forge, kits, conjured weapons and shrouds; skills 6 to 0, such as mantras, do it with the small "Use" button. Dots on the icon say how many steps there are, and the details show the whole chain. The forge no longer has two bars.
 - The clean view shows the next steps of each skill as small icons.
 - Fixed: boons now count the third step of a chain, such as Lotus Strike, and the skills of a weapon that came with another elite specialization, such as an axe on a guardian who isn't a firebrand.

@@ -63,5 +63,6 @@ Checked against `https://api.guildwars2.com/v2` with `lang=es` on 2026-12-28.
 - Boon duration, with what traits add to one boon, stops at +100%. It doesn't change special effects.
 - Infusions add 5 each, and 18 fit with every piece ascended (`ROOM` in `src/gear.ts`, from the English wiki). Exotic pieces have no room.
 - The next step of a skill's chain is `next_chain`, or else `flip_skill`. The flip also links copies, trait versions, ambushes and stealth attacks: `NOT_A_STEP` and `COPIES` in `src/chains.ts` leave those out, checked against the English wiki on 2026-12-28. `npm run data` won't refresh them; a test lists new links between skills with the same name.
+- The ranger's hammer is the only weapon with skills to pick (`VERSIONS` in `src/game.ts`), except for untameds, whose "Unleash Ranger" changes them all. From the English wiki's "Chat link format", read on 2026-12-28; no real build code with a picked version has been checked.
 - `traited_facts` on skills and traits hold the values a chosen trait changes; `src/live.ts` applies them.
 - A build has two loadouts, land and water: weapons, skills, legends and pets are separate, traits and most gear are shared. The breather replaces the helmet underwater.

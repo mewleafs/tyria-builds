@@ -94,6 +94,8 @@ export interface Build {
   morphs: [number | null, number | null, number | null]
   /** The element of an evoker's familiar. */
   familiar: string | null
+  /** The weapon skills picked in place of the usual ones: the values of `VERSIONS`. */
+  versions: number[]
 }
 
 /** The choices that the game keeps apart for land and water. */
@@ -108,6 +110,13 @@ export interface Loadout {
 /** Elite specializations whose choices go away with them. */
 export const AMALGAM = 75
 export const EVOKER = 80
+export const UNTAMED = 72
+
+/**
+ * Weapon skills with another version to pick, which only the ranger's hammer has. Untameds don't pick: theirs change
+ * when they unleash themselves.
+ */
+export const VERSIONS: Record<number, number> = { 69167: 63335, 69262: 63197, 69340: 63131, 69212: 63208 }
 
 export interface Gear {
   /** The stat combination of each piece, by its place in `PIECES` or `WEAPON_PLACES` (src/gear.ts). */
@@ -155,6 +164,7 @@ export const emptyBuild = (): Build => ({
   race: null,
   morphs: [null, null, null],
   familiar: null,
+  versions: [],
 })
 
 const loadoutOf = ({ weapons, skills, legends, pets, gear: { sigils } }: Build): Loadout =>
@@ -281,6 +291,17 @@ export function setWeapon(profession: Profession, build: Build, set: number, han
   if (hand === 'main' && isTwoHanded(profession, id)) next.off = null
   if (hand === 'off' && id && isTwoHanded(profession, next.main)) next.main = null
   return { ...build, weapons: replace(build.weapons, set, next) as Build['weapons'] }
+}
+
+/** Both versions of a weapon skill, the usual one first. Nothing if this build doesn't pick between them. */
+export function versionsOf(profession: Profession, build: Build, skill: Skill | null): Skill[] | undefined {
+  const other = skill && profession.skills.get(VERSIONS[skill.id])
+  return other && !hasSpec(build, UNTAMED) ? [skill, other] : undefined
+}
+
+export const setVersion = (build: Build, [usual, other]: Skill[], id: number): Build => {
+  const rest = build.versions.filter((v) => v !== other.id)
+  return { ...build, versions: id === usual.id ? rest : [...rest, id].sort((a, b) => a - b) }
 }
 
 /**

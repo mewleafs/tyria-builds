@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import {
-  isTwoHanded, legendOptions, setLegend, setSkill, setWeapon, skillOptions, weaponOptions, type Build, type Profession, type WeaponSet,
+  isTwoHanded, legendOptions, setLegend, setSkill, setVersion, setWeapon, skillOptions, weaponOptions, type Build, type Profession, type Skill, type WeaponSet,
 } from '../game.ts'
 import { findSlot } from '../gear.ts'
 import { t } from '../i18n.ts'
@@ -41,7 +41,7 @@ export function Hud(props: HudProps) {
           {/* In the room that the keys leave, so that it doesn't make the bar taller. */}
           {now.notes.length > 0 && <li className="hint" style={{ gridColumn: `${(now.keys.length % 5) + 1} / -1` }}>{now.notes.join(' ')}</li>}
         </ul>
-        <ul className="bar">{now.bar.map((cell) => <li key={cell.key}><Plain cell={cell} {...props} /></li>)}</ul>
+        <ul className="bar">{now.bar.map((cell) => <li key={cell.key}>{cell.versions ? <Version {...props} cell={cell} versions={cell.versions} /> : <Plain cell={cell} {...props} />}</li>)}</ul>
       </div>
       <div className="orb"><b>{points(now.totals.health)}</b><span>{t('Salud', 'Health')}</span></div>
       <div className="hud-right">
@@ -106,13 +106,13 @@ function WeaponPlate({ profession, gear, now: { view, form }, play, onView, onPl
   return (
     <Plate
       active={play.set === set}
-      inForm={Boolean(form)}
+      inForm={form !== null && !form.slots}
       label={t(`Set de armas ${set + 1}`, `Weapon set ${set + 1}`)}
       name={weaponName(weapons)}
       choose={t('Elige armas', 'Choose weapons')}
       badge={String(set + 1)}
       icons={<span className="plate-icons">{[weapons.main, weapons.off].map((w, i) => w && <img key={i} src={findSlot(gear, w).icon.any} alt="" />)}</span>}
-      onUse={() => onPlay(swapTo(play, set))}
+      onUse={() => onPlay(swapTo(play, set, form))}
       width={view.underwater ? 24 : 40}
     >
       <WeaponOptions profession={profession} gear={gear} view={view} set={set} onView={onView} />
@@ -162,9 +162,9 @@ export function WeaponOptions({ profession, gear, view, set, onView }: {
   )
 }
 
-/** What has taken the place of some skills, with the way back. */
+/** What has taken the place of some skills, with the way back. A switch needs none: its own key is lit and goes back. */
 function FormPlate({ now: { form }, play, onPlay }: HudProps) {
-  if (!form) return null
+  if (!form || form.slots) return null
   return (
     <div className="plate form" data-active="true" role="status">
       <span><Words>{form.name}</Words></span>
@@ -300,6 +300,29 @@ export function Plain({ cell, play, onPlay }: { cell: KeyCell } & Playing) {
       <Face cell={cell} />
       {cell.chain && <span className="sr-only">{stepText(cell.chain)}</span>}
     </button>
+  )
+}
+
+/** A weapon skill with another version to pick. */
+function Version({ build, onBuild, cell, versions }: HudProps & { cell: Cell; versions: Skill[] }) {
+  const details = useDetails(false)
+  const label = t(`Habilidad ${cell.key}`, `Skill ${cell.key}`)
+  return (
+    <Popover
+      label={label}
+      width={34}
+      trigger={(p) => (
+        <button {...p} className="skill can-change" aria-label={`${label}: ${cell.skill!.name}. ${t('Cambiar', 'Change')}`} {...details(cell.skill)}>
+          <Face cell={cell} change />
+        </button>
+      )}
+    >
+      <Options
+        groups={[{ options: versions.map((s) => ({ value: s.id, name: s.name, icon: s.icon as string, info: s })) }]}
+        value={cell.skill!.id}
+        onPick={(id) => onBuild(setVersion(build, versions, id as number))}
+      />
+    </Popover>
   )
 }
 

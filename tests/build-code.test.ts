@@ -5,10 +5,11 @@ import { test } from 'node:test'
 import type { GearFile } from '../scripts/data/types.ts'
 import { fromCode, readCode, toCode } from '../src/build-code.ts'
 import {
-  emptyBuild, legendOptions, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, specOptions, toggleTrait, toProfession, viewOf, fromView,
+  emptyBuild, VERSIONS, legendOptions, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, specOptions, toggleTrait, toProfession, viewOf, fromView,
   type Build, type Profession,
 } from '../src/game.ts'
 import { setAllStats } from '../src/gear.ts'
+import { fromLink, toLink } from '../src/link.ts'
 import { petOptions, setPet } from '../src/mechanics.ts'
 import { restore } from '../src/state.ts'
 
@@ -101,4 +102,21 @@ test('what a code does not say stays', () => {
 test('anything else is not a build code', () => {
   for (const text of ['', 'hola', '[&AgEAWgAA]', '[&DQk=]', 'https://tyriabuilds.com/#Mesmer.1', '[&DQkO']) assert.equal(readCode(text), undefined, text)
   assert.ok(readCode(`  ${REVENANT.slice(2, -1)} `))
+})
+
+test("the picked versions of the hammer's skills go in the code and in the link", () => {
+  const p = get('Ranger')
+  const hammer = setWeapon(p, emptyBuild(), 0, 'main', 'Hammer')
+  const build = { ...hammer, versions: [63131, 63335] }
+  const code = toCode(p, build)
+  assert.deepEqual(readCode(code)!.versions, [63131, 63335])
+  assert.deepEqual(load(p, code).versions, [63131, 63335])
+  assert.deepEqual(load(p, toCode(p, hammer), build).versions, [])
+  // An untamed doesn't pick, and a code without a hammer says nothing about it.
+  assert.deepEqual(readCode(toCode(p, setSpec(p, build, 2, 72)))!.versions, [])
+  assert.deepEqual(load(p, RANGER, build).versions, [63131, 63335])
+
+  assert.deepEqual(restore(p, gear, fromLink(toLink('Ranger', build))!.stored), build)
+  assert.deepEqual(restore(p, gear, { versions: [1, ...Object.values(VERSIONS)] }).versions, [63131, 63197, 63208, 63335])
+  assert.deepEqual(restore(get('Warrior'), gear, { versions: Object.values(VERSIONS) }).versions, [])
 })

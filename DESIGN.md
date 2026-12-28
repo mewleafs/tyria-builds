@@ -190,7 +190,7 @@ Names over a painting have a dark text shadow (`0 1px 5px #000, 0 1px 2px #000`)
 The specialization's painting fills the strip, with its name and "Cambiar" at the lower left. The chosen trait has a 2px frame in the profession colour around its icon and name, full colour and bold text; the fixed trait has a rim of the same colour. A 2px line joins them from tier to tier, curved when the row changes, and never crosses a name. A name of three lines makes its frame grow without moving the rows. The other traits are grey and dim, and light up on hover. An empty strip lists every specialization that fits, one click away. On a phone the painting becomes a banner over three columns and the line goes.
 
 ### Plates
-For what comes in twos: weapon sets, legends and pets. A click puts it in use; a click on the one in use, or its arrow, opens its chooser. In use: `raised` with a gold border. The other: `soft` text and grey icons. A form such as a shroud adds a green-bordered plate with "Salir".
+For what comes in twos: weapon sets, legends and pets. A click puts it in use; a click on the one in use, or its arrow, opens its chooser. In use: `raised` with a gold border. The other: `soft` text and grey icons. A form such as a shroud adds a green-bordered plate with "Salir". A switch between two halves of skills 6 to 0, such as the vindicator's, adds none: its key is lit and goes back.
 
 ### Skills
 The icon with its key in the upper left corner and its name below.
@@ -198,6 +198,7 @@ The icon with its key in the upper left corner and its name below.
 - **Changes the bar** (attunements, shrouds): no arrow; a green ring while it is on.
 - **Comes with something else** (weapon skills): no arrow; it only shows its details.
 - **Has a chain:** a dot per step over the bottom of the icon, gold for the current one. A click goes to the next step, and from the last to the first. Skills 6 to 0, whose click opens the chooser, do it with the small "Usar" button. Changing weapons, form or attunement goes back to the first step.
+- **Has two versions to pick:** the gold arrow of the chosen skills. A click opens a chooser with both. Only the ranger's hammer has them.
 
 ### Choosers
 One component (`Popover`, `Options`) for everything. Above 56rem it opens beside its button, wherever there is room; below, it is a sheet from the bottom with a title and "Cerrar". The chosen option is `raised` with a gold outline and gold name, and "Quitar" empties the place. Arrow keys move between options and Escape closes. On a phone each option also shows its description.

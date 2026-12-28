@@ -11,7 +11,7 @@ A link opens in Spanish, or in the language that the visitor chose before. To op
 ## Format
 
 ```
-#<Profession>.1.<race>.<specializations>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>
+#<Profession>.1.<race>.<specializations>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>
 ```
 
 - `1` is the version of the format. TyriaBuilds is in alpha, so the format can still change and leave old links behind. This page always describes the current one.
@@ -37,6 +37,7 @@ A link opens in Spanish, or in the language that the visitor chose before. To op
 | Familiar | Only for the elementalist's Evoker: `1` fire, `2` water, `3` air, `4` earth |
 | Mode | Empty for PvE, `1` PvP, `2` WvW |
 | PvP | The gear that PvP uses: amulet ID, rune ID, relic ID and four sigils, two for each weapon set. Stats, exotic, runes, infusions, relic and the sigils of the loadouts only count in PvE and WvW |
+| Versions | Only for the ranger's hammer without Untamed: the IDs of the unleashed skills picked in place of the usual ones: 63335 (skill 2), 63197 (3), 63131 (4) and 63208 (5), in any order |
 
 ### Loadouts
 

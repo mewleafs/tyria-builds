@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { chainOf } from '../src/chains.ts'
-import { emptyBuild, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, toProfession, weaponOptions, type Build } from '../src/game.ts'
+import { emptyBuild, setLegend, setRace, setSkill, setSpec, setVersion, setWeapon, skillOptions, toProfession, weaponOptions, type Build } from '../src/game.ts'
 import { setExotic, WEIGHTS } from '../src/gear.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../src/icons.ts'
 import { attune, isDry, now, stepTo, strengthOf, swapTo, takeUnderwater, toggleForm } from '../src/now.ts'
@@ -178,4 +178,38 @@ test('chains are the same in both languages, and only the known ones repeat a na
     }
   }
   assert.deepEqual([...repeated].sort((a, b) => a - b), REAL)
+})
+
+test("a ranger picks each hammer skill, and an untamed changes them by unleashing", () => {
+  const p = get('Ranger')
+  const hammer = setWeapon(p, emptyBuild(), 0, 'main', 'Hammer')
+  const ids = (build: Build, play: Partial<Play> = {}) => look('Ranger', build, play).bar.map((c) => c.skill!.id)
+  const cells = look('Ranger', hammer).bar
+  assert.deepEqual(cells.map((c) => c.versions?.map((s) => s.id)), [undefined, [69167, 63335], [69262, 63197], [69340, 63131], [69212, 63208]])
+  const picked = setVersion(hammer, cells[4].versions!, 63208)
+  assert.deepEqual(ids(picked), [63118, 69167, 69262, 69340, 63208])
+  assert.deepEqual(ids(setVersion(picked, cells[4].versions!, 69212)), ids(hammer))
+  // Only the picked one gives its boons.
+  const might = (build: Build) => look('Ranger', build).gives.get('Might')?.map((s) => s.id) ?? []
+  assert.ok(might(picked).includes(63208) && !might(hammer).includes(63208))
+
+  const untamed = setSpec(p, picked, 2, 72)
+  assert.deepEqual(ids(untamed), ids(hammer))
+  assert.ok(look('Ranger', untamed).bar.every((c) => !c.versions))
+  assert.deepEqual(ids(untamed, { form: '63147' }), [63438, 63335, 63197, 63131, 63208])
+  assert.deepEqual(untamed.versions, [63208])
+  assert.ok(look('Ranger', setWeapon(p, emptyBuild(), 0, 'main', 'Greatsword')).bar.every((c) => !c.versions))
+})
+
+test("the vindicator's switch shows each half on its own", () => {
+  const p = get('Revenant')
+  const build = setLegend(setSpec(p, emptyBuild(), 2, 69), 0, 'Legend7')
+  const red = look('Revenant', build).slots
+  const blue = look('Revenant', build, { form: '81410' }).slots
+  assert.deepEqual(red.map((c) => c.skill!.id), [62719, 62832, 62962, 62878, 62942])
+  assert.ok(red.every((c) => !c.chain))
+  assert.deepEqual(blue.map((c) => c.skill!.id), [62680, 62702, 62941, 62796, 62687])
+  // Another weapon leaves it as it is.
+  const play = { ...newPlay(), form: '81410' }
+  assert.equal(swapTo(play, 1, look('Revenant', build, play).form).form, '81410')
 })

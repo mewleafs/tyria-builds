@@ -3,7 +3,7 @@
 // here. They were checked against the data and the English wiki on 2026-12-28. No interface code.
 
 import {
-  AMALGAM, EVOKER, hasSpec, hasTrait, isLandOnly, replace, type Build, type Pet, type Profession, type Skill,
+  AMALGAM, EVOKER, hasSpec, hasTrait, isLandOnly, replace, UNTAMED, VERSIONS, weaponSkills, type Build, type Pet, type Profession, type Skill,
 } from './game.ts'
 import { t } from './i18n.ts'
 import { wikiSkills } from './wiki-skills.ts'
@@ -55,7 +55,7 @@ const SCRAPPER = 43, HOLOSMITH = 57, MECHANIST = 70
 const DRAGONHUNTER = 27, FIREBRAND = 62, WILLBENDER = 65, LUMINARY = 81
 const CHRONOMANCER = 40, MIRAGE = 59, VIRTUOSO = 66, TROUBADOUR = 73
 const REAPER = 34, SCOURGE = 60, HARBINGER = 64, RITUALIST = 76
-const DRUID = 5, SOULBEAST = 55, UNTAMED = 72, GALESHOT = 78
+const DRUID = 5, SOULBEAST = 55, GALESHOT = 78
 const HERALD = 52, RENEGADE = 63, VINDICATOR = 69, CONDUIT = 79
 const DAREDEVIL = 7, DEADEYE = 58, SPECTER = 71, ANTIQUARY = 77
 const BERSERKER = 18, SPELLBREAKER = 61, BLADESWORN = 68, PARAGON = 74
@@ -388,7 +388,10 @@ const ranger: Rules = (profession, build) => {
       ...openedBy(profession, 63344),
       rows: [{ keys: ['F1', 'F2', 'F3'], skills: byIds(profession, [63209, 63258, 63094]) }],
     })
-    const ambushes = perWeapon(profession, build, 2268)
+    // It also changes the rest of the hammer.
+    const ambushes = perWeapon(profession, build, 2268).map((row) => (row.skills[0]!.weapon_type === 'Hammer'
+      ? { ...row, skills: [...row.skills, ...weaponSkills(profession, { main: 'Hammer', off: null }).slice(1).map((s) => profession.skills.get(VERSIONS[s!.id])!)] }
+      : row))
     if (ambushes.length) sets.push({ ...openedBy(profession, 63147), rows: ambushes })
   }
   if (hasSpec(build, GALESHOT)) {

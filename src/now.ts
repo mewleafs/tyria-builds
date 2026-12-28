@@ -4,7 +4,7 @@
 import type { Upgrade } from '../scripts/data/types.ts'
 import { chainOf } from './chains.ts'
 import {
-  hasSpec, legendOptions, skillOptions, viewOf, fromView, weaponSkills, setLegend, setSkill, type Build, type Profession, type Skill,
+  hasSpec, legendOptions, skillOptions, versionsOf, viewOf, fromView, weaponSkills, setLegend, setSkill, type Build, type Profession, type Skill,
 } from './game.ts'
 import { boonsThatCount, findSlot, gearInUse, rarityOf, totals, weaponPieces, type Totals } from './gear.ts'
 import { gainsOf, type Effect, type Source } from './boons.ts'
@@ -29,6 +29,8 @@ export interface Cell {
   empty?: string
   /** The skill set that this skill opens and closes. */
   opens?: string
+  /** The two versions of a weapon skill to pick from, the usual one first. */
+  versions?: Skill[]
 }
 
 export interface KeyCell extends Cell {
@@ -49,7 +51,14 @@ export interface Now {
   keys: KeyCell[]
   notes: string[]
   /** What replaces skills right now. `bars` is how many bars it has, and `bar` which one shows. */
-  form: { id: string; name: string; bar: number; bars: number } | null
+  form: {
+    id: string
+    name: string
+    bar: number
+    bars: number
+    /** A switch between two halves of the slot skills, which leaves the weapon alone. */
+    slots?: true
+  } | null
   /** The boons that the build gives, with what does. */
   gives: Map<string, Source[]>
   /** What else it gives: auras, stealth and the profession's own effects. */
@@ -76,9 +85,12 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   const view = viewOf(build, play.underwater)
   const elementalist = profession.id === 'Elementalist'
   const attunements: Now['attunements'] = [play.attunements[0], play.attunements[hasSpec(build, WEAVER) ? 1 : 0]]
-  const skillsOf = (set: number, [main, off] = attunements) => (elementalist
+  const usualSkills = (set: number, [main, off] = attunements) => (elementalist
     ? weaponSkills(profession, view.weapons[set], main, off, play.underwater)
     : weaponSkills(profession, view.weapons[set], undefined, undefined, play.underwater))
+  const picked = (versions?: Skill[]) => versions?.find((s) => view.versions.includes(s.id))
+  const skillsOf = (set: number, pair?: [string, string]) =>
+    usualSkills(set, pair).map((skill) => picked(versionsOf(profession, view, skill)) ?? skill)
 
   const active = mechanics(profession, inUse(view, play), attunements[0])
   const openers = new Map(active.sets.map(({ id }) => [OPENERS[id] ?? Number(id), id]))
@@ -95,7 +107,10 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     const skill = id === null ? null : profession.skills.get(id)!
     return { key: String((i + 6) % 10), skill, empty: emptySlot(i), opens: opens(skill) }
   })
-  let bar: Cell[] = skillsOf(play.set).map((skill, i) => ({ key: String(i + 1), skill }))
+  let bar: Cell[] = usualSkills(play.set).map((skill, i) => {
+    const versions = versionsOf(profession, view, skill)
+    return { key: String(i + 1), skill: picked(versions) ?? skill, versions }
+  })
   let keys: KeyCell[] = active.keys.map((k) => ({
     ...k, opens: opens(k.skill), attunes: k.skill ? ATTUNE_SKILLS[k.skill.id] : undefined,
   }))
@@ -130,7 +145,7 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     } else if (row.skills.length === 1) {
       bar = bar.map((cell, i) => (i ? cell : { ...cell, skill: row.skills[0] })) // An ambush replaces the first skill.
     } else {
-      bar = bar.map((cell, i) => ({ ...cell, skill: row.skills[i] ?? null }))
+      bar = bar.map(({ key }, i) => ({ key, skill: row.skills[i] ?? null }))
     }
   }
 
@@ -167,7 +182,7 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   return {
     view, attunements, bar, slots, keys, counting,
     notes: active.notes,
-    form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length } : null,
+    form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length, slots: set.slots } : null,
     gives,
     effects,
     relic: worn.relic,
@@ -193,7 +208,8 @@ export const attune = (play: Play, element: string): Play =>
   ({ ...inForm(play, null), attunements: [element, play.attunements[0]] })
 
 /** What takes the place of the weapon skills goes away with them. */
-export const swapTo = (play: Play, set: number): Play => ({ ...inForm(play, null), set })
+export const swapTo = (play: Play, set: number, form: Now['form'] = null): Play =>
+  ({ ...inForm(play, form?.slots ? play.form : null), set })
 
 /** Average weapon strength for a skill, when it's known: the game's kits and professions have their own. `set` is the one in use. */
 export function strengthOf(

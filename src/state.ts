@@ -2,7 +2,7 @@
 
 import {
   emptyBuild, setRace, setSpec, skillOptions, toggleTrait, viewOf, fromView, setSkill, weaponOptions, setWeapon,
-  legendOptions, setLegend, isTwoHanded, type Build, type Profession,
+  legendOptions, setLegend, isTwoHanded, VERSIONS, type Build, type Profession,
 } from './game.ts'
 import { addCount, addRune, INFUSION_LIMIT, INFUSIONS, PLACES, setCount, setExotic, setInfusions, setRuneCount, setSigil } from './gear.ts'
 import { setPvp, setPvpSigil, type AllGear } from './pvp.ts'
@@ -80,6 +80,8 @@ export function restore(profession: Profession, gear: AllGear, stored: unknown):
     if (choiceOptions(profession, build, choice).some((o) => o.value === id && o.skill)) build = setChoice(build, choice, id)
   })
   if (['Fire', 'Water', 'Air', 'Earth'].includes(old.familiar)) build = { ...build, familiar: old.familiar }
+
+  build = { ...build, versions: Object.values(VERSIONS).filter((id) => profession.skills.has(id) && list(old.versions).includes(id)).sort((a, b) => a - b) }
 
   const stats = Object.fromEntries(Object.entries((old.gear?.stats ?? {}) as Record<string, number>)
     .filter(([place, id]) => PLACES.includes(place) && gear.stats.some((s) => s.id === id)))

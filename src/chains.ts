@@ -15,6 +15,7 @@ const NOT_A_STEP = new Set([
   71864, 63267, // The version for another off hand
   62528, 62618, 62857, // What the skill leaves behind, or an internal one
   62729, 63374, 10623, // Skills that have their own key
+  62680, 62702, 62796, 62941, 62687, // The vindicator's other half, which has its own switch (F3)
 ])
 
 /**
