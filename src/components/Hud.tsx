@@ -275,7 +275,14 @@ export function Environment({ profession, build, play, onBuild, onPlay }: Pick<H
         </button>
       </div>
       {canCopy && (
-        <button type="button" className="button" onClick={() => onBuild(takeUnderwater(profession, build))}>
+        <button
+          type="button" className="button"
+          onClick={(e) => {
+            // It goes away once used.
+            e.currentTarget.parentElement!.querySelector<HTMLElement>('.segments [aria-pressed=true]')?.focus({ preventScroll: true })
+            onBuild(takeUnderwater(profession, build))
+          }}
+        >
           {t('Copiar habilidades de tierra', 'Copy skills from land')}
         </button>
       )}

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { setSpec, specOptions, toggleTrait, type Build, type Profession, type SpecLine } from '../game.ts'
 import { t } from '../i18n.ts'
 import { Options, Down, type Group } from './Options.tsx'
-import { nearest, Popover } from './Popover.tsx'
+import { moveWithArrows, nearest, Popover } from './Popover.tsx'
 import { useDetails } from './Tooltip.tsx'
 import { Words } from './Words.tsx'
 
@@ -43,7 +43,7 @@ const groupsFor = (profession: Profession, build: Build, line: number): Group[] 
 /** An empty line: every specialization that fits, one click away. */
 function EmptyLine({ profession, build, onChange, line }: Props & { line: number }) {
   return (
-    <section className="spec-empty" aria-label={t(`${lineName(line)} especialización`, `${lineName(line)} specialization`)}>
+    <section className="spec-empty" onKeyDown={moveWithArrows} aria-label={t(`${lineName(line)} especialización`, `${lineName(line)} specialization`)}>
       <h2>{t(`Elige la ${lineName(line)} especialización`, `Choose your ${lineName(line)} specialization`)}</h2>
       <Options
         groups={groupsFor(profession, build, line)}

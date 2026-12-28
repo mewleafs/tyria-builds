@@ -198,7 +198,17 @@ export function Gear(props: Props) {
 /** What scrolls starts from the top for each thing to change. */
 export function useTop(about: string) {
   const box = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => { if (box.current) box.current.scrollTop = 0 }, [about])
+  const before = useRef(about)
+  useLayoutEffect(() => {
+    if (!box.current) return
+    box.current.scrollTop = 0
+    if (before.current === about) return
+    before.current = about
+    // On a tablet the numbers go first, and what there is to choose can still be under the skill bar.
+    const option = box.current.querySelector('.options button')?.getBoundingClientRect()
+    const bar = document.querySelector('.hud')?.getBoundingClientRect().top ?? innerHeight
+    if (option && option.bottom > bar) box.current.closest('.sheet')!.scrollIntoView({ block: 'start' })
+  }, [about])
   return box
 }
 
@@ -207,10 +217,13 @@ export function useJump(box: RefObject<HTMLDivElement | null>) {
   const from = useRef<HTMLElement>(null)
   return {
     onClick: (e: MouseEvent) => {
-      const button = (e.target as HTMLElement).closest<HTMLElement>('.gear-side button')
+      const button = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!button || e.detail) return
-      from.current = button
+      const goes = button.closest('.gear-side')
+      if (goes) from.current = button
       setTimeout(() => {
+        // The focus of a button that goes away once used, such as "Quitar", goes to the options too.
+        if (!goes && button.isConnected && !(button as HTMLButtonElement).disabled) return
         const find = (what: string) => box.current?.querySelector<HTMLElement>(what)
         ;(find('.options [aria-pressed=true]') ?? find('input[type=search]') ?? find('.options button'))?.focus()
       })
@@ -278,9 +291,9 @@ export function Gem({ upgrade, kind, at, on, onClick }: {
   on: boolean
   onClick: () => void
 }) {
-  const name = upgrade ? `${capital(kindName(kind))}: ${upgrade.name}` : t(`Elegir ${kindName(kind)}`, `Choose ${kindName(kind)}`)
+  const name = upgrade?.name ?? t(`Elegir ${kindName(kind)}`, `Choose ${kindName(kind)}`)
   return (
-    <button type="button" className="gem" aria-pressed={on} aria-label={`${at}. ${name}`} title={name} onClick={onClick}>
+    <button type="button" className="gem" aria-pressed={on} aria-label={`${at}, ${kindName(kind)}`} title={name} onClick={onClick}>
       {upgrade ? <img src={upgrade.icon} alt="" /> : <span className="hole"><Plus /></span>}
     </button>
   )

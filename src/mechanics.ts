@@ -280,6 +280,9 @@ const elementalist: Rules = (profession, build, attunement) => {
   return { keys, sets }
 }
 
+/** The dagger's and the rifle's, which the API leaves out of the trait. */
+const MIRAGE_AMBUSHES = [69389, 71800]
+
 const mesmer: Rules = (profession, build) => {
   const shatters = hasSpec(build, CHRONOMANCER) ? [56930, 56928, 56873, 10192, 29830]
     : hasSpec(build, VIRTUOSO) ? [62617, 62616, 62602, 68273, 62597]
@@ -287,7 +290,7 @@ const mesmer: Rules = (profession, build) => {
     : [10191, 10190, 10287, 10192]
   return {
     keys: keysFrom(profession, shatters),
-    sets: hasSpec(build, MIRAGE) ? stateSet('ambush', perWeapon(profession, build, skillsOfTrait(profession, 2150))) : [],
+    sets: hasSpec(build, MIRAGE) ? stateSet('ambush', perWeapon(profession, build, [...skillsOfTrait(profession, 2150), ...MIRAGE_AMBUSHES])) : [],
   }
 }
 

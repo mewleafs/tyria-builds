@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { chainOf } from '../src/chains.ts'
-import { emptyBuild, setLegend, setRace, setSkill, setSpec, setVersion, setWeapon, skillOptions, toProfession, weaponOptions, type Build } from '../src/game.ts'
+import { emptyBuild, fromView, setLegend, setRace, setSkill, setSpec, setVersion, setWeapon, skillOptions, toProfession, viewOf, weaponOptions, type Build } from '../src/game.ts'
 import { setExotic, WEIGHTS } from '../src/gear.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../src/icons.ts'
 import { attune, isDry, now, stepTo, strengthOf, swapTo, takeUnderwater, toggleForm } from '../src/now.ts'
@@ -56,6 +56,14 @@ test('forms change the keys, the slots or the first skill, as each one does', ()
   const berserker = setWeapon(get('Warrior'), setSpec(get('Warrior'), emptyBuild(), 2, 18), 0, 'main', 'Axe')
   assert.deepEqual(names(look('Warrior', berserker).keys), ['Eviscerar', 'Berserker'])
   assert.deepEqual(names(look('Warrior', berserker, { form: '30435' }).keys), ['Decapitar', 'Berserker'])
+  // The mirage has an ambush with every weapon, on land and underwater.
+  for (const underwater of [false, true]) {
+    for (const weapon of weaponOptions(get('Mesmer'), 'main', underwater)) {
+      const mirage = setSpec(get('Mesmer'), emptyBuild(), 2, 59)
+      const build = fromView(mirage, setWeapon(get('Mesmer'), viewOf(mirage, underwater), 0, 'main', weapon))
+      assert.ok(look('Mesmer', build, { underwater }).keys.some((k) => k.opens === 'ambush'), `${weapon} ${underwater}`)
+    }
+  }
   const mirage = setWeapon(get('Mesmer'), setSpec(get('Mesmer'), emptyBuild(), 2, 59), 0, 'main', 'Axe')
   assert.equal(look('Mesmer', mirage).keys.at(-1)!.name, 'Emboscada')
   assert.equal(names(look('Mesmer', mirage, { form: 'ambush' }).bar)[0], 'Hachas imaginarias')

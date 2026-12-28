@@ -29,6 +29,11 @@ Open beta: the editor is published at tyriabuilds.com. From here on, links keep 
   - Runes add up "curación" and "poder de curación", which are the same attribute, so a search finds them all.
   - Long details go beside their trait instead of over it. A tablet held sideways has bigger buttons.
   - If the other language can't load, the build stays on screen. A shared build loads its data in one step less.
+  - The mirage has "Emboscada" with a dagger and a rifle too: the API leaves those two out of the trait.
+  - With the keyboard, any specialization can be chosen in an empty strip, and the focus isn't lost when a button goes away or turns off.
+  - On a tablet held sideways, choosing a piece of gear brings its options into view, which were under the skill bar.
+  - The untamed's keys stay in one row on a phone. "Guardabosques" is whole on the first screen at any width.
+  - Trait names of three lines no longer go under the chosen one, and laptops of 1366x768 show the three strips almost whole.
   - A new build reloads well before anything is chosen, since its address says its version.
   - Lines that had only a number now say that it's the damage to a defiance bar, and wells say "Pozo" in Spanish.
 - Ambush and stealth are states of their own, each with a button beside the profession's keys:

@@ -383,8 +383,8 @@ export function App() {
               <div className="actions">
                 {!phone && (
                   <>
-                    <button type="button" className="button" disabled={!undoable} aria-label={t('Deshacer', 'Undo')} title={t('Deshacer (Ctrl+Z)', 'Undo (Ctrl+Z)')} onClick={undo}><Turn /></button>
-                    <button type="button" className="button" disabled={!redoable} aria-label={t('Rehacer', 'Redo')} title={t('Rehacer (Ctrl+Y)', 'Redo (Ctrl+Y)')} onClick={redo}><Turn forward /></button>
+                    <button type="button" className="button" aria-disabled={!undoable} aria-label={t('Deshacer', 'Undo')} title={t('Deshacer (Ctrl+Z)', 'Undo (Ctrl+Z)')} onClick={undo}><Turn /></button>
+                    <button type="button" className="button" aria-disabled={!redoable} aria-label={t('Rehacer', 'Redo')} title={t('Rehacer (Ctrl+Y)', 'Redo (Ctrl+Y)')} onClick={redo}><Turn forward /></button>
                     <NewBuild onNew={newBuild} onCode={openCode} />
                   </>
                 )}
