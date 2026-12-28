@@ -5,12 +5,11 @@ import { test } from 'node:test'
 import { emptyBuild, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, toProfession, weaponOptions, type Build } from '../src/game.ts'
 import { WEIGHTS } from '../src/gear.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../src/icons.ts'
-import { BOONS } from '../src/live.ts'
 import { attune, isDry, now, strengthOf, swapTo, takeUnderwater, toggleForm } from '../src/now.ts'
 import { newPlay, type Play } from '../src/state.ts'
-import { ATTRIBUTES, RACES } from '../src/words.ts'
+import { ATTRIBUTE_IDS, BOON_IDS, race } from '../src/words.ts'
 
-const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const gear = await read('gear.json')
 const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
 const professions = await Promise.all(ids.map(async (id) => toProfession(await read(`professions/${id}.json`))))
@@ -96,10 +95,10 @@ test('weapon strength for the damage of a skill, only when it is known', () => {
 
 test('names and icons that the interface writes by hand match the data', () => {
   const icons = new Set(professions.flatMap((p) => [...p.skills.values(), ...p.traits.values()].flatMap((r) => (r.facts ?? []).map((f) => f.icon))))
-  for (const boon of BOONS) assert.ok(icons.has(BOON_ICONS[boon]), boon)
-  for (const attribute of Object.keys(ATTRIBUTES)) assert.ok(ATTRIBUTE_ICONS[attribute], attribute)
+  for (const boon of BOON_IDS) assert.ok(icons.has(BOON_ICONS[boon]), boon)
+  for (const attribute of ATTRIBUTE_IDS) assert.ok(ATTRIBUTE_ICONS[attribute], attribute)
   for (const p of professions) {
-    for (const { id, name } of p.races) assert.equal(RACES[id], name)
+    for (const { id, name } of p.races) assert.equal(race(id), name)
     assert.ok(gear.slots.find((s: { id: string }) => s.id === 'Helm').icon[WEIGHTS[p.id]])
   }
 })

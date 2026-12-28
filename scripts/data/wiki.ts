@@ -28,23 +28,11 @@ export class Wiki {
   }
 
   /** The text of every page in a category, one request after another. */
-  category(name: string): Promise<Page[]> {
-    return this.#all({ generator: 'categorymembers', gcmtitle: `Category:${name}`, gcmlimit: String(PAGE) })
-  }
-
-  async pages(titles: string[]): Promise<Page[]> {
-    const pages: Page[] = []
-    for (let i = 0; i < titles.length; i += PAGE) {
-      pages.push(...await this.#all({ titles: titles.slice(i, i + PAGE).join('|'), redirects: '1' }))
-    }
-    return pages
-  }
-
-  async #all(query: Record<string, string>): Promise<Page[]> {
+  async category(name: string): Promise<Page[]> {
     const pages: Page[] = []
     let next: Record<string, string> | undefined = {}
     while (next) {
-      const answer: Answer = await this.#get({ ...query, ...next })
+      const answer: Answer = await this.#get({ generator: 'categorymembers', gcmtitle: `Category:${name}`, gcmlimit: String(PAGE), ...next })
       // A page without its text comes again, with it, in a later answer.
       for (const { title, revisions } of answer.query?.pages ?? []) {
         if (revisions) pages.push({ title, text: revisions[0].slots.main.content })

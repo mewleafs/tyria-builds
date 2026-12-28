@@ -1,4 +1,4 @@
-// Reads and writes the saved data in public/data.
+// Reads and writes the saved data of one language, in public/data/<language>.
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'

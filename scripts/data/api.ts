@@ -8,7 +8,9 @@ const PAGE = 200
 const TRIES = 7
 const TIMEOUT_MS = 15_000
 
-export type Lang = 'es' | 'en'
+/** The site's languages, the first one by default. */
+export const LANGS = ['es', 'en'] as const
+export type Lang = (typeof LANGS)[number]
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 
 export interface ApiOptions {

@@ -11,7 +11,7 @@ import {
   emptyBuild, fromView, setLegend, setSkill, setSpec, setWeapon, toggleTrait, toProfession, viewOf, weaponOptions, type Build,
 } from '../src/game.ts'
 
-const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const gear: GearFile = await read('gear.json')
 const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
 const professions = (await Promise.all(ids.map((id) => read(`professions/${id}.json`)))).map(toProfession)
@@ -85,7 +85,7 @@ test('only the active weapon set counts', () => {
   build = setSigil(build, 1, 0, sigil('de precisión'))
   assert.equal(sum('Warrior', build, 0).attributes.Power - sum('Warrior', build, 1).attributes.Power, 251 - 125)
   assert.equal(round(sum('Warrior', build, 0).critChance), 50.71)
-  assert.equal(round(sum('Warrior', build, 1).critChance), round(5 + (960 - 179 + 90) / 21 + 7))
+  assert.equal(sum('Warrior', build, 1).critChance, 53.47) // 5 + (960 - 179 + 90) / 21 + 7 = 53.476, cut
 })
 
 test('every profession can be fully geared, with each weapon and combination', () => {
@@ -133,10 +133,10 @@ test('runes give the bonuses of as many as there are', () => {
   const all = sum('Necromancer', build)
   assert.equal(all.attributes.ConditionDamage, 175)
   assert.equal(all.conditionDuration, 10)
-  assert.deepEqual(all.durations, [{ name: 'veneno', value: 20 }, { name: 'hemorragia', value: 30 }])
+  assert.deepEqual(all.durations, [{ id: 'Poison', value: 20 }, { id: 'Bleeding', value: 30 }])
   const three = sum('Necromancer', setRuneCount(build, rune('de los afligidos'), 3))
   assert.equal(three.attributes.ConditionDamage, 75)
-  assert.deepEqual(three.durations, [{ name: 'veneno', value: 10 }])
+  assert.deepEqual(three.durations, [{ id: 'Poison', value: 10 }])
   assert.equal(sum('Necromancer', addRune(emptyBuild(), rune('del viajero'))).attributes.BoonDuration, 36)
 })
 
@@ -162,7 +162,7 @@ test('two equal sigils count once', () => {
   build = setSigil(setSigil(build, 0, 0, sigil('de malicia')), 0, 1, sigil('de malicia'))
   assert.equal(sum('Thief', build).conditionDuration, 10)
   build = setSigil(build, 0, 1, sigil('de ardor'))
-  assert.deepEqual(sum('Thief', build).durations, [{ name: 'quemadura', value: 30 }])
+  assert.deepEqual(sum('Thief', build).durations, [{ id: 'Burning', value: 30 }])
 })
 
 test('traits: fixed bonuses, bonuses of the weapon, and conversions that do not chain', () => {
@@ -252,8 +252,8 @@ test('every trait that touches an attribute was looked at', () => {
 
 test("each conditional trait's numbers are still in the saved data", () => {
   const traits = new Map(professions.flatMap((p) => [...p.traits]))
-  // The API names Weaver's four attunement bonuses but gives no numbers.
-  for (const [id, conditions] of Object.entries(CONDITIONAL).filter(([id]) => id !== '2081')) {
+  // The API names Weaver's four attunement bonuses, the evoker's better boons and "Notoriedad", but gives no numbers.
+  for (const [id, conditions] of Object.entries(CONDITIONAL).filter(([id]) => !['2081', '2382', '1765'].includes(id))) {
     const facts = (traits.get(Number(id))?.facts ?? []) as Fact[]
     for (const { add = {}, critChance } of conditions) {
       for (const [attribute, value] of Object.entries(add)) {
@@ -289,14 +289,14 @@ test('boons raise attributes, and so do the traits that wait for them', () => {
   const p = get('Warrior')
   const plain = wear('Warrior', 'de berserker', 'Greatsword')
   const now = (build: Build, boons: Record<string, number>) => totals(p, build, gear, 0, { boons })
-  assert.equal(now(plain, { Poder: 25 }).attributes.Power, 2382 + 750)
-  assert.equal(now(plain, { Poder: 25 }).attributes.ConditionDamage, 750)
-  assert.equal(round(now(plain, { Furia: 1 }).critChance), 75.71)
+  assert.equal(now(plain, { Might: 25 }).attributes.Power, 2382 + 750)
+  assert.equal(now(plain, { Might: 25 }).attributes.ConditionDamage, 750)
+  assert.equal(round(now(plain, { Fury: 1 }).critChance), 75.71)
   // "Fuerza titánica": 10 more power with each stack of might.
   const pinnacle = wear('Warrior', 'de berserker', 'Greatsword', null, [[4, []]])
-  assert.equal(now(pinnacle, { Poder: 10 }).attributes.Power, 2382 + 400)
-  assert.deepEqual([...boonsThatCount(p, plain)], ['Poder', 'Furia'])
-  assert.ok(boonsThatCount(get('Guardian'), wear('Guardian', 'de berserker', 'Sword', null, [[16, [1683]]])).has('Resolución'))
+  assert.equal(now(pinnacle, { Might: 10 }).attributes.Power, 2382 + 400)
+  assert.deepEqual([...boonsThatCount(p, plain)], ['Might', 'Fury'])
+  assert.ok(boonsThatCount(get('Guardian'), wear('Guardian', 'de berserker', 'Sword', null, [[16, [1683]]])).has('Resolution'))
 })
 
 test('the attunement and the shroud count only while they last', () => {
@@ -320,4 +320,17 @@ test('underwater, the breather and the underwater weapon take the place of the o
   assert.deepEqual([sum('Guardian', build).conditionDuration, sum('Guardian', viewOf(build, true)).conditionDuration], [10, 0])
   const bare = viewOf(setStat(build, 'HelmAquatic', null), true)
   assert.equal(sum('Guardian', viewOf(build, true)).attributes.Power - sum('Guardian', bare).attributes.Power, 63)
+})
+
+test('traits that change what a boon gives', () => {
+  const now = (id: string, build: Build) => totals(get(id), build, gear, 0, { boons: { Might: 25, Fury: 1 } })
+  // "Notoriedad": 40 power and 20 condition damage a stack, instead of 30 and 30.
+  const rev = toggleTrait(setSpec(get('Revenant'), emptyBuild(), 0, 15), 0, 1, 1765)
+  assert.equal(now('Revenant', rev).attributes.Power, 2000)
+  assert.equal(now('Revenant', rev).attributes.ConditionDamage, 500)
+  // An evoker's hare makes fury better; the other familiars don't.
+  const evoker = setSpec(get('Elementalist'), emptyBuild(), 2, 80)
+  assert.equal(now('Elementalist', { ...evoker, familiar: 'Air' }).critChance, 45)
+  assert.equal(now('Elementalist', { ...evoker, familiar: 'Air' }).attributes.CritDamage, 75)
+  assert.equal(now('Elementalist', { ...evoker, familiar: 'Water' }).critChance, 30)
 })

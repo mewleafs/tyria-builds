@@ -4,11 +4,12 @@ import {
   isTwoHanded, legendOptions, setLegend, setSkill, setWeapon, skillOptions, weaponOptions, type Build, type Profession, type WeaponSet,
 } from '../game.ts'
 import { findSlot, MAX_STACKS, MIGHT } from '../gear.ts'
+import { t } from '../i18n.ts'
 import { BOON_ICONS } from '../icons.ts'
 import { choiceOptions, petOptions, petSkill, setChoice, setPet } from '../mechanics.ts'
 import { attune, isDry, swapTo, takeUnderwater, toggleForm, type Cell, type KeyCell, type Now } from '../now.ts'
 import type { Play } from '../state.ts'
-import { points, RACES, WEAPONS } from '../words.ts'
+import { boon as boonName, byName, legendName, petName, points, race as raceName, weapon as nameOfWeapon } from '../words.ts'
 import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
 import { Popover } from './Popover.tsx'
 import { boonInfo, useDetails } from './Tooltip.tsx'
@@ -29,7 +30,7 @@ export interface HudProps {
 export function Hud(props: HudProps) {
   const { profession, now } = props
   return (
-    <section className="hud" aria-label="Barra de habilidades">
+    <section className="hud" aria-label={t('Barra de habilidades', 'Skill bar')}>
       <div className="hud-weapons">
         {[0, 1].map((set) => <WeaponPlate key={set} {...props} set={set} />)}
         <FormPlate {...props} />
@@ -42,7 +43,7 @@ export function Hud(props: HudProps) {
         </ul>
         <ul className="bar">{now.bar.map((cell) => <li key={cell.key}><Plain cell={cell} /></li>)}</ul>
       </div>
-      <div className="orb"><b>{points(now.totals.health)}</b><span>Salud</span></div>
+      <div className="orb"><b>{points(now.totals.health)}</b><span>{t('Salud', 'Health')}</span></div>
       <div className="hud-right">
         <Boons {...props} />
         <ul className="bar">{now.slots.map((cell, i) => <li key={cell.key}><Slot {...props} cell={cell} slot={i} /></li>)}</ul>
@@ -88,7 +89,7 @@ function Plate({ active, inForm, label, name, badge, icons, onUse, choose, child
             <span>{name ? <Words>{name}</Words> : choose}</span>
             {icons}
           </button>
-          <button {...props} className="plate-change" aria-label={`Cambiar ${label.toLowerCase()}`}><Down /></button>
+          <button {...props} className="plate-change" aria-label={t(`Cambiar ${label.toLowerCase()}`, `Change ${label.toLowerCase()}`)}><Down /></button>
         </div>
       )}
     >
@@ -98,7 +99,7 @@ function Plate({ active, inForm, label, name, badge, icons, onUse, choose, child
 }
 
 export const weaponName = ({ main, off }: WeaponSet) =>
-  [main, off].filter((w) => w !== null).map((w, i) => (i ? WEAPONS[w].toLowerCase() : WEAPONS[w])).join(' y ') || null
+  [main, off].filter((w) => w !== null).map((w, i) => (i ? nameOfWeapon(w).toLowerCase() : nameOfWeapon(w))).join(t(' y ', ' and ')) || null
 
 function WeaponPlate({ profession, gear, now: { view, form }, play, onView, onPlay, set }: HudProps & { set: number }) {
   const weapons = view.weapons[set]
@@ -106,9 +107,9 @@ function WeaponPlate({ profession, gear, now: { view, form }, play, onView, onPl
     <Plate
       active={play.set === set}
       inForm={Boolean(form)}
-      label={`Set de armas ${set + 1}`}
+      label={t(`Set de armas ${set + 1}`, `Weapon set ${set + 1}`)}
       name={weaponName(weapons)}
-      choose="Elige armas"
+      choose={t('Elige armas', 'Choose weapons')}
       badge={String(set + 1)}
       icons={<span className="plate-icons">{[weapons.main, weapons.off].map((w, i) => w && <img key={i} src={findSlot(gear, w).icon.any} alt="" />)}</span>}
       onUse={() => onPlay(swapTo(play, set))}
@@ -131,14 +132,14 @@ export function WeaponOptions({ profession, gear, view, set, onView }: {
   const pick = (hand: 'main' | 'off', id: string | null) => onView(setWeapon(profession, view, set, hand, id))
   const options = (hand: 'main' | 'off', two?: boolean) => weaponOptions(profession, hand, view.underwater)
     .filter((id) => two === undefined || isTwoHanded(profession, id) === two)
-    .map((id) => ({ value: id, name: WEAPONS[id], icon: findSlot(gear, id).icon.any }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    .map((id) => ({ value: id, name: nameOfWeapon(id), icon: findSlot(gear, id).icon.any }))
+    .sort(byName((o) => o.name))
   const hands: { hand: 'main' | 'off'; value: string | null; group: Group }[] = view.underwater
-    ? [{ hand: 'main', value: main, group: { title: 'Arma acuática', options: options('main') } }]
+    ? [{ hand: 'main', value: main, group: { title: t('Arma acuática', 'Aquatic weapon'), options: options('main') } }]
     : [
-      { hand: 'main', value: main, group: { title: 'Mano principal', options: options('main', false) } },
-      { hand: 'off', value: off, group: { title: 'Mano secundaria', options: options('off') } },
-      { hand: 'main', value: main, group: { title: 'A dos manos', options: options('main', true) } },
+      { hand: 'main', value: main, group: { title: t('Mano principal', 'Main hand'), options: options('main', false) } },
+      { hand: 'off', value: off, group: { title: t('Mano secundaria', 'Off hand'), options: options('off') } },
+      { hand: 'main', value: main, group: { title: t('A dos manos', 'Two-handed'), options: options('main', true) } },
     ]
   return (
     <div className="weapon-options">
@@ -155,7 +156,7 @@ export function WeaponOptions({ profession, gear, view, set, onView }: {
         disabled={!main && !off}
         onClick={() => onView(setWeapon(profession, setWeapon(profession, view, set, 'main', null), set, 'off', null))}
       >
-        Quitar armas
+        {t('Quitar armas', 'Remove weapons')}
       </button>
     </div>
   )
@@ -169,10 +170,10 @@ function FormPlate({ now: { form }, play, onPlay }: HudProps) {
       <span><Words>{form.name}</Words></span>
       {form.bars > 1 && (
         <button type="button" className="button" onClick={() => onPlay({ ...play, form: `${form.id}/${(form.bar + 1) % form.bars}` })}>
-          Barra {form.bar + 1} de {form.bars}
+          {t(`Barra ${form.bar + 1} de ${form.bars}`, `Bar ${form.bar + 1} of ${form.bars}`)}
         </button>
       )}
-      <button type="button" className="button" onClick={() => onPlay({ ...play, form: null })}>Salir</button>
+      <button type="button" className="button" onClick={() => onPlay({ ...play, form: null })}>{t('Salir', 'Exit')}</button>
     </div>
   )
 }
@@ -184,9 +185,9 @@ function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, sl
     <Plate
       active={play.legend === slot}
       inForm={Boolean(form)}
-      label={`Leyenda ${slot + 1}`}
-      name={id && swap(id).name.replace(/^Postura de /, '').replace(/^./, (c) => c.toUpperCase())}
-      choose="Elige leyenda"
+      label={t(`Leyenda ${slot + 1}`, `Legend ${slot + 1}`)}
+      name={id && legendName(swap(id).name)}
+      choose={t('Elige leyenda', 'Choose legend')}
       badge={String(slot + 1)}
       icons={id && <span className="plate-icons"><img src={swap(id).icon as string} alt="" /></span>}
       onUse={() => onPlay({ ...play, legend: slot, form: null })}
@@ -202,27 +203,25 @@ function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, sl
   )
 }
 
-const YOUNG = / (adolescente|juvenil)/
-
 function PetPlate({ profession, now: { view }, play, onView, onPlay, slot }: HudProps & { slot: number }) {
   const id = view.pets[slot]
   const pet = id === null ? undefined : profession.pets.get(id)
   return (
     <Plate
       active={play.pet === slot}
-      label={`Mascota ${slot + 1}`}
-      name={pet ? pet.name.replace(YOUNG, '') : null}
-      choose="Elige mascota"
+      label={t(`Mascota ${slot + 1}`, `Pet ${slot + 1}`)}
+      name={pet ? petName(pet.name) : null}
+      choose={t('Elige mascota', 'Choose pet')}
       badge={String(slot + 1)}
       icons={pet && <span className="plate-icons"><Icon src={pet.icon} zoom /></span>}
       onUse={() => onPlay({ ...play, pet: slot })}
       width={48}
     >
       <Options
-        search="Buscar mascota o habilidad"
+        search={t('Buscar mascota o habilidad', 'Search pets or skills')}
         groups={[{
           options: petOptions(profession, view, slot).map((p) => ({
-            value: p.id, name: p.name.replace(YOUNG, ''), icon: p.icon, zoom: true, sub: petSkill(profession, p, view.underwater).name, info: p,
+            value: p.id, name: petName(p.name), icon: p.icon, zoom: true, sub: petSkill(profession, p, view.underwater).name, info: p,
           })),
         }]}
         value={id}
@@ -238,17 +237,17 @@ export function Environment({ profession, build, play, onBuild, onPlay }: Pick<H
   const canCopy = play.underwater && isDry(build) && !isDry(takeUnderwater(profession, build))
   return (
     <>
-      <div className="segments" role="group" aria-label="Entorno">
+      <div className="segments" role="group" aria-label={t('Entorno', 'Environment')}>
         <button type="button" aria-pressed={!play.underwater} onClick={() => go(false)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 8l4 6 3-4 5 9z" /></svg>Tierra
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 8l4 6 3-4 5 9z" /></svg>{t('Tierra', 'Land')}
         </button>
         <button type="button" aria-pressed={play.underwater} onClick={() => go(true)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0" /></svg>Agua
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0" /></svg>{t('Agua', 'Water')}
         </button>
       </div>
       {canCopy && (
         <button type="button" className="button" onClick={() => onBuild(takeUnderwater(profession, build))}>
-          Copiar habilidades de tierra
+          {t('Copiar habilidades de tierra', 'Copy skills from land')}
         </button>
       )}
     </>
@@ -262,15 +261,15 @@ export function Boons({ now: { counting, gives }, play, onPlay }: Pick<HudProps,
   const details = useDetails(false)
   const from = (boon: string) => details(boonInfo(boon, gives.get(boon)))
   return (
-    <div className="boons" role="group" aria-label="Bendiciones activas">
+    <div className="boons" role="group" aria-label={t('Bendiciones activas', 'Active boons')}>
       <div className="might" data-on={might > 0}>
-        <button type="button" aria-pressed={might > 0} aria-label={might ? 'Quitar Poder' : `Poder al máximo, ${MAX_STACKS} acumulaciones`} onClick={() => set(MIGHT, might ? 0 : MAX_STACKS)} {...from(MIGHT)}>
+        <button type="button" aria-pressed={might > 0} aria-label={might ? t('Quitar Poder', 'Remove Might') : t(`Poder al máximo, ${MAX_STACKS} acumulaciones`, `Maximum Might, ${MAX_STACKS} stacks`)} onClick={() => set(MIGHT, might ? 0 : MAX_STACKS)} {...from(MIGHT)}>
           <img src={BOON_ICONS[MIGHT]} alt="" />
         </button>
         <label>
-          <span>{MIGHT} <output>×{might}</output></span>
+          <span>{boonName(MIGHT)} <output>×{might}</output></span>
           <input
-            type="range" min="0" max={MAX_STACKS} value={might} aria-label="Acumulaciones de Poder"
+            type="range" min="0" max={MAX_STACKS} value={might} aria-label={t('Acumulaciones de Poder', 'Might stacks')}
             style={{ '--fill': `${(might / MAX_STACKS) * 100}%` } as React.CSSProperties}
             onChange={(e) => set(MIGHT, Number(e.target.value))}
           />
@@ -278,7 +277,7 @@ export function Boons({ now: { counting, gives }, play, onPlay }: Pick<HudProps,
       </div>
       {counting.filter((b) => b !== MIGHT).map((boon) => (
         <button key={boon} type="button" className="boon" aria-pressed={Boolean(play.boons[boon])} onClick={() => set(boon, play.boons[boon] ? 0 : 1)} {...from(boon)}>
-          <img src={BOON_ICONS[boon]} alt="" />{boon}
+          <img src={BOON_ICONS[boon]} alt="" />{boonName(boon)}
         </button>
       ))}
     </div>
@@ -300,7 +299,7 @@ function Face({ cell: { key, skill, empty, name }, change }: { cell: KeyCell; ch
 }
 
 /** A skill that comes with something else, such as a weapon: only to read about it. */
-function Plain({ cell }: { cell: KeyCell }) {
+export function Plain({ cell }: { cell: KeyCell }) {
   const details = useDetails()
   if (!cell.skill) return <span className="skill empty"><Face cell={cell} /></span>
   return <button type="button" className="skill" {...details(cell.skill)}><Face cell={cell} /></button>
@@ -326,7 +325,7 @@ function Key(props: HudProps & { cell: KeyCell }) {
     const options = choiceOptions(profession, build, choice)
     return (
       <Popover
-        label={choice.kind === 'morph' ? `Protocolo de ${cell.key}` : 'Familiar'}
+        label={choice.kind === 'morph' ? t(`Protocolo de ${cell.key}`, `${cell.key} protocol`) : t('Familiar', 'Familiar')}
         width={34}
         trigger={(p) => <button {...p} className={skill ? 'skill can-change' : 'skill empty'} {...details(skill)}><Face cell={cell} change /></button>}
       >
@@ -343,7 +342,7 @@ function Key(props: HudProps & { cell: KeyCell }) {
   if (!act) return <Plain cell={cell} />
   const on = attunes ? now.attunements.includes(attunes) : now.form?.id === opens
   const hand = attunes && now.attunements[0] !== now.attunements[1] && on
-    ? attunes === now.attunements[0] ? 'principal' : 'secundaria' : undefined
+    ? attunes === now.attunements[0] ? t('principal', 'main') : t('secundaria', 'off') : undefined
   return (
     <button type="button" className="skill does" aria-pressed={on} data-hand={hand} onClick={act} {...details(skill)}>
       <Face cell={cell} />
@@ -352,7 +351,8 @@ function Key(props: HudProps & { cell: KeyCell }) {
   )
 }
 
-const SLOT_NAMES = ['Curación', 'Utilidad 1', 'Utilidad 2', 'Utilidad 3', 'Élite']
+const slotName = (slot: number) =>
+  (slot === 0 ? t('Curación', 'Healing') : slot === 4 ? t('Élite', 'Elite') : t(`Utilidad ${slot}`, `Utility ${slot}`))
 
 function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudProps & { cell: Cell; slot: number }) {
   const details = useDetails(false)
@@ -367,9 +367,11 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
     ...elites.map((s) => ({ title: s.name, options: all.filter((k) => k.specialization === s.id).map(option) })),
     { title: profession.name, options: all.filter((s) => !s.specialization && !isRace(s.id)).map(option) },
     {
-      title: race ? `Raza: ${RACES[race.id].toLowerCase()}` : 'Raza',
+      title: race ? t(`Raza: ${raceName(race.id).toLowerCase()}`, `Race: ${raceName(race.id)}`) : t('Raza', 'Race'),
       options: all.filter((s) => isRace(s.id)).map(option),
-      hint: race ? 'Tu raza no tiene ninguna para este hueco.' : 'Elige tu raza arriba, junto a la profesión, para ver aquí sus habilidades.',
+      hint: race
+        ? t('Tu raza no tiene ninguna para este hueco.', 'Your race has none for this slot.')
+        : t('Elige tu raza arriba, junto a la profesión, para ver aquí sus habilidades.', 'Choose your race at the top, next to the profession, to see its skills here.'),
     },
   ]
   const groups = everyGroup.filter((g) => g.options.length || g.hint)
@@ -378,9 +380,11 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
   return (
     <div className="slot">
       <Popover
-        label={SLOT_NAMES[slot]}
+        label={slotName(slot)}
         trigger={(p) => (
-          <button {...p} className={skill ? 'skill can-change' : 'skill empty'} aria-label={skill ? `${SLOT_NAMES[slot]}: ${skill.name}. Cambiar` : `Elegir ${SLOT_NAMES[slot].toLowerCase()}`} {...details(skill)}>
+          <button {...p} className={skill ? 'skill can-change' : 'skill empty'} aria-label={skill
+              ? `${slotName(slot)}: ${skill.name}. ${t('Cambiar', 'Change')}`
+              : t(`Elegir ${slotName(slot).toLowerCase()}`, `Choose ${slotName(slot).toLowerCase()}`)} {...details(skill)}>
             <Face cell={cell} change />
           </button>
         )}
@@ -394,7 +398,7 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
       </Popover>
       {opens && (
         <button type="button" className="use" aria-pressed={open} onClick={() => onPlay(toggleForm(play, opens))}>
-          {open ? 'Salir' : 'Usar'}<span className="sr-only"> {skill!.name}</span>
+          {open ? t('Salir', 'Exit') : t('Usar', 'Use')}<span className="sr-only"> {skill!.name}</span>
         </button>
       )}
     </div>

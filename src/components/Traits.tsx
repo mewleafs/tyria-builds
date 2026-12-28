@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { setSpec, specOptions, toggleTrait, type Build, type Profession, type SpecLine } from '../game.ts'
+import { t } from '../i18n.ts'
 import { Options, Down, type Group } from './Options.tsx'
 import { Popover } from './Popover.tsx'
 import { useDetails } from './Tooltip.tsx'
@@ -11,7 +12,7 @@ interface Props {
   onChange: (build: Build) => void
 }
 
-const LINES = ['primera', 'segunda', 'tercera']
+const lineName = (line: number) => t(['primera', 'segunda', 'tercera'][line], ['first', 'second', 'third'][line])
 
 export function Traits(props: Props) {
   return (
@@ -28,12 +29,12 @@ const groupsFor = (profession: Profession, build: Build, line: number, all?: boo
   const lineOf = (id: number) => build.specs.findIndex((s, i) => i !== line && s?.id === id)
   const options = [...profession.specializations.values()].filter((s) => free.includes(s) || (all && !s.elite && lineOf(s.id) >= 0))
   return [
-    { title: 'Básicas', options: options.filter((s) => !s.elite) },
-    { title: 'De élite', options: options.filter((s) => s.elite) },
+    { title: t('Básicas', 'Core'), options: options.filter((s) => !s.elite) },
+    { title: t('De élite', 'Elite'), options: options.filter((s) => s.elite) },
   ].filter((g) => g.options.length).map((g) => ({
     title: line === 2 ? g.title : undefined,
     options: g.options.map(({ id, name, icon }) => ({
-      value: id, name, icon, sub: lineOf(id) >= 0 ? `Pasa aquí desde la ${LINES[lineOf(id)]} línea` : undefined,
+      value: id, name, icon, sub: lineOf(id) >= 0 ? t(`Pasa aquí desde la ${lineName(lineOf(id))} línea`, `Moves here from the ${lineName(lineOf(id))} line`) : undefined,
     })),
   }))
 }
@@ -41,8 +42,8 @@ const groupsFor = (profession: Profession, build: Build, line: number, all?: boo
 /** An empty line: every specialization that fits, one click away. */
 function EmptyLine({ profession, build, onChange, line }: Props & { line: number }) {
   return (
-    <section className="spec-empty" aria-label={`${LINES[line]} especialización`}>
-      <h2>Elige la {LINES[line]} especialización</h2>
+    <section className="spec-empty" aria-label={t(`${lineName(line)} especialización`, `${lineName(line)} specialization`)}>
+      <h2>{t(`Elige la ${lineName(line)} especialización`, `Choose your ${lineName(line)} specialization`)}</h2>
       <Options
         groups={groupsFor(profession, build, line)}
         value={null}
@@ -54,18 +55,16 @@ function EmptyLine({ profession, build, onChange, line }: Props & { line: number
 
 /** A chosen line: its painting, with the picked traits joined by a path. */
 function Painted({ profession, build, onChange, line, spec }: Props & { line: number; spec: SpecLine }) {
-  const details = useDetails()
   const data = profession.specializations.get(spec.id)!
-  const trait = (id: number) => profession.traits.get(id)!
   return (
     <section className="spec" aria-label={data.name} style={{ '--art': `url(${data.background})` } as CSSProperties}>
       <Popover
-        label={`Cambiar ${data.name}`}
+        label={t(`Cambiar ${data.name}`, `Change ${data.name}`)}
         width={line === 2 ? 44 : 34}
         trigger={(props) => (
-          <button {...props} className="spec-name" aria-label={`${data.name}: cambiar especialización`}>
+          <button {...props} className="spec-name" aria-label={t(`${data.name}: cambiar especialización`, `${data.name}: change specialization`)}>
             <b>{data.name}</b>
-            <span>Cambiar<Down /></span>
+            <span>{t('Cambiar', 'Change')}<Down /></span>
           </button>
         )}
       >
@@ -76,6 +75,28 @@ function Painted({ profession, build, onChange, line, spec }: Props & { line: nu
           onClear={() => onChange(setSpec(profession, build, line, null))}
         />
       </Popover>
+      <Tiers profession={profession} spec={spec} onTrait={(tier, id) => onChange(toggleTrait(build, line, tier, id))} />
+    </section>
+  )
+}
+
+/** The same line, only to look at. */
+export function Strip({ profession, spec }: { profession: Profession; spec: SpecLine }) {
+  const data = profession.specializations.get(spec.id)!
+  return (
+    <section className="spec" aria-label={data.name} style={{ '--art': `url(${data.background})` } as CSSProperties}>
+      <div className="spec-name"><b>{data.name}</b></div>
+      <Tiers profession={profession} spec={spec} />
+    </section>
+  )
+}
+
+function Tiers({ profession, spec, onTrait }: { profession: Profession; spec: SpecLine; onTrait?: (tier: number, id: number) => void }) {
+  const details = useDetails()
+  const data = profession.specializations.get(spec.id)!
+  const trait = (id: number) => profession.traits.get(id)!
+  return (
+    <>
       {[0, 1, 2].map((tier) => {
         const minor = trait(data.minor_traits[tier])
         const majors = data.major_traits.slice(tier * 3, tier * 3 + 3).map(trait)
@@ -83,20 +104,20 @@ function Painted({ profession, build, onChange, line, spec }: Props & { line: nu
         const row = majors.findIndex((m) => m.id === picked)
         return (
           <div key={tier} className="tier">
-            <button type="button" className="minor" aria-label={`${minor.name}, rasgo fijo`} {...details(minor)}>
+            <button type="button" className="minor" aria-label={t(`${minor.name}, rasgo fijo`, `${minor.name}, minor trait`)} {...details(minor)}>
               <img src={minor.icon} alt="" />
             </button>
             <svg className="path" viewBox="0 0 24 144" preserveAspectRatio="none" aria-hidden="true">
               {row >= 0 && <path d={`M0 72L24 ${24 + row * 48}`} vectorEffect="non-scaling-stroke" />}
             </svg>
-            <div className="majors" role="group" aria-label={`Rasgos de nivel ${tier + 1}`}>
+            <div className="majors" role="group" aria-label={t(`Rasgos de nivel ${tier + 1}`, `Tier ${tier + 1} traits`)}>
               {majors.map((major) => (
                 <button
                   key={major.id}
                   type="button"
                   aria-pressed={major.id === picked}
                   data-long={major.name.length > 30 || undefined}
-                  onClick={() => onChange(toggleTrait(build, line, tier, major.id))}
+                  onClick={onTrait && (() => onTrait(tier, major.id))}
                   {...details(major)}
                 >
                   <img src={major.icon} alt="" />
@@ -107,6 +128,6 @@ function Painted({ profession, build, onChange, line, spec }: Props & { line: nu
           </div>
         )
       })}
-    </section>
+    </>
   )
 }

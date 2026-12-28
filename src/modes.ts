@@ -125,7 +125,7 @@ export const isPartial = (mode: Mode, kind: 'skills' | 'traits', id: number, { p
 
 type Text<T = string> = { es: T; en: T }
 
-/** What an upgrade gives at all times. Durations go by "Boon", "Condition" or the effect's English name. */
+/** What an upgrade gives at all times. Durations go by the IDs of `lastingId` in `src/words.ts`. */
 export interface Gives {
   attributes?: Points
   duration?: Record<string, number>
@@ -202,6 +202,7 @@ export const TRAITS_IN = both<TraitBonus>({
 
 /** In place of `CONDITIONAL`. */
 export const CONDITIONAL_IN = both<Conditional[]>({
+  334: [{ boon: 'Might', from: 8, add: { Power: 150 } }, { boon: 'Might', from: 8, attunement: 'Fire', add: { Power: 150 } }],
   1719: [{ boon: 'Fury', critChance: 20 }],
   1888: [{ boon: 'Fury', critChance: 10, add: { CritDamage: 250 } }],
   1904: [{ boon: 'Fury', add: { CritDamage: 300 } }],

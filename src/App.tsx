@@ -1,15 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GearFile, ProfessionFile } from '../scripts/data/types.ts'
 import { Attributes } from './components/Attributes.tsx'
+import { fromCode, type BuildCode } from './build-code.ts'
 import { Character, Create } from './components/Character.tsx'
+import { Clean } from './components/Clean.tsx'
 import { Gear } from './components/Gear.tsx'
 import { Boons, Environment, Hud, weaponName, type HudProps } from './components/Hud.tsx'
 import { Logo } from './components/Logo.tsx'
 import { usePhone } from './components/Popover.tsx'
+import { Share } from './components/Share.tsx'
 import { TooltipProvider, type Live } from './components/Tooltip.tsx'
 import { Traits } from './components/Traits.tsx'
 import { emptyBuild, fetchJson, fromView, setRace, toProfession, type Build, type Profession, type ProfessionSummary } from './game.ts'
 import { activeTraits } from './gear.ts'
+import { lang, setLang, t, type Lang, type Pair, say } from './i18n.ts'
 import { now as nowOf, strengthOf, swapTo, type Now } from './now.ts'
 import { fromLink, toLink } from './link.ts'
 import { newPlay, restore, type Play } from './state.ts'
@@ -19,19 +23,35 @@ interface Index {
   professions: ProfessionSummary[]
 }
 
-const VIEWS = { traits: 'Rasgos', gear: 'Equipo', skills: 'Habilidades', stats: 'Atributos' }
-type View = keyof typeof VIEWS
+/** The saved data in one language, with the professions opened so far. */
+interface Data {
+  lang: Lang
+  index: Index
+  gear: GearFile
+  professions: Record<string, Profession>
+}
+
+type View = 'traits' | 'gear' | 'skills' | 'stats'
+const VIEWS: Record<View, Pair> = {
+  traits: ['Rasgos', 'Traits'], gear: ['Equipo', 'Gear'], skills: ['Habilidades', 'Skills'], stats: ['Atributos', 'Attributes'],
+}
 
 /** The build of the link that opened the page, if it came with one. Without it, the page starts at the first screen. */
 const opened = fromLink(location.hash)
 const UNDO_LIMIT = 100
 
+interface Waiting {
+  profession: string
+  /** What the link or the code says, still to be checked with `restore`. */
+  read: (profession: Profession) => unknown
+}
+
 export function App() {
-  const [index, setIndex] = useState<Index>()
-  const [gear, setGear] = useState<GearFile>()
+  const [data, setData] = useState<Data>()
+  /** The language asked for. The page stays in the old one until its data is here. */
+  const [language, setLanguage] = useState(lang)
   const [chosen, setChosen] = useState(opened?.profession ?? null)
   const [race, setRaceChoice] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState<Record<string, Profession>>({})
   const [builds, setBuilds] = useState<Record<string, Build>>({})
   const [past, setPast] = useState<{ id: string; build: Build }[]>([])
   const [play, setPlay] = useState<Play>(newPlay)
@@ -40,7 +60,8 @@ export function App() {
   const [attempt, setAttempt] = useState(0)
   const phone = usePhone()
   /** A build from a link that still waits for its profession's data. */
-  const waiting = useRef(opened)
+  const waiting = useRef<Waiting | undefined>(opened && { profession: opened.profession, read: () => opened.stored })
+  const [clean, setClean] = useState(false)
 
   const show = (build: Build, id = chosen!) => {
     setBuilds((all) => ({ ...all, [id]: build }))
@@ -55,32 +76,35 @@ export function App() {
     setPast([])
     setPlay(newPlay())
     setView('traits')
+    setClean(false)
   }
 
   useEffect(() => {
     let current = true
     const get = async () => {
-      const [{ professions }, items] = await Promise.all([
-        index ?? fetchJson<Index>('index.json').then((i) => { setIndex(i); return i }),
-        gear ?? fetchJson<GearFile>('gear.json').then((g) => { setGear(g); return g }),
+      const old = data?.lang === language ? data : undefined
+      const [index, gear] = old ? [old.index, old.gear] : await Promise.all([
+        fetchJson<Index>(`${language}/index.json`), fetchJson<GearFile>(`${language}/gear.json`),
       ])
-      if (!chosen) return
-      if (!professions.some((p) => p.id === chosen)) return start()
-      if (loaded[chosen]) return
-      const profession = toProfession(await fetchJson<ProfessionFile>(`professions/${chosen}.json`))
+      const exists = chosen !== null && index.professions.some((p) => p.id === chosen)
+      const professions = { ...old?.professions }
+      if (exists) professions[chosen] ??= toProfession(await fetchJson<ProfessionFile>(`${language}/professions/${chosen}.json`))
       if (!current) return
-      if (waiting.current?.profession === chosen) {
-        show(restore(profession, items, waiting.current.stored))
+      if (language !== lang()) setLang(language)
+      setData({ lang: language, index, gear, professions })
+      if (chosen && !exists) return start()
+      if (chosen && waiting.current?.profession === chosen) {
+        show(restore(professions[chosen], gear, waiting.current.read(professions[chosen])))
         waiting.current = undefined
       }
-      setLoaded((all) => ({ ...all, [chosen]: profession }))
     }
     setFailed(false)
     get().catch(() => { if (current) setFailed(true) })
     return () => { current = false }
-  }, [chosen, attempt])
+  }, [chosen, attempt, language])
 
-  const profession = chosen ? loaded[chosen] : undefined
+  const { index, gear } = data ?? {}
+  const profession = chosen ? data?.professions[chosen] : undefined
   // The race belongs to the character, so it stays when the profession changes.
   const build = useMemo(
     () => (profession ? setRace(profession, builds[profession.id] ?? emptyBuild(), race) : undefined),
@@ -100,8 +124,9 @@ export function App() {
     const onMove = () => {
       const next = fromLink(location.hash)
       if (!next) return start()
-      const known = loaded[next.profession]
-      waiting.current = known && gear ? undefined : next
+      const known = data?.professions[next.profession]
+      waiting.current = known && gear ? undefined : { profession: next.profession, read: () => next.stored }
+      setClean(false)
       if (known && gear) show(restore(known, gear, next.stored), next.profession)
       setChosen(next.profession)
     }
@@ -131,7 +156,7 @@ export function App() {
   }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || (e.target as Element).matches('input[type=search]')) return
+      if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || (e.target as Element).matches('input:not([type=range])')) return
       e.preventDefault()
       undo()
     }
@@ -154,6 +179,18 @@ export function App() {
     setPlay((p) => ({ ...newPlay(), underwater: p.underwater, boons: p.boons }))
   }
 
+  /** A code for another profession goes to that one's build, and Back returns to this one. */
+  const openCode = (code: BuildCode) => {
+    const id = index?.professions.find((p) => p.code === code.profession)?.id
+    if (!id || !gear) return
+    if (id === chosen) return setBuild(restore(profession!, gear, fromCode(profession!, code, build!)))
+    const read = (p: Profession) => fromCode(p, code, { ...(builds[id] ?? emptyBuild()), race })
+    const known = data?.professions[id]
+    pickProfession(id)
+    if (known) show(restore(known, gear, read(known)), id)
+    else waiting.current = { profession: id, read }
+  }
+
   const live = useMemo<Live | null>(() => (profession && now && gear ? {
     traits: new Set(activeTraits(profession, now.view)),
     power: now.totals.attributes.Power,
@@ -165,13 +202,16 @@ export function App() {
   return (
     <TooltipProvider live={live}>
       <Filters />
+      {clean && profession && build && now && gear ? (
+        <Clean profession={profession} gear={gear} build={build} now={now} play={play} onExit={() => setClean(false)} />
+      ) : (
       <div className="app" data-view={shownView}>
         <header className="top">
           <a className="brand" href="./" onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (chosen) startAgain() }}>
             <Logo />
             <div>
               {profession ? <h1>TyriaBuilds</h1> : <b>TyriaBuilds</b>}
-              <p>Fansite no oficial de Guild&nbsp;Wars&nbsp;2</p>
+              <p>{t('Fansite no oficial de Guild\u00A0Wars\u00A02', 'Unofficial Guild\u00A0Wars\u00A02 fansite')}</p>
             </div>
           </a>
           {profession && build && index && (
@@ -185,20 +225,22 @@ export function App() {
               />
               <Views phone={phone} view={shownView} onView={setView} />
               <div className="actions">
-                <button type="button" className="button" disabled={!undoable.length} onClick={undo}>Deshacer</button>
-                <button type="button" className="button" onClick={startAgain}>Nueva build</button>
+                <button type="button" className="button" disabled={!undoable.length} onClick={undo}>{t('Deshacer', 'Undo')}</button>
+                <button type="button" className="button" onClick={startAgain}>{t('Nueva build', 'New build')}</button>
+                <Share profession={profession} build={build} onCode={openCode} onClean={() => { setClean(true); scrollTo(0, 0) }} />
               </div>
             </>
           )}
+          <Languages chosen={language} onChoose={setLanguage} />
         </header>
 
         {failed ? (
           <main className="notice" role="alert">
-            <p>No se pudieron cargar los datos. Revisa tu conexión y vuelve a intentarlo.</p>
-            <button type="button" className="button" onClick={() => setAttempt(attempt + 1)}>Reintentar</button>
+            <p>{t('No se pudieron cargar los datos. Revisa tu conexión y vuelve a intentarlo.', "The data couldn't be loaded. Check your connection and try again.")}</p>
+            <button type="button" className="button" onClick={() => setAttempt(attempt + 1)}>{t('Reintentar', 'Try again')}</button>
           </main>
         ) : !chosen && index ? (
-          <Create professions={index.professions} race={race} onRace={setRaceChoice} onProfession={pickProfession} />
+          <Create professions={index.professions} race={race} onCode={openCode} onRace={setRaceChoice} onProfession={pickProfession} />
         ) : profession && build && now && gear ? (
           <Editor
             key={profession.id}
@@ -209,13 +251,18 @@ export function App() {
             onView={(next) => setBuild(fromView(build, next))}
             onPlay={setPlay}
           />
-        ) : <main className="loading" role="status"><span className="sr-only">Cargando…</span><i /><i /><i /></main>}
+        ) : <main className="loading" role="status"><span className="sr-only">{t('Cargando…', 'Loading…')}</span><i /><i /><i /></main>}
       </div>
+      )}
 
       <footer className="legal">
+        <Credits />
         <p>
-          TyriaBuilds es un fansite no oficial, sin afiliación con ArenaNet ni NCSOFT.
-          {index && ` Datos del juego: ${new Date(`${index.updated}T12:00`).toLocaleDateString('es', { dateStyle: 'long' })}.`}
+          {t(
+            'TyriaBuilds es un fansite no oficial, sin afiliación con ArenaNet ni NCSOFT.',
+            'TyriaBuilds is an unofficial fansite, not affiliated with ArenaNet or NCSOFT.',
+          )}
+          {index && ` ${t('Datos del juego', 'Game data')}: ${new Date(`${index.updated}T12:00`).toLocaleDateString(lang(), { dateStyle: 'long' })}.`}
         </p>
         <p lang="en">
           © ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars, Guild Wars 2, GW2, Heart of Thorns, Path of
@@ -234,7 +281,7 @@ function Editor({ view, phone, ...props }: HudProps & { view: View; phone: boole
     <>
       <main className="window">
         {(view === 'traits' || view === 'gear') && (
-          <div className="sheet" role="tabpanel" aria-label={VIEWS[view]}>
+          <div className="sheet" role="tabpanel" aria-label={say(VIEWS[view])}>
             {view === 'traits'
               ? <Traits profession={profession} build={build} onChange={onBuild} />
               : <Gear profession={profession} build={build} gear={gear} play={play} onChange={onBuild} onView={onView} />}
@@ -251,14 +298,35 @@ function Editor({ view, phone, ...props }: HudProps & { view: View; phone: boole
   )
 }
 
+const SOCIALS = {
+  YouTube: 'https://youtube.com/@mewleafs',
+  Twitch: 'https://twitch.tv/mewleafs',
+  X: 'https://x.com/mewleafs',
+  Instagram: 'https://instagram.com/mewleafs',
+  Discord: 'https://discord.gg/WdSypQ3vn2',
+}
+const EMAIL = 'mewleaf1@gmail.com'
+
+function Credits() {
+  return (
+    <div className="credits">
+      <p>{t('Creado por', 'Created by')} <b>mewleafs</b></p>
+      <ul>
+        {Object.entries(SOCIALS).map(([name, url]) => <li key={name}><a href={url} target="_blank" rel="noopener me">{name}</a></li>)}
+        <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
+      </ul>
+    </div>
+  )
+}
+
 /** On a phone the bar is in another view, so what changes the attributes is also here. */
 function Situation({ now, play, onPlay, ...rest }: Omit<HudProps, 'gear' | 'onView'> & { now: Now }) {
   return (
     <div className="situation">
-      <div className="segments" role="group" aria-label="Set de armas en uso">
+      <div className="segments" role="group" aria-label={t('Set de armas en uso', 'Weapon set in use')}>
         {now.view.weapons.map((set, i) => (
           <button key={i} type="button" aria-pressed={play.set === i} onClick={() => onPlay(swapTo(play, i))}>
-            {i + 1}: {weaponName(set) ?? 'sin armas'}
+            {i + 1}: {weaponName(set) ?? t('sin armas', 'no weapons')}
           </button>
         ))}
       </div>
@@ -274,7 +342,7 @@ function Views({ phone, view, onView }: { phone: boolean; view: View; onView: (v
     <div
       className="views"
       role="tablist"
-      aria-label="Partes de la build"
+      aria-label={t('Partes de la build', 'Parts of the build')}
       onKeyDown={(e) => {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
         if (!step) return
@@ -285,7 +353,22 @@ function Views({ phone, view, onView }: { phone: boolean; view: View; onView: (v
     >
       {shown.map((v) => (
         <button key={v} type="button" role="tab" data-tab={v} aria-selected={v === view} tabIndex={v === view ? 0 : -1} onClick={() => { onView(v); scrollTo(0, 0) }}>
-          {VIEWS[v]}
+          {say(VIEWS[v])}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const LANGUAGES: Record<Lang, string> = { es: 'Español', en: 'English' }
+
+/** Each language says its own name, for whoever can't read the other. */
+function Languages({ chosen, onChoose }: { chosen: Lang; onChoose: (language: Lang) => void }) {
+  return (
+    <div className="segments languages" role="group" aria-label={t('Idioma', 'Language')}>
+      {(Object.keys(LANGUAGES) as Lang[]).map((id) => (
+        <button key={id} type="button" lang={id} title={LANGUAGES[id]} aria-label={LANGUAGES[id]} aria-pressed={id === chosen} onClick={() => onChoose(id)}>
+          {id.toUpperCase()}
         </button>
       ))}
     </div>

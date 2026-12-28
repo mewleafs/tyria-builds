@@ -6,11 +6,12 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { buildGear, buildOutput, isUseful } from '../scripts/data/build.ts'
-import { describeChanges, findEnglish, findProblems, lists } from '../scripts/data/check.ts'
+import { describeChanges, findDifferences, findEnglish, findProblems, lists } from '../scripts/data/check.ts'
 import { load, save } from '../scripts/data/store.ts'
 import type { ApiItem, ApiSkill, Raw } from '../scripts/data/types.ts'
 
-const saved = (await load(fileURLToPath(new URL('../public/data', import.meta.url))))!
+const saved = (await load(fileURLToPath(new URL('../public/data/es', import.meta.url))))!
+const english = (await load(fileURLToPath(new URL('../public/data/en', import.meta.url))))!
 const copy = () => structuredClone(saved)
 const stat = (name: string) => saved.gear.stats.find((s) => s.name === name)!
 const slot = (id: string) => saved.gear.slots.find((s) => s.id === id)!
@@ -25,6 +26,14 @@ test('the saved data passes its own checks', () => {
   assert.deepEqual(findProblems(saved, saved), [])
   assert.equal(lists(saved).specializations.length, 81)
   assert.equal(saved.professions.Revenant.legends!.length, 8)
+  assert.deepEqual(findProblems(english, english), [])
+})
+
+test('both languages have the same records in the same order', () => {
+  assert.deepEqual(findDifferences(saved, english), [])
+  const next = copy()
+  next.gear.runes.reverse()
+  assert.deepEqual(findDifferences(next, english), ['runes: not the same ones in both languages'])
 })
 
 test('ascended gear gives the same points as in the game', () => {
@@ -93,19 +102,23 @@ const raw = (skills: ApiSkill[]): Raw => ({
 })
 
 test('keeps the skills that others lead to, and drops the rest', () => {
-  const output = buildOutput(raw([skill(1, { flip_skill: 2 }), skill(2, { bundle_skills: [3], flip_skill: 1 }), skill(3), skill(9)]))
+  const output = buildOutput(raw([skill(1, { flip_skill: 2 }), skill(2, { bundle_skills: [3], flip_skill: 1 }), skill(3), skill(9)]), 'es')
   assert.deepEqual(output.professions.Thief.skills.map((s) => s.id), [1, 2, 3])
 })
 
-test('uses the official Spanish label, and reports text that is still in English', () => {
+test('uses the official labels of each language, and reports text that is still in English', () => {
   const facts = [
     { type: 'Recharge', text: 'Recharge' },
     { type: 'Buff', text: 'Apply Buff/Condition', status: 'Furia' },
     { type: 'Number', text: 'Brand New Label' },
   ]
-  const output = buildOutput(raw([skill(1, { facts, description: 'Atacas.' })]))
+  const output = buildOutput(raw([skill(1, { facts, description: 'Atacas.' })]), 'es')
   assert.deepEqual(output.professions.Thief.skills[0].facts!.map((f) => f.text), [
     'Tiempo de recarga', undefined, 'Brand New Label',
+  ])
+  const inEnglish = buildOutput(raw([skill(1, { facts: [...facts, { type: 'StunBreak', text: 'StunBreak' }] })]), 'en')
+  assert.deepEqual(inEnglish.professions.Thief.skills[0].facts!.map((f) => f.text), [
+    'Recharge', undefined, 'Brand New Label', 'Breaks Stun',
   ])
   const english = { skills: [skill(1, { facts, description: 'You attack.' })], traits: [], items: [] }
   assert.deepEqual(findEnglish(output, english), [['Brand New Label', 1]])

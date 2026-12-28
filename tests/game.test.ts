@@ -6,9 +6,9 @@ import {
   emptyBuild, isTwoHanded, legendOptions, setSkill, setSpec, setWeapon, skillOptions, specOptions, toProfession,
   setRace, toggleTrait, viewOf, fromView, weaponOptions, weaponSkills,
 } from '../src/game.ts'
-import { describeFact, hyphenate, parseText, WEAPONS } from '../src/words.ts'
+import { describeFact, hyphenate, parseText, WEAPON_IDS } from '../src/words.ts'
 
-const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
+const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const ids: string[] = (await read('index.json')).professions.map((p: { id: string }) => p.id)
 const files = await Promise.all(ids.map((id) => read(`professions/${id}.json`)))
 const professions = files.map(toProfession)
@@ -21,7 +21,7 @@ test('every land weapon gives its skills, in every profession', () => {
         const skills = weaponSkills(p, { main, off: null }, attunement)
         const expected = isTwoHanded(p, main) ? 5 : 3
         assert.equal(skills.filter(Boolean).length, expected, `${p.id} ${main} ${attunement}`)
-        assert.ok(WEAPONS[main], `no name for ${main}`)
+        assert.ok(WEAPON_IDS.includes(main), `no name for ${main}`)
       }
       for (const off of weaponOptions(p, 'off')) {
         const [, , , four, five] = weaponSkills(p, { main: null, off }, attunement)
@@ -120,7 +120,7 @@ test('every underwater weapon gives its skills', () => {
       for (const main of weapons) {
         const skills = weaponSkills(p, { main, off: null }, attunement, attunement, true)
         assert.equal(skills.filter(Boolean).length, 5, `${p.id} ${main} ${attunement}`)
-        assert.ok(WEAPONS[main], `no name for ${main}`)
+        assert.ok(WEAPON_IDS.includes(main), `no name for ${main}`)
       }
     }
   }

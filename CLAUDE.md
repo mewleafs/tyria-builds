@@ -6,7 +6,7 @@ Guild Wars 2 build editor in Spanish, also in English, made to replace gw2skills
 - **Static site on GitHub Pages.** No server, accounts or database. A build is stored in its share link, after the `#`, with a format version number so old links keep working.
 - **Spanish first, English as the second language.** Everything on the site exists in both, and it opens in Spanish until the visitor switches. English is also the quick way to check a translation. Code, docs and commits are in English; the README is in Spanish.
 - **Follow the game's own patterns** (order, layout, names) wherever the game has one. Example: professions go in three rows by armour, heavy, medium and light.
-- **Saved data, never live API calls.** `npm run data` (about a minute) saves the data in `public/data`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
+- **Saved data, never live API calls.** `npm run data` (about two minutes) saves the data of both languages in `public/data/es` and `public/data/en`, and the site ships that copy. Updating is: run it, commit, push. It writes nothing if the data is incomplete or unchanged.
 - **Repository and address:** `mewleafs/tyria-builds`, published from the `publish` branch by `.github/workflows/publish.yml`. GitHub Pages redirects to the custom domain `tyriabuilds.com`. Paths are relative (`base: './'`), so the site works at the domain and at `mewleafs.github.io/tyria-builds`.
 - **PvE, PvP and WvW.** The PvP and WvW numbers come from the English wiki, which the owner accepts as the source of truth.
 - **Own code and design.** Don't copy code, layout or assets from gw2skills.net.
@@ -14,19 +14,21 @@ Guild Wars 2 build editor in Spanish, also in English, made to replace gw2skills
 - **Nothing personal in the repository.** No paths, names or details of the owner's computer or other projects, in files or commits. The only name is mewleafs, with the public email and social links in the footer.
 - **Never push or publish without the owner's word.** New work is shown locally first (`npm run dev`), for the owner to judge. "Push" means pushing to `main`, which doesn't touch the site. "Publish" means merging `main` into `publish` and pushing that branch, which updates the live site.
 - **Stack:** Vite + TypeScript + React.
+- **The link format is public**, in `docs/links.md`. Any change to `src/link.ts` goes there too; `tests/links-doc.test.ts` checks it.
 
 ## Brand
-- **Name:** TyriaBuilds, one word. It is not a Leafs product: no Leafs name, logo or styling. At most a small "Creado por Mewleafs" in the footer, if the owner asks for it.
+- **Name:** TyriaBuilds, one word. The creator's credit goes in the footer ("Creado por mewleafs", social links and email), never in the brand.
 - **Browser tab:** `TyriaBuilds · Fansite no oficial de Guild Wars 2`
 - **Tagline:** `Editor de builds de Guild Wars 2 en español`
 - **Look:** clearly Guild Wars 2 (its specialization paintings, profession colours and official icons), but with our own logo. Never use the game's logos or the dragon emblem.
 - **No AI-generated images.** Artwork is official or none; the logo is a vector drawn by hand in code (`src/components/Logo.tsx`, `public/favicon.svg`).
 
 ## ArenaNet's rules
-Source: https://www.arena.net/en/legal/content-terms-of-use (version of 2025-10-28). Recheck before publishing.
+Source: https://www.arena.net/en/legal/content-terms-of-use (version of 2025-10-28, still current on 2026-12-28). Recheck before publishing.
 - The tab title must say it is an unofficial fansite, and the footer must carry the copyright notice (text in `README.md`).
 - Their terms prohibit translating their content. The owner knows and accepts our own translations as a last resort (see "Game text" below).
 - Non-commercial. Discreet, non-gating ads are allowed; donations are not among the listed exceptions, so no donation button.
+- The code is MIT (`LICENSE`), which doesn't cover their content: the README says so.
 - Don't redistribute their content as standalone assets. Load icons from `render.guildwars2.com`. The owner's exception: official icons that server lacks load from the Spanish wiki (`src/wiki-skills.ts`).
 
 ## Game text (source of truth, in this order)
@@ -39,15 +41,20 @@ The wikis are also fine for facts and numbers the API lacks. Note in the code wh
 ## Data facts
 Checked against `https://api.guildwars2.com/v2` with `lang=es` on 2026-12-28.
 - All 36 elite specializations are present in Spanish. 999 traits, 4772 skills, 191 stat combinations, 67 pets.
-- Some fact labels come back in English, such as `Recharge`. The API has the official Spanish wording on other skills, so `OFFICIAL_LABELS` in `scripts/data/build.ts` swaps them. The script lists any new ones. `Apply Buff/Condition` is dropped: show the fact's `status` instead.
-- Requests time out at times, so the script retries them. Items can't be searched by type, so it reads all 74,814.
+- Some fact labels of the Spanish data come back in English, such as `Recharge`, and one of the English data as a code, `StunBreak`. The API has the official wording on other skills, so `OFFICIAL_LABELS` in `scripts/data/build.ts` swaps them, per language. The script lists any new ones. `Apply Buff/Condition` is dropped: show the fact's `status` instead.
+- Requests time out at times, or are refused with a 429 when the script runs twice in a row, so it retries them. Items can't be searched by type, so it reads all 74,814.
 - Points on a piece of gear = multiplier × the slot's `adjustment`, plus `trinketValue` on trinkets and backs. Example: Berserker's ascended amulet, 0.35 × 358.512 + 32 = 157 Power.
 - The API doesn't say which value of a trait is for PvE, nor what a bonus depends on. `TRAITS` and `SITUATIONAL` in `src/gear.ts` were checked against the English wiki, and tests report any that the data no longer matches.
-- Bonuses of the kind "X based on Y" read the total before other conversions. The attributes panel assumes ascended gear.
+- Bonuses of the kind "X based on Y" read the total before other conversions, and leave out signets, might and what traits add to might. The Hero panel cuts decimals instead of rounding them. `tests/reference.test.ts` holds one build per profession checked against gw2skills.net. The attributes panel assumes ascended gear.
 - Descriptions carry the game's markup (`<c=@abilitytype>…</c>`, `<br>`), which the site must interpret.
 - `skills_by_palette` (professions, schema `2019-12-19` or later) maps the IDs used in the game's build codes.
-- The API has no PvP/WvW values where checked: Fireball (5491) returns only the PvE damage multiplier 1.4, while the English wiki lists 0.666 for PvP/WvW.
+- The API doesn't have PvP/WvW values, or gives them mixed with the PvE ones and nothing to tell them apart. Example: Fireball (5491) returns only 1.4, and the English wiki lists 0.666 for PvP/WvW. `npm run data` reads the wiki's "Split skills", "Split traits" and "Split relics" categories and saves `public/data/modes.json`, shared by both languages: what to change in each skill's `facts`, by place, in each mode, PvE too. `factsIn` in `src/modes.ts` applies it, before `liveFacts`.
+- What can't be matched with certainty keeps the PvE numbers, and its ID goes in `partial`, for the site to say so (`isPartial`). `npm run data -- --unmatched` lists them with the reason; most are numbers that a trait also changes.
+- The wiki gives a skill's damage and healing for all its hits together, the API for each one. The API rounds times to whole seconds.
+- PvP gear (`public/data/pvp.json`): one amulet from `/v2/pvp/amulets`, one rune that gives its six bonuses, two sigils per weapon set and a relic. Runes and sigils for PvP are items of their own, level 0. The API keeps removed ones, so the wiki says which are current. Armour and weapons count as exotic; there is no food, infusions or race skills.
+- The PvP and WvW attribute bonuses (`TRAITS_IN`, `CONDITIONAL_IN`, `BOON_POINTS_IN`, `LEGENDS_IN` in `src/modes.ts`) come from the English wiki, read on 2026-12-28, and `npm run data` won't refresh them.
 - The API doesn't give what a signet's passive or a boon adds to the attributes, nor which traits need a boon, form or weapon. Those numbers (`SIGNETS`, `BOON_POINTS`, `CONDITIONAL` in `src/gear.ts`) come from the Spanish wiki and gw2skills.net, read on 2026-12-28, and `npm run data` won't refresh them.
 - Damage in tooltips = weapon strength × power × the fact's `dmg_multiplier` × hits / 2597 (standard armour). Skills without a weapon use a strength of 690.5.
+- Both languages have the same records in the same order, and `npm run data` checks it. Logic never depends on the language: boons and conditions are known in the code by their English name, `src/words.ts` holds the names, and `src/i18n.ts` the language in use.
 - `traited_facts` on skills and traits hold the values a chosen trait changes; `src/live.ts` applies them.
 - A build has two loadouts, land and water: weapons, skills, legends and pets are separate, traits and most gear are shared. The breather replaces the helmet underwater.

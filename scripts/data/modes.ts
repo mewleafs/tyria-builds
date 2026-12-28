@@ -9,7 +9,7 @@ import { templates, type Page, type Template } from './wiki.ts'
 const MODES: Mode[] = ['pve', 'pvp', 'wvw']
 
 type Named = ApiSkill | ApiTrait
-export interface Both<T> { es: T[]; en: T[] }
+export interface Both<T> { es: T; en: T }
 
 /** A fact of the wiki, with the modes that have it. */
 interface Row {
@@ -36,7 +36,7 @@ export interface ModesReport {
 // Reading the wiki
 
 /** The wiki's names for boons, conditions and control effects that the game calls otherwise. */
-export const EFFECTS: Record<string, string> = {
+const EFFECTS: Record<string, string> = {
   might: 'Might', fury: 'Fury', quickness: 'Quickness', swiftness: 'Swiftness', protection: 'Protection',
   regeneration: 'Regeneration', vigor: 'Vigor', aegis: 'Aegis', stability: 'Stability', resistance: 'Resistance',
   resolution: 'Resolution', alacrity: 'Alacrity', stealth: 'Stealth', superspeed: 'Superspeed',
@@ -84,6 +84,9 @@ function readRow({ params: p }: Template): Row | undefined {
     const stacks = p.stacks ?? (kind === 'effect' ? p[4] : undefined)
     return { label: plain(effect), modes, value: amount(time || '0'), count: amount(stacks || '1'), buff: true, damage: false }
   }
+  if (kind === 'gain' && p[4]) {
+    return { label: `${plain(p[3])} to ${plain(p[2])}`, modes, value: amount(p[4]), count: 1, buff: false, damage: false }
+  }
   const attribute = kind === 'attribute' || kind === 'gain'
   return {
     label: plain(p.alt ?? (attribute ? p[2] : LABELS[kind] ?? p[1])),
@@ -91,12 +94,15 @@ function readRow({ params: p }: Template): Row | undefined {
   }
 }
 
+/** `split=pve, wvw pvp`: the modes that have the same numbers. */
+const splitOf = (params: Record<string, string>) => params.split.split(',').map(modesIn)
+
 /** A cost or recharge in each mode: `recharge=30|recharge pvp=40`. Undefined where the page doesn't say. */
 function readStat(params: Record<string, string>, stat: string): Partial<Record<Mode, number>> | undefined {
   const own = (mode: Mode) => params[`${stat} ${mode}`] ?? params[`${stat}-${mode}`]
   if (!MODES.some((m) => own(m))) return undefined
   const base = own('pve') || params[stat]
-  const groups = params.split.split(',').map(modesIn)
+  const groups = splitOf(params)
   return Object.fromEntries(MODES.flatMap((mode) => {
     const group = groups.find((g) => g.includes(mode)) ?? [mode]
     // One value stands for every mode that goes with it.
@@ -113,7 +119,18 @@ const FIELDS = ['dmg_multiplier', 'duration', 'percent', 'distance', 'value'] as
 export const fieldOf = (fact: Fact) => FIELDS.find((f) => typeof fact[f] === 'number')
 
 const isBuff = (fact: Fact) => fact.type === 'Buff' || fact.type === 'PrefixedBuff'
-const labelOf = (fact: Fact) => plain(String((isBuff(fact) ? fact.status : fact.text ?? fact.target) ?? ''))
+/** The wiki's names for the API's attributes. */
+const ATTRIBUTES: Record<string, string> = {
+  BoonDuration: 'concentration', ConditionDuration: 'expertise', ConditionDamage: 'condition damage', CritDamage: 'ferocity', Healing: 'healing power',
+}
+const attributeOf = (id: unknown) => ATTRIBUTES[id as string] ?? plain(String(id ?? ''))
+const labelOf = (fact: Fact) => {
+  if (fact.type === 'BuffConversion') return `${attributeOf(fact.source)} to ${attributeOf(fact.target)}`
+  const text = isBuff(fact) ? fact.status : fact.text
+  return text === undefined ? attributeOf(fact.target) : plain(String(text))
+}
+/** Facts that both always call the same, or that the wiki has out of its list. */
+const PLAIN_FACTS = ['Recharge', 'Range', 'Distance', 'Radius', 'ComboField', 'ComboFinisher', 'StunBreak', 'Unblockable']
 
 /** The API rounds times to whole seconds, and gives the damage of each hit with three decimals. */
 function same(fact: Fact, row: Row): boolean {
@@ -198,8 +215,9 @@ function place(facts: Fact[], indexes: number[], given: Row[]): Placed | undefin
       if (free.length) to.set(free.shift()!, row)
       else placed.extra[mode].push(row)
     }
-    // What is left belongs to another mode, unless the API just repeats itself.
-    for (const i of free) to.set(i, wanted.find((r) => same(facts[i], r)) ?? null)
+    // What is left belongs to another mode, or is a repetition: the API lists PvP's and WvW's apart even when
+    // they are the same.
+    for (const i of free) to.set(i, null)
     // The other modes' rows go in the same order as the PvE ones that they replace.
     if (mode === 'pve') order = [...to].sort(([, a], [, b]) => (a ? wanted.indexOf(a) : 99) - (b ? wanted.indexOf(b) : 99)).map(([i]) => i)
   }
@@ -209,11 +227,11 @@ function place(facts: Fact[], indexes: number[], given: Row[]): Placed | undefin
 const groupBy = <T,>(list: T[], key: (item: T) => string) => Map.groupBy(list, key)
 
 class Builder {
-  file: ModesFile = { skills: {}, traits: {}, relics: {}, partial: { skills: [], traits: [] }, protos: {} }
+  file: ModesFile = { skills: {}, traits: {}, relics: {}, protos: {}, partial: { skills: [], traits: [] } }
   report: ModesReport = { split: 0, partial: 0, absent: 0, unmatched: [] }
   #protos = new Map<string, Proto>()
 
-  constructor(all: { es: Named[]; en: Named[] }) {
+  constructor(all: Both<Named[]>) {
     // Where to copy from a fact that the API lacks: any other with its label.
     const spanish = new Map(all.es.map((r) => [`${'tier' in r}${r.id}`, r]))
     for (const record of all.en) {
@@ -248,7 +266,14 @@ class Builder {
       }
     }
     const labels = new Set(rows.map((r) => r.label))
+    const together = splitOf(box.params)
     for (const [key, group] of groupBy(rows, (r) => `${r.buff ? 'buff' : r.damage ? 'damage' : ''}:${r.label}`)) {
+      // A page at times names one of two modes that go together, and forgets the other.
+      const absent = MODES.filter((mode) => !group.some((r) => r.modes.includes(mode)))
+      for (const mode of absent) {
+        const partners = together.find((g) => g.includes(mode)) ?? []
+        for (const row of group) if (row.modes.some((m) => partners.includes(m))) row.modes = [...row.modes, mode]
+      }
       if (group.every((r) => r.modes.length === 3)) continue
       const label = group[0].label
       const kin = (f: Fact) => fieldOf(f) && isBuff(f) === group[0].buff && (f.type === 'Damage') === group[0].damage
@@ -263,7 +288,12 @@ class Builder {
         if (indexes.length) { problems.push(label); continue }
         // The site can't show in PvE what the API leaves out, and then it has nothing wrong in the other
         // modes either. Something that only they have is added.
-        if (group.some((r) => r.modes.includes('pve'))) { this.report.absent++; continue }
+        if (group.some((r) => r.modes.includes('pve'))) {
+          // Unless it's there under a name that the wiki doesn't use.
+          if (facts.some((f) => kin(f) && !PLAIN_FACTS.includes(f.type!) && !labels.has(labelOf(f)))) problems.push(label)
+          else this.report.absent++
+          continue
+        }
         const proto = this.#protos.get(label)
         if (!proto || group.some((r) => Number.isNaN(r.value))) { problems.push(label); continue }
         this.file.protos[label] = proto
@@ -350,32 +380,29 @@ function relicFacts({ params }: Template): RelicFact[] {
   return [...facts, ...recharge.map(([mode, value]): RelicFact => ({ label: 'recharge', modes: [mode], value }))]
 }
 
-/** The skills' and traits' records must be the API's own, in both languages; `keep` says which ones the site has. */
+/** `records` are the ones that the site saves, because the changes go by the place of each fact. `relics` are the site's too. */
 export function buildModes(
   pages: { skills: Page[]; traits: Page[]; relics: Page[] },
-  records: { skills: Both<ApiSkill>; traits: Both<ApiTrait> },
-  keep: { skills: Set<number>; traits: Set<number>; relics: Set<number> },
+  records: Both<{ skills: ApiSkill[]; traits: ApiTrait[] }>,
+  relics: Set<number>,
 ): { file: ModesFile; report: ModesReport } {
-  const builder = new Builder({ es: [...records.skills.es, ...records.traits.es], en: [...records.skills.en, ...records.traits.en] })
+  const builder = new Builder({ es: [...records.es.skills, ...records.es.traits], en: [...records.en.skills, ...records.en.traits] })
   for (const kind of ['skills', 'traits'] as const) {
-    const byId = new Map<number, Named>(records[kind].en.map((r) => [r.id, r]))
+    const byId = new Map<number, Named>(records.en[kind].map((r) => [r.id, r]))
     const boxes = new Map<number, Template>()
     for (const page of pages[kind]) {
       for (const box of templates(page.text)) {
         if (box.name !== `${kind.slice(0, -1)} infobox` || !box.params.split) continue
-        for (const id of box.params.id?.match(/\d+/g)?.map(Number) ?? []) if (keep[kind].has(id)) boxes.set(id, box)
+        for (const id of box.params.id?.match(/\d+/g)?.map(Number) ?? []) if (byId.has(id)) boxes.set(id, box)
       }
     }
-    for (const [id, box] of [...boxes].sort(([a], [b]) => a - b)) {
-      const record = byId.get(id)
-      if (record) builder.add(kind, record, box)
-    }
+    for (const [id, box] of [...boxes].sort(([a], [b]) => a - b)) builder.add(kind, byId.get(id)!, box)
   }
   const { file } = builder
   for (const box of pages.relics.flatMap((page) => templates(page.text))) {
     if (box.name !== 'relic infobox' || !box.params.split) continue
     const facts = relicFacts(box)
-    for (const id of box.params.id?.match(/\d+/g) ?? []) if (facts.length && keep.relics.has(Number(id))) file.relics[id] = facts
+    for (const id of box.params.id?.match(/\d+/g) ?? []) if (facts.length && relics.has(Number(id))) file.relics[id] = facts
   }
   file.protos = Object.fromEntries(Object.entries(file.protos).sort(([a], [b]) => (a < b ? -1 : 1)))
   return { file, report: builder.report }

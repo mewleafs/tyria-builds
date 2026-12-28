@@ -3,7 +3,8 @@
 
 import type { Attribute } from '../../src/gear.ts'
 import type { Gives, PvpFile, PvpUpgrade } from '../../src/modes.ts'
-import { EFFECTS } from './modes.ts'
+import { lastingId } from '../../src/words.ts'
+import type { Both } from './modes.ts'
 import type { ApiItem, Upgrade } from './types.ts'
 import { templates, type Page } from './wiki.ts'
 
@@ -14,9 +15,6 @@ export interface ApiAmulet {
   attributes: Record<string, number>
 }
 
-/** Both languages of the same records. */
-interface Both<T> { es: T[]; en: T[] }
-
 const ATTRIBUTES: Record<string, Attribute> = {
   power: 'Power', precision: 'Precision', toughness: 'Toughness', vitality: 'Vitality', ferocity: 'CritDamage',
   'condition damage': 'ConditionDamage', healing: 'Healing', 'healing power': 'Healing',
@@ -24,7 +22,6 @@ const ATTRIBUTES: Record<string, Attribute> = {
 const ALL: Attribute[] = [
   'Power', 'Precision', 'Toughness', 'Vitality', 'CritDamage', 'ConditionDamage', 'ConditionDuration', 'BoonDuration', 'Healing',
 ]
-const LASTING: Record<string, string> = { ...EFFECTS, boon: 'Boon', condition: 'Condition', daze: 'Daze', stun: 'Stun' }
 
 /** Relics that PvP doesn't have. The wiki only says it in a sentence of "PvP Build" (read on 2026-12-28). */
 export const NO_RELICS = ['Relic of the Cavalier', 'Relic of Mercy']
@@ -47,7 +44,9 @@ export function parseGives(line: string): Gives | undefined {
   const longer = /^\+(\d+)% ([a-z]+) duration$/.exec(text) ?? undefined
   const inflicted = /^increased? inflicted ([a-z]+) duration: (\d+)%$/.exec(text)
   const [name, percent] = longer ? [longer[2], longer[1]] : inflicted ? [inflicted[1], inflicted[2]] : []
-  return name && LASTING[name] ? { duration: { [LASTING[name]]: Number(percent) } } : undefined
+  // Named as `src/words.ts` does: "Poison", "Chill"…
+  const id = name && lastingId(name)
+  return id ? { duration: { [id]: Number(percent) } } : undefined
 }
 
 function sum(all: (Gives | undefined)[]): Gives | undefined {
@@ -74,7 +73,7 @@ const isCurrent = (page: Page) => templates(page.text).flatMap(({ name, params }
 /** `gear` has the PvE upgrades in English, to find the ones with the same name. */
 export function buildPvp(
   pages: { runes: Page[]; sigils: Page[] },
-  amulets: Both<ApiAmulet>, items: Both<ApiItem>, gear: { runes: Upgrade[]; sigils: Upgrade[]; relics: Upgrade[] },
+  amulets: Both<ApiAmulet[]>, items: Both<ApiItem[]>, gear: { runes: Upgrade[]; sigils: Upgrade[]; relics: Upgrade[] },
 ): PvpFile {
   const spanish = new Map(items.es.map((i) => [i.id, i]))
   const upgrades = (list: Page[], pve: Upgrade[]): PvpUpgrade[] => {
