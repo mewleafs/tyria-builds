@@ -36,7 +36,7 @@ export function Hud(props: HudProps) {
         <FormPlate {...props} />
       </div>
       <div className="hud-left">
-        <ul className="keys">
+        <ul className="keys" data-change={now.keysChange || undefined}>
           {now.keys.map((k, i) => <li key={i}><Key {...props} cell={k} /></li>)}
         </ul>
         <ul className="bar">{now.bar.map((cell) => <li key={cell.key}>{cell.versions ? <Version {...props} cell={cell} versions={cell.versions} /> : <Plain cell={cell} {...props} />}</li>)}</ul>
@@ -160,9 +160,12 @@ export function WeaponOptions({ profession, gear, view, set, onView }: {
   )
 }
 
-/** What has taken the place of some skills, with the way back. A switch needs none: its own key is lit and goes back. */
-function FormPlate({ now: { form }, play, onPlay }: HudProps) {
-  if (!form || form.slots) return null
+/**
+ * What has taken the place of some skills, with the way back. A switch needs none: its own key is lit and goes back.
+ * Its room stays empty until then, so that a click doesn't move the bar.
+ */
+function FormPlate({ now: { form, forms }, play, onPlay }: HudProps) {
+  if (!form || form.slots) return forms ? <div className="plate form" role="status" /> : null
   return (
     <div className="plate form" data-active="true" role="status">
       <span><Words>{form.name}</Words></span>

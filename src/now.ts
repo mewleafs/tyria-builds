@@ -58,6 +58,10 @@ export interface Now {
     /** A switch between two halves of the slot skills, which leaves the weapon alone. */
     slots?: true
   } | null
+  /** Whether anything in the build, in use or not, can take the place of the weapon skills or the keys. */
+  forms: boolean
+  /** Whether any of those changes the keys. */
+  keysChange: boolean
   /** The boons that the build gives, with what does. */
   gives: Map<string, Source[]>
   /** What else it gives: auras, stealth and the profession's own effects. */
@@ -167,6 +171,7 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   // So does what a key does in each attunement, such as the jade sphere.
   const own = mechanics(profession, view, attunements[0])
   const every = elementalist ? { ...own, keys: ELEMENTS.flatMap((e) => mechanics(profession, view, e).keys) } : own
+  const forms = own.sets.filter((s) => !s.slots && s.id !== OVERLOADS && !LISTS.includes(s.id))
   const counting = [...boonsThatCount(profession, view)]
   const sum = totals(profession, view, gear, play.set, {
     boons: Object.fromEntries(Object.entries(play.boons).filter(([id]) => counting.includes(id))),
@@ -181,6 +186,8 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   return {
     view, attunements, bar, slots, keys, counting,
     form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length, slots: set.slots } : null,
+    forms: forms.length > 0,
+    keysChange: forms.some((s) => s.rows.some((r) => r.keys)),
     gives,
     effects,
     relic: worn.relic,

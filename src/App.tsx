@@ -350,6 +350,10 @@ function Credits() {
         {Object.entries(SOCIALS).map(([name, url]) => <li key={name}><a href={url} target="_blank" rel="noopener me">{name}</a></li>)}
         <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
       </ul>
+      <p>
+        {t('Si tienes sugerencias o encuentras un error,', 'If you have feedback or find a bug,')}
+        {' '}<a href={`mailto:${EMAIL}`}>{t('escríbeme', 'contact me')}</a>.
+      </p>
     </div>
   )
 }
