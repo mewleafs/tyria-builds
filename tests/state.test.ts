@@ -125,6 +125,15 @@ test('a change of mode, race or specialization says what it takes away', () => {
   assert.equal(takenAway(r, setLegend(herald, 0, legend.id), setSpec(r, setLegend(herald, 0, legend.id), 2, null)).length, 1)
 })
 
+test('a skill, legend or pet that is in another place changes places with the one here', () => {
+  const p = get('Thief')
+  const [a, b] = skillOptions(p, emptyBuild(), 1)
+  const both = setSkill(setSkill(emptyBuild(), 1, a.id), 2, b.id)
+  assert.deepEqual(setSkill(both, 1, b.id).skills, [null, b.id, a.id, null, null])
+  assert.deepEqual(setSkill(both, 3, b.id).skills, [null, a.id, null, b.id, null])
+  assert.deepEqual(setSkill(both, 1, null).skills, [null, null, b.id, null, null])
+})
+
 test('a link that is cut names no parts, and one with something that is gone does', () => {
   const lost = (link: string) => {
     const { profession, stored, lost } = fromLink(link)!

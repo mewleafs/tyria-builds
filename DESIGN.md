@@ -248,13 +248,13 @@ The build as one picture for videos and screenshots: painted strips on the left,
 ### Notices and undo
 - **Damaged link:** a line with a red border under the header, that names the parts that are missing, with a button to see them and "Cerrar". It goes away with the first change.
 - **Undo and redo:** two arrows in the header, words in the phone's menu. They open the view where the change is, and a screen reader hears what it was. Nothing asks for confirmation.
+- **What a change takes away** without being asked, such as race skills in PvP, is said once in a line over the skill bar (`.line.taken`), with "Deshacer". On a computer it goes in the attributes' column, clear of the traits. It covers what is there instead of moving it, and goes away with the next change.
 - **Nueva build:** a chooser with both ways to start: from scratch, in the same game mode, or from a game code. The field for a code takes it with any text around, or a link of the site; what isn't one is said under it. On the first screen it sits beside the title, and last on a phone. From scratch empties only the profession on screen, and the first screen offers to bring it back ("Recuperar").
 - **Back:** on a phone, the browser's Back closes the open sheet, and everywhere it leaves the clean view (`src/back.ts`). It never undoes a change.
 - **Saved builds:** each profession keeps its build until the page is closed or reloaded, and the text says so. A profession with a saved build says "Seguir con tu build" on the first screen.
 
 ### Keyboard
 Each trait tier is one Tab stop, as each list of options is, at the chosen trait, and arrows move around the strip. The first stop of the page is a button to skip to the skill bar, only seen with the focus. Enter on a piece of gear goes to its options, and Escape back to it. When the screen changes, the focus goes to its title; when a chooser closes, back to its button.
-- What a change takes away without being asked, such as race skills in PvP, is said once in a line over the skill bar (`.line.taken`), with "Deshacer". It covers what is there instead of moving it, and goes away with the next change.
 
 ### Motion
 Short and only to explain: a chooser rises (0.18s), a sheet slides up (0.28s), water tints the page (0.5s). Easing is `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion, nothing moves.

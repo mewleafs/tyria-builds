@@ -65,7 +65,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   const bars: Bar[] = [
     ...oneInUse([0, 1].flatMap((set) => {
       const title = weaponName(view.weapons[set])
-      return title ? [{ title, cells: seen({ set }).bar, used: play.set === set }] : []
+      return title ? [{ title, cells: seen({ set }).bar, used: play.set === set, isWeapons: true }] : []
     })),
     ...(profession.legends.length
       ? oneInUse([0, 1].flatMap((legend) => {
@@ -77,6 +77,8 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   const pets = view.pets.flatMap((id) => (id === null ? [] : profession.pets.get(id) ?? []))
   // Every elementalist attunes the same way, so that says nothing about the build.
   const keys = seen({}).keys.filter((k) => k.skill && !k.attunes)
+  /** With a form open, the numbers are the form's, not the weapons'. */
+  const inUse = now.form && keys.find((k) => k.opens === now.form!.id)
 
   return (
     <main
@@ -106,7 +108,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
               {keys.map(({ key, skill, name, from }, i) => (
                 <li key={i}>
                   <img src={skill!.icon as string} alt="" />
-                  <span>{key && <kbd>{key}</kbd>} {name ?? skill!.name}{from && <small>{from}</small>}</span>
+                  <span>{key && <kbd>{key}</kbd>} {name ?? skill!.name}{keys[i] === inUse && <b className="up"> {t('en uso', 'in use')}</b>}{from && <small>{from}</small>}</span>
                 </li>
               ))}
             </ul>
@@ -116,9 +118,9 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         <Attributes profession={profession} now={now} stacks={play.boons} brief />
       </div>
       <div className="clean-bars">
-        {bars.map(({ title, cells, used }, i) => (
+        {bars.map(({ title, cells, used, isWeapons }, i) => (
           <section key={i}>
-            <h2>{title}{used && <span className="up"> {t('en uso', 'in use')}</span>}</h2>
+            <h2>{title}{used && !(inUse && isWeapons) && <span className="up"> {t('en uso', 'in use')}</span>}</h2>
             <ul className="bar">{cells.map((cell) => (
               <li key={cell.key}>
                 <Plain cell={{ key: cell.key, skill: cell.skill }} />
@@ -145,6 +147,7 @@ interface Bar {
   cells: Cell[]
   /** The numbers are for this one. */
   used?: boolean
+  isWeapons?: boolean
 }
 
 /** With only one there is nothing to tell apart. */

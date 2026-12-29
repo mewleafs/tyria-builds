@@ -185,6 +185,12 @@ export function fromView(build: Build, view: Build): Build {
 
 export const replace = <T,>(list: readonly T[], index: number, value: T) => list.map((item, i) => (i === index ? value : item))
 
+/** Puts a choice in its place. One that was already in another changes places with it. */
+export const swapIn = <T,>(list: readonly T[], index: number, value: T) => {
+  const from = value === null ? -1 : list.indexOf(value)
+  return replace(from < 0 ? list : replace(list, from, list[index]), index, value)
+}
+
 /** Elite specializations only fit in the third line. */
 export function specOptions(profession: Profession, build: Build, line: number): Specialization[] {
   const taken = build.specs.filter((_, i) => i !== line).map((s) => s?.id)
@@ -254,7 +260,7 @@ export function setRace(profession: Profession, build: Build, race: string | nul
 }
 
 export const setSkill = (build: Build, slot: number, id: number | null): Build =>
-  ({ ...build, skills: replace(build.skills, slot, id) })
+  ({ ...build, skills: swapIn(build.skills, slot, id) })
 
 export function legendOptions(profession: Profession, build: Build, slot: number): ApiLegend[] {
   return profession.legends.filter(
@@ -266,7 +272,7 @@ export function legendOptions(profession: Profession, build: Build, slot: number
 }
 
 export const setLegend = (build: Build, slot: number, id: string | null): Build =>
-  ({ ...build, legends: replace(build.legends, slot, id) as Build['legends'] })
+  ({ ...build, legends: swapIn(build.legends, slot, id) as Build['legends'] })
 
 /** Weapons for one hand; a two-handed one counts as the main hand's. The spear works on land and underwater. */
 export function weaponOptions(profession: Profession, hand: 'main' | 'off', underwater = false): string[] {

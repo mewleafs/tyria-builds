@@ -115,7 +115,7 @@ export function App() {
   /** For who can't see what undoing changed. */
   const [said, setSaid] = useState('')
   /** The skills and legends that a change of mode, race or specialization took away, until the next change. */
-  const [taken, setTaken] = useState<{ from: Build; names: string[] } | null>(null)
+  const [taken, setTaken] = useState<{ before: Build; after: Build } | null>(null)
 
   const show = (build: Build, id = chosen!) => {
     setBuilds((all) => ({ ...all, [id]: build }))
@@ -255,7 +255,7 @@ export function App() {
     setFuture((all) => all.filter((step) => step.id !== chosen))
     change(next)
     const names = takenAway(base!, build!, next)
-    setTaken(names.length ? { from: next, names } : null)
+    setTaken(names.length ? { before: build!, after: next } : null)
     if (names.length) setSaid(takenText(names))
   }
   const undoable = past.findLast((step) => step.id === chosen)
@@ -297,9 +297,9 @@ export function App() {
     return () => removeEventListener('keydown', onKey)
   })
 
-  const notice = taken && chosen && builds[chosen] === taken.from && (
+  const notice = taken && base && builds[base.id] === taken.after && (
     <div className="line taken">
-      <p>{takenText(taken.names)}</p>
+      <p>{takenText(takenAway(base, taken.before, taken.after))}</p>
       <button type="button" className="button" onClick={undo}>{t('Deshacer', 'Undo')}</button>
       <button type="button" className="button" onClick={() => setTaken(null)}>{t('Cerrar', 'Close')}</button>
     </div>

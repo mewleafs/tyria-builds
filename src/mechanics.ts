@@ -3,7 +3,7 @@
 // here. They were checked against the data and the English wiki on 2026-12-28. No interface code.
 
 import {
-  AMALGAM, EVOKER, hasSpec, hasTrait, isLandOnly, replace, UNTAMED, VERSIONS, weaponSkills, type Build, type Pet, type Profession, type Skill,
+  AMALGAM, EVOKER, hasSpec, hasTrait, isLandOnly, replace, swapIn, UNTAMED, VERSIONS, weaponSkills, type Build, type Pet, type Profession, type Skill,
 } from './game.ts'
 import { t } from './i18n.ts'
 import { wikiSkills } from './wiki-skills.ts'
@@ -71,8 +71,8 @@ export const mechanics: Rules = (profession, build, attunement) => {
     keys: own.keys.map((k) => (blocked.includes(k) ? { key: k.key, skill: null, empty: t('No funciona bajo el agua', "Doesn't work underwater") } : k)),
     sets: sets
       .filter(({ id }) => !blocked.some(({ skill }) => String(skill!.id) === id))
-      .map((set) => ({ ...set, rows: set.rows.map((row) => ({ ...row, skills: row.skills.map(usable) })) }))
-      .filter(({ rows }) => rows.some(({ skills }) => skills.some(Boolean))),
+      .map((set) => ({ ...set, rows: set.rows.map((row) => ({ ...row, skills: row.skills.map(usable) })).filter((row) => row.skills.some(Boolean)) }))
+      .filter(({ rows }) => rows.length),
   }
 }
 
@@ -565,7 +565,7 @@ export const petOptions = (profession: Profession, build: Build, slot: number): 
     .sort(byName((p) => p.name))
 
 export const setPet = (build: Build, slot: number, id: number | null): Build =>
-  ({ ...build, pets: replace(build.pets, slot, id) as Build['pets'] })
+  ({ ...build, pets: swapIn(build.pets, slot, id) as Build['pets'] })
 
 /** What can go on a key that the player picks, each with the value to pass to `setChoice`. */
 export function choiceOptions(profession: Profession, build: Build, { kind, slot }: NonNullable<KeySkill['choice']>) {

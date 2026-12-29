@@ -209,9 +209,22 @@ function FormPlate({ now: { form, forms }, play, onPlay }: HudProps) {
   )
 }
 
+/** The build without what the other places have, so that a chooser also offers it. */
+const alone = <T,>(list: readonly T[], slot: number) => list.map((value, i) => (i === slot ? value : null))
+const movesFrom = (place: string) => t(`Pasa aquí desde ${place}`, `Moves here from ${place}`)
+
 function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, slot }: HudProps & { slot: number }) {
   const swap = (id: string) => profession.skills.get(profession.legends.find((l) => l.id === id)!.swap)!
   const id = view.legends[slot]
+  const other = view.legends[1 - slot]
+  const options = legendOptions(profession, { ...view, legends: alone(view.legends, slot) as Build['legends'] }, slot).map((l) => {
+    const skills = [l.heal, ...l.utilities, l.elite].flatMap((s) => profession.skills.get(s)?.name ?? []).join(', ')
+    const taken = l.id === other
+    return {
+      value: l.id, name: legendName(swap(l.id).name), icon: swap(l.id).icon as string, info: swap(l.id), dim: taken,
+      sub: taken ? `${movesFrom(t(`la leyenda ${2 - slot}`, `legend ${2 - slot}`))}. ${skills}` : skills,
+    }
+  })
   return (
     <Plate
       active={play.legend === slot}
@@ -225,7 +238,7 @@ function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, sl
       width={34}
     >
       <Options
-        groups={[{ options: legendOptions(profession, view, slot).map((l) => ({ value: l.id, name: legendName(swap(l.id).name), icon: swap(l.id).icon as string, info: swap(l.id) })) }]}
+        groups={[{ options }]}
         value={id}
         onPick={(next) => onView(setLegend(view, slot, next as string))}
         onClear={() => onView(setLegend(view, slot, null))}
@@ -251,9 +264,13 @@ function PetPlate({ profession, now: { view }, play, onView, onPlay, slot }: Hud
       <Options
         search={t('Buscar mascota o habilidad', 'Search pets or skills')}
         groups={[{
-          options: petOptions(profession, view, slot).map((p) => ({
-            value: p.id, name: petName(p.name), icon: p.icon, zoom: true, sub: petSkill(profession, p, view.underwater).name, info: p,
-          })),
+          options: petOptions(profession, { ...view, pets: alone(view.pets, slot) as Build['pets'] }, slot).map((p) => {
+            const taken = p.id === view.pets[1 - slot]
+            return {
+              value: p.id, name: petName(p.name), icon: p.icon, zoom: true, info: p, dim: taken,
+              sub: taken ? movesFrom(t(`la mascota ${2 - slot}`, `pet ${2 - slot}`)) : petSkill(profession, p, view.underwater).name,
+            }
+          }),
         }]}
         value={id}
         onPick={(next) => onView(setPet(view, slot, next as number))}
@@ -428,10 +445,18 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
   const { view, form } = now
   if (profession.legends.length) return <Plain cell={cell} play={play} onPlay={onPlay} />
   const race = profession.races.find((r) => r.id === build.race)
-  const all = skillOptions(profession, view, slot)
+  const all = skillOptions(profession, { ...view, skills: alone(view.skills, slot) }, slot)
   const isRace = (id: number) => race?.skills.includes(id)
   const elites = build.specs.flatMap((s) => profession.specializations.get(s?.id ?? 0) ?? []).filter((s) => s.elite)
-  const option = (skill: (typeof all)[number]) => ({ value: skill.id, name: skill.name, icon: skill.icon as string, info: skill })
+  const option = (skill: (typeof all)[number]) => {
+    const from = view.skills.indexOf(skill.id)
+    const taken = from >= 0 && from !== slot
+    const key = (from + 6) % 10
+    return {
+      value: skill.id, name: skill.name, icon: skill.icon as string, info: skill, dim: taken,
+      sub: taken ? movesFrom(t(`la tecla ${key}`, `key ${key}`)) : undefined,
+    }
+  }
   const everyGroup: Group[] = [
     ...elites.map((s) => ({ title: s.name, options: all.filter((k) => k.specialization === s.id).map(option) })),
     { title: profession.name, options: all.filter((s) => !s.specialization && !isRace(s.id)).map(option) },

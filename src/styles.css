@@ -211,6 +211,11 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 .line p { flex: 1; margin-right: 0.5rem; }
 /* Over what is there, just above the skills, so that nothing moves. */
 .line.taken { position: absolute; bottom: 100%; left: 50%; z-index: 1; width: max-content; max-width: calc(100% - 2 * var(--side)); margin: 0; translate: -50%; box-shadow: 0 0.5rem 1.5rem #000a; }
+/* In the attributes' column, where it doesn't cover the traits, which are what comes next. */
+@media (min-width: 80rem) {
+  .hud .line.taken { left: auto; right: var(--side); width: 18rem; flex-wrap: wrap; translate: none; }
+  .hud .line.taken p { flex-basis: 100%; }
+}
 .app > .line.taken { position: fixed; inset: auto var(--margin) calc(var(--covered) + env(safe-area-inset-bottom)); z-index: 9; width: auto; max-width: none; translate: none; }
 .line.damaged { border-color: var(--down); }
 /* As wide as the first screen under it. */
@@ -1163,7 +1168,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
   .hud .form { min-height: 2.75rem; }
 }
 /* The longest names take more than their row, so the three of a tier grow alike and the path still meets them. */
-@media (min-width: 40rem) and (max-width: 57rem) and (max-height: 30rem) and (orientation: landscape) {
+@media (min-width: 40rem) and (max-width: 60rem) and (max-height: 30rem) and (orientation: landscape) {
   .app .tier { align-items: stretch; }
   .app .minor { align-self: center; }
   .app .path { height: 0; min-height: 100%; }

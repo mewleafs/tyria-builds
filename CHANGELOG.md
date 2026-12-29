@@ -41,6 +41,9 @@ Open beta: the editor is published at tyriabuilds.com. From here on, links keep 
   - Pasting a code or a link no longer leaves the page scrolled to the bottom.
   - The name of a form with two bars, such as the galeshot's, isn't covered by its buttons, and long trait names don't overlap on phones held sideways.
   - Longer words can break, such as "reconstrucción". Changes in the attributes cover less of a long name on a laptop.
+  - A skill, legend or pet that is already in another place can be picked: the two change places. Before, a search said that it didn't exist.
+  - Each legend says which skills it brings before choosing it.
+  - The clean view says when the numbers are for a shroud or another form.
   - A new build reloads well before anything is chosen, since its address says its version.
   - Lines that had only a number now say that it's the damage to a defiance bar, and wells say "Pozo" in Spanish.
 - Ambush and stealth are states of their own, each with a button beside the profession's keys:
