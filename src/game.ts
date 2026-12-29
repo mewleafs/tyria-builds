@@ -35,8 +35,12 @@ export interface Profession {
   palette: ProfessionFile['palette']
 }
 
+/**
+ * The version goes in the address because browsers keep each file for ten minutes: without it, right after an update the
+ * new code could get the data of before, which may lack what it needs.
+ */
 export async function fetchJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/${path}`)
+  const response = await fetch(`${import.meta.env.BASE_URL}data/${path}?v=${import.meta.env.DATA_VERSION}`)
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`)
   return response.json()
 }

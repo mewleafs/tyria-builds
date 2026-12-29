@@ -20,6 +20,20 @@
     <meta property="og:image:alt" content="TyriaBuilds, editor de builds de Guild Wars 2 en español" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // A copy of this page from before an update asks for code that is no longer there. Reloading gets the new page,
+      // once: if it fails again soon after, it says so instead of leaving the page empty.
+      addEventListener('error', function (e) {
+        if (!e.target || e.target.tagName !== 'SCRIPT') return
+        var key = 'reloaded', now = Date.now(), last = now
+        try {
+          last = Number(sessionStorage.getItem(key))
+          sessionStorage.setItem(key, now)
+        } catch (_) {}
+        if (now - last > 30000) return location.reload()
+        document.getElementById('root').textContent = 'No se pudo cargar la página. Recárgala en unos minutos. / The page couldn’t be loaded. Reload it in a few minutes.'
+      }, true)
+    </script>
   </head>
   <body>
     <div id="root"></div>

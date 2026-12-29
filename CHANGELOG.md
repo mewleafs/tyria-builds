@@ -7,6 +7,7 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- The page no longer goes blank after an update of the site. The browser could mix the new code with the game data it had kept from before; now each version asks for its own data. If something else fails, a message with a "Recargar" button shows instead of an empty page, and the build stays in the address.
 - Food and enhancements (sharpening stones, oils, crystals and potions), optional, in the gear under the infusions:
   - The attributes count the points they always give and the ones they convert. What depends on the fight, such as power on a kill, is only text.
   - The lists have the level 80 ones, searchable by name or effect: ascended dishes first, and potions against one type of enemy last.
