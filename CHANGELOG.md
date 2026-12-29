@@ -7,6 +7,10 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- Food and enhancements (sharpening stones, oils, crystals and potions), optional, in the gear under the infusions:
+  - The attributes count the points they always give and the ones they convert. What depends on the fight, such as power on a kill, is only text.
+  - The lists have the level 80 ones, searchable by name or effect: ascended dishes first, and potions against one type of enemy last.
+  - The clean view shows them, and links keep them; the ones from before don't change. PvP has none, and the game's build codes don't carry them.
 - Ambush and stealth are states of their own, each with a button beside the profession's keys:
   - An untamed's "Unleash Ranger" now changes only the hammer's skills 2 to 5, as in the game, and "Emboscada" shows the ambush that replaces skill 1, with any weapon. Before, one button did both.
   - Thieves have "Sigilo", with the stealth attack of each weapon, on land and underwater. A deadeye sees the malicious versions. The data now has the ones it lacked, such as Backstab.

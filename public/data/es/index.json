@@ -1,5 +1,5 @@
 {
-"updated":"2026-12-28",
+"updated":"2026-12-29",
 "professions":[
 {"id":"Guardian","name":"Guardián","code":1,"icon":"https://render.guildwars2.com/file/C32BE61FC55C962524624F643897ECF1A9C80462/156634.png","icon_big":"https://render.guildwars2.com/file/6E0D0AC6E0CE5C0C29B3D736ABEA070F4A58540E/156633.png","art":"https://render.guildwars2.com/file/6BD5F59A7A0EF4F20C1B1D216AFE2B084CC19FF4/1012045.png"},
 {"id":"Warrior","name":"Guerrero","code":2,"icon":"https://render.guildwars2.com/file/0A97E13F29B3597A447EEC04A09BE5BD699A2250/156643.png","icon_big":"https://render.guildwars2.com/file/0A76324239946B79C061762095FAB2BDF7A1D8D7/156642.png","art":"https://render.guildwars2.com/file/665548439B5F7AB8CA63F46906A0630DAAF6069F/1012106.png"},

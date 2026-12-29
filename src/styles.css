@@ -336,7 +336,9 @@ button:hover > .hole { border-color: var(--gold); color: var(--gold); }
 
 /* Choices */
 
-.options-head { display: flex; gap: 0.5rem; margin-bottom: 0.625rem; }
+.options-head { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.625rem; }
+/* A long name in the button goes under the search box instead of squeezing it. */
+.options-head input[type='search'] { flex-basis: 15rem; }
 .options-head .button:only-child { margin-left: auto; }
 
 input[type='search'] {

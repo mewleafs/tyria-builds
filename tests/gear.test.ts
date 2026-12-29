@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Fact, GearFile } from '../scripts/data/types.ts'
 import {
   activeTraits, addRune, copyToPart, ARMOUR, boonsThatCount, byWeight, CONDITIONAL, countOf, fitting, infusionLimit,
-  infusionRoom, parseRuneBonus, parseSigil, replaceCount, setAllStats, setExotic, setInfusions,
+  infusionRoom, parseNourishment, parseRuneBonus, parseSigil, replaceCount, setAllStats, setExotic, setInfusions, setNourishment,
   setRelic, setRuneCount, setSigil, setStat, SIGNETS, SITUATIONAL, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
 } from '../src/gear.ts'
 import {
@@ -20,6 +20,10 @@ const get = (id: string) => professions.find((p) => p.id === id)!
 const stat = (name: string) => gear.stats.find((s) => s.name === name)!.id
 const rune = (name: string) => gear.runes.find((r) => r.name === `Runa superior ${name}`)!.id
 const sigil = (name: string) => gear.sigils.find((s) => s.name === `Sello superior ${name}`)!.id
+const eat = (build: Build, food: string | null, utility: string | null = null) => {
+  const id = (list: 'food' | 'utility', name: string | null) => (name === null ? null : gear[list].find((x) => x.name === name)!.id)
+  return setNourishment(setNourishment(build, 'food', id('food', food)), 'utility', id('utility', utility))
+}
 const round = (n: number) => Math.round(n * 100) / 100
 
 test('professions go by armour, as in the game', () => {
@@ -407,4 +411,39 @@ test('copying a piece to its part takes the rarity too', () => {
   const copied = copyToPart(build, 'Ring1')
   assert.deepEqual(copied.gear.exotic, ['Helm', ...TRINKETS.map((x) => x.place)])
   assert.deepEqual(copyToPart(copied, 'Coat').gear.exotic, TRINKETS.map((x) => x.place))
+})
+
+test('food adds its points, and an enhancement converts them too', () => {
+  const plain = wear('Warrior', 'de berserker', 'Greatsword')
+  const before = sum('Warrior', plain).attributes
+  const steak = sum('Warrior', eat(plain, 'Filete sous vide con lima y cilantro')).attributes
+  assert.deepEqual([steak.Power - before.Power, steak.CritDamage - before.CritDamage, steak.Precision - before.Precision], [100, 70, 0])
+  // 3 % of 1960 precision and 6 % of 960 ferocity, or of 1030 with the food.
+  assert.equal(sum('Warrior', eat(plain, null, 'Piedra de afilar superior')).attributes.Power - before.Power, 116)
+  assert.equal(sum('Warrior', eat(plain, 'Filete sous vide con lima y cilantro', 'Piedra de afilar superior')).attributes.Power - before.Power, 221)
+})
+
+test('PvP has no food, and the dishes of the Mists only work in WvW', () => {
+  const build = eat(wear('Warrior', 'de berserker', 'Greatsword'), 'Filete sous vide infundido de nieblas con costra de pimienta negra')
+  const power = (mode: Build['mode'], b = build) => sum('Warrior', { ...b, mode }).attributes.Power
+  const none = eat(build, null)
+  assert.deepEqual([power('pve') - power('pve', none), power('wvw') - power('wvw', none)], [0, 100])
+  const usual = eat(build, 'Filete sous vide con lima y cilantro')
+  const file = { ...gear, pvp: { amulets: [], runes: [], sigils: [], relics: [] } }
+  const inPvp = (b: Build) => totals(get('Warrior'), { ...b, mode: 'pvp' }, file, 0).attributes
+  assert.deepEqual(inPvp(usual), inPvp(none))
+})
+
+test('reads the points of every food and enhancement, the same ones in both languages', async () => {
+  const english: GearFile = JSON.parse(await readFile(new URL('../public/data/en/gear.json', import.meta.url), 'utf8'))
+  for (const kind of ['food', 'utility'] as const) {
+    gear[kind].forEach((x, i) => {
+      const read = (lines: string[]) => lines.map((line) => JSON.stringify(parseNourishment(line))).filter(Boolean).sort()
+      assert.deepEqual(read(x.bonuses!), read(english[kind][i].bonuses!), x.name)
+    })
+  }
+  // A line that looks like points at all times and isn't read would be missing from the totals.
+  const missed = [...english.food, ...english.utility].flatMap((x) => x.bonuses!)
+    .filter((line) => /^\+\d+ [a-z ]+$/i.test(line) || /Equal to/.test(line)).filter((line) => !parseNourishment(line))
+  assert.deepEqual([...new Set(missed)], ['+150 Fishing Power'])
 })

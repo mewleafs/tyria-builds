@@ -12,7 +12,7 @@ import { mechanics, setPet } from '../src/mechanics.ts'
 import { now } from '../src/now.ts'
 import { newPlay } from '../src/state.ts'
 import {
-  boon, BOON_IDS, describeFact, gainText, hyphenate, legendName, percent, petName, race, statName, sumUp, upgradeName,
+  boon, BOON_IDS, describeFact, gainText, hyphenate, joined, legendName, percent, petName, race, statName, sumUp, upgradeName,
 } from '../src/words.ts'
 
 const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
@@ -109,6 +109,8 @@ test('short names and numbers follow each language', () => {
     '+15\u00A0% de duración de condición', '+25 de potencia',
   ])
   assert.deepEqual([percent(5.5), gainText({ Power: 1750, ConditionDamage: 1750 })], ['5,5\u00A0%', '+1.750 de potencia y daño de condición'])
+  assert.equal(joined(['Ganas salud cada segundo', 'Ganas pericia', '+70 de dureza']), 'Ganas salud cada segundo, ganas pericia, +70 de dureza')
+  assert.equal(joined(['Revives a un aliado.', 'Furia aumenta todo.']), 'Revives a un aliado. Furia aumenta todo.')
   setLang('en')
   assert.equal(petName('Juvenile Wolf'), 'Wolf')
   assert.deepEqual(['Shadowstep', 'Regeneration', 'Undercurrent', 'Intimidating', 'Unflinching', 'Fireball'].map((n) => hyphenate(n).replaceAll('\u00AD', '-')), [

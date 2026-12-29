@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { buildGear, buildOutput, isUseful } from '../scripts/data/build.ts'
 import { describeChanges, findDifferences, findEnglish, findProblems, lists } from '../scripts/data/check.ts'
+import { buildNourishment, readDishes } from '../scripts/data/nourishment.ts'
 import { load, save } from '../scripts/data/store.ts'
 import type { ApiItem, ApiSkill, Raw } from '../scripts/data/types.ts'
 
@@ -152,4 +153,31 @@ test('keeps superior runes and exotic relics once, without PvP or lesser ones', 
   const gear = buildGear(items, [])
   assert.deepEqual(gear.runes.map((r) => r.id), [1])
   assert.deepEqual(gear.relics.map((r) => r.id), [4])
+})
+
+test('keeps each food once, without lower levels, trays or what changes nothing in a build', () => {
+  const food = (id: number, name: string, description?: string, more: Partial<ApiItem> = {}): ApiItem =>
+    ({ id, name, type: 'Consumable', rarity: 'Fine', level: 80, details: { type: 'Food', description }, ...more })
+  const page = (id: number, effect: string) => ({ title: `${id}`, text: `{{item infobox\n| variables = {{nourishment|1 h|${effect}|id=5}}\n| id = ${id}, 999 <!--Guild-->\n}}` })
+  const items = [
+    food(1, 'Steak', '+100 Power\n+70 Precision\n+10% Experience from Kills'), food(2, 'Steak', '+100 Power<br>+70 Precision'),
+    food(3, 'Small steak', '+20 Power', { level: 20 }), food(4, 'Bar', '30% Magic Find'), food(5, 'Pile of sand'),
+    food(6, 'Feast of Steak', undefined, { rarity: 'Masterwork', description: 'Meal Feast: Double-click to set out a Feast' }),
+    food(7, 'Mists-Infused Steak', undefined, { rarity: 'Ascended' }), food(8, 'Remedy', '+10% Damage vs. Undead'),
+  ]
+  const pages = [page(6, '+70 [[Precision]]<br>+100 [[Power]]'), page(7, 'Stats only apply in WvW:<br>+100 [[Healing Power|Healing]]<br>+10% [[Karma]]')]
+  const dishes = readDishes({ es: pages, en: pages }, items)
+  assert.deepEqual(buildNourishment(items, 'Food', dishes.en).map(({ icon, ...rest }) => rest), [
+    { id: 1, name: 'Steak', bonuses: ['+100 Power', '+70 Precision'] },
+    { id: 7, name: 'Mists-Infused Steak', bonuses: ['+100 Healing'], group: 'ascended', onlyWvw: true },
+    { id: 8, name: 'Remedy', bonuses: ['+10% Damage vs. Undead'], group: 'against' },
+  ])
+})
+
+test('food and enhancements say the same in both languages, and every ascended dish has its bonuses', () => {
+  for (const kind of ['food', 'utility'] as const) {
+    const shape = (list: typeof saved.gear.food) => list.map(({ id, group, onlyWvw, bonuses }) => [id, group, onlyWvw, bonuses!.length, bonuses!.map((b) => b.match(/\d+/g)?.length ?? 0).sort()])
+    assert.deepEqual(shape(saved.gear[kind]), shape(english.gear[kind]))
+  }
+  assert.ok(saved.gear.food.filter((f) => f.group === 'ascended').length >= 67)
 })

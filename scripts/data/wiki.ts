@@ -1,10 +1,12 @@
-// Reads pages of the English wiki, and the templates in their text.
+// Reads pages of the game's wikis, and the templates in their text.
 
-import type { Fetch } from './api.ts'
+import type { Fetch, Lang } from './api.ts'
 
-const API = 'https://wiki.guildwars2.com/api.php'
+const SITES: Record<Lang, string> = { en: 'https://wiki.guildwars2.com/api.php', es: 'https://wiki-es.guildwars2.com/api.php' }
 /** What the wiki's API gives in one request. */
 const PAGE = 50
+/** Pages asked for by name: with more, the address gets too long. */
+const NAMES = 20
 const TRIES = 7
 const TIMEOUT_MS = 30_000
 
@@ -19,12 +21,14 @@ interface Answer {
 export class Wiki {
   #fetch: Fetch
   #backoff: number
+  #site: string
   calls = 0
   retries = 0
 
-  constructor({ fetch = globalThis.fetch, backoff = 1000 }: { fetch?: Fetch; backoff?: number } = {}) {
+  constructor({ fetch = globalThis.fetch, backoff = 1000, lang = 'en' }: { fetch?: Fetch; backoff?: number; lang?: Lang } = {}) {
     this.#fetch = fetch
     this.#backoff = backoff
+    this.#site = SITES[lang]
   }
 
   /** The text of every page in a category, one request after another. */
@@ -42,8 +46,20 @@ export class Wiki {
     return pages
   }
 
+  /** The text of the pages with these names. The ones that don't exist are left out. */
+  async named(names: string[]): Promise<Page[]> {
+    const pages: Page[] = []
+    for (let i = 0; i < names.length; i += NAMES) {
+      const answer = await this.#get({ titles: names.slice(i, i + NAMES).join('|'), redirects: '1' })
+      for (const { title, revisions } of answer.query?.pages ?? []) {
+        if (revisions) pages.push({ title, text: revisions[0].slots.main.content })
+      }
+    }
+    return pages
+  }
+
   async #get(query: Record<string, string>): Promise<Answer> {
-    const url = `${API}?${new URLSearchParams({
+    const url = `${this.#site}?${new URLSearchParams({
       action: 'query', format: 'json', formatversion: '2', prop: 'revisions', rvprop: 'content', rvslots: 'main', ...query,
     })}`
     for (let attempt = 1; ; attempt++) {

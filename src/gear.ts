@@ -170,6 +170,8 @@ export function setSigil(build: Build, set: number, index: number, id: number | 
 }
 
 export const setRelic = (build: Build, relic: number | null): Build => withGear(build, { relic })
+/** One food and one enhancement at a time, as in the game. */
+export const setNourishment = (build: Build, kind: 'food' | 'utility', id: number | null): Build => withGear(build, { [kind]: id })
 
 /** The weapons of a set, each with the places of its sigils. */
 export function weaponPieces(profession: Profession, build: Build, set: number) {
@@ -238,9 +240,9 @@ const ALL_ATTRIBUTES: Attribute[] = [
 
 const ATTRIBUTE_WORDS: Record<string, Attribute> = {
   potencia: 'Power', precisión: 'Precision', dureza: 'Toughness', vitalidad: 'Vitality', ferocidad: 'CritDamage',
-  'daño de condición': 'ConditionDamage', curación: 'Healing', 'poder de curación': 'Healing',
+  'daño de condición': 'ConditionDamage', pericia: 'ConditionDuration', concentración: 'BoonDuration', curación: 'Healing', 'poder de curación': 'Healing',
   power: 'Power', precision: 'Precision', toughness: 'Toughness', vitality: 'Vitality', ferocity: 'CritDamage',
-  'condition damage': 'ConditionDamage', healing: 'Healing', 'healing power': 'Healing',
+  'condition damage': 'ConditionDamage', expertise: 'ConditionDuration', concentration: 'BoonDuration', healing: 'Healing', 'healing power': 'Healing',
 }
 
 const CONDITIONS = [
@@ -259,7 +261,7 @@ export interface Bonus {
 
 /** Undefined when the wording is new, so that a test can report it. */
 export function parseRuneBonus(text: string): Bonus | undefined {
-  const all = /^\+(\d+) (?:a todas las estadísticas|to All Stats)$/.exec(text)
+  const all = /^\+(\d+) (?:(?:a|en) tod[ao]s l[ao]s (?:estadísticas|atributos)|to All (?:Stats|Attributes))$/.exec(text)
   if (all) return { attributes: Object.fromEntries(ALL_ATTRIBUTES.map((a) => [a, Number(all[1])])) }
   const flat = /^\+(\d+) (?:de )?([^%]+)$/.exec(text)
   const attribute = flat && ATTRIBUTE_WORDS[flat[2].toLowerCase()]
@@ -277,9 +279,34 @@ const longer = (name: string, percent: string): Bonus | undefined => {
 }
 
 function parseDuration(text: string): Bonus | undefined {
-  const found = /^\+\s*(\d+)\s*% (?:de duración de (.+?)|(.+?) duration)\.?$/i.exec(text)
+  const found = /^\+\s*(\d+)\s*% (?:(?:de aumento )?de duración de (.+?)|(?:increased )?(.+?) duration)\.?$/i.exec(text)
   return found ? longer(found[2] ?? found[3], found[1]) : undefined
 }
+
+/** "Gain X based on Y": [from, to, percent]. */
+type Conversion = [Attribute, Attribute, number]
+
+/**
+ * What one line of a food or an enhancement gives at all times. Undefined for what depends on the fight, such as 100
+ * power on a kill, and for what isn't an attribute.
+ */
+export function parseNourishment(line: string): Bonus & { convert?: Conversion } | undefined {
+  // Some spaces are the kind that doesn't break, and one dish has the words of condition damage the other way round.
+  const text = line.replace(/\s+/g, ' ').replace('condición de daño', 'daño de condición')
+  const bonus = parseRuneBonus(text)
+  if (bonus) return bonus.other ? undefined : bonus
+  const [, to, percent, from] = /^Ganas (.+?) (?:igual )?al (\d+)\s*% de tu (.+)$/.exec(text)
+    ?? /^Gain (.+?) Equal to (\d+)% of Your (.+)$/.exec(text) ?? []
+  const [source, target] = [ATTRIBUTE_WORDS[from?.toLowerCase()], ATTRIBUTE_WORDS[to?.toLowerCase()]]
+  return source && target ? { convert: [source, target, Number(percent)] } : undefined
+}
+
+/** The food and the enhancement of the build. PvP has none. */
+export const nourishmentOf = (build: Build, gear: GearFile): Upgrade[] => (build.mode === 'pvp' ? []
+  : [gear.food.find((f) => f.id === build.gear.food), gear.utility.find((u) => u.id === build.gear.utility)].filter((x) => x !== undefined))
+
+/** Dragon's Revelry Starcake: the game doesn't count its points for conversions (English wiki, Gain X Based on Y, read on 2026-12-28). */
+const NOT_CONVERTED = 43550
 
 /** The fixed bonus of a sigil. Most of them only act in combat, and give undefined. */
 export function parseSigil(text: string): Bonus | undefined {
@@ -295,8 +322,7 @@ export function parseSigil(text: string): Bonus | undefined {
 
 export interface TraitBonus {
   add?: Points
-  /** "Gain X based on Y": [from, to, percent]. */
-  convert?: [Attribute, Attribute, number][]
+  convert?: Conversion[]
   critChance?: number
   /** Percentage of maximum health. */
   health?: number
@@ -658,6 +684,10 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
   }
   if (chosen.includes(LEGEND_TRAIT)) for (const legend of build.legends) add(legendIn(mode, legend ?? ''))
 
+  const eaten = nourishmentOf(build, gear).filter((x) => !x.onlyWvw || mode === 'wvw')
+  const given = eaten.flatMap(({ id, bonuses = [] }) => bonuses.map((text) => ({ late: id === NOT_CONVERTED, bonus: parseNourishment(text) })))
+  for (const { late, bonus } of given) if (!late) apply(bonus)
+
   const effects = effectsOf(profession, build, active)
   for (const { critChance: more } of effects) critChance += more
   const pointsOfEffects = (converted: boolean) => {
@@ -672,10 +702,11 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
   // what a trait adds to each stack of might (wiki.guildwars2.com/wiki/Gain_X_Based_on_Y, and
   // gw2skills.net does the same). Percentages to the same attribute add up before rounding.
   const gained: Points = {}
-  for (const [from, to, percent] of traits.flatMap((t) => t.convert ?? [])) {
+  for (const [from, to, percent] of [...traits.flatMap((t) => t.convert ?? []), ...given.flatMap(({ bonus }) => (bonus?.convert ? [bonus.convert] : []))]) {
     gained[to] = (gained[to] ?? 0) + sum[from] * percent / 100
   }
   for (const [to, value] of Object.entries(gained)) sum[to as Attribute] += Math.round(value)
+  for (const { late, bonus } of given) if (late) apply(bonus)
   pointsOfEffects(false)
 
   const health = HEALTH[profession.id] + sum.Vitality * 10

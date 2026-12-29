@@ -1,6 +1,7 @@
 // Turns API records into the files the site loads. Pure functions: no network, no disk.
 
 import type { Lang } from './api.ts'
+import { buildNourishment, isNourishment, type Dishes } from './nourishment.ts'
 import type {
   ApiItem, ApiSkill, ApiStat, Fact, GearFile, Output, ProfessionFile, Raw, Slot, Stat, Upgrade,
 } from './types.ts'
@@ -36,6 +37,7 @@ const WEAPON_NAMES: Record<string, string> = {
 
 /** The items worth keeping from the full scan. */
 export function isUseful(item: ApiItem): boolean {
+  if (isNourishment(item)) return true
   if (item.type === 'Relic') return item.rarity === 'Exotic'
   if (item.type === 'UpgradeComponent') return isSuperior(item, 'Rune') || isSuperior(item, 'Sigil') || isJewel(item)
   return (
@@ -57,7 +59,7 @@ const isJewel = (item: ApiItem): boolean =>
 
 export function buildOutput(raw: Raw, lang: Lang): Output {
   const professions = Object.fromEntries(raw.professions.map((p) => [p.id, buildProfession(raw, p.id, OFFICIAL_LABELS[lang])]))
-  return { professions, gear: buildGear(raw.items, raw.stats) }
+  return { professions, gear: buildGear(raw.items, raw.stats, raw.dishes) }
 }
 
 function buildProfession(raw: Raw, id: string, labels: Labels): ProfessionFile {
@@ -146,7 +148,7 @@ function cleanFact(fact: Fact, labels: Labels): Fact {
   }
 }
 
-export function buildGear(items: ApiItem[], stats: ApiStat[]): GearFile {
+export function buildGear(items: ApiItem[], stats: ApiStat[], dishes: Dishes = {}): GearFile {
   const gear = items.filter((i) => GEAR_TYPES.includes(i.type))
   return {
     stats: buildStats(gear, stats, items.filter(isJewel)),
@@ -154,6 +156,8 @@ export function buildGear(items: ApiItem[], stats: ApiStat[]): GearFile {
     runes: buildUpgrades(items.filter((i) => isSuperior(i, 'Rune'))),
     sigils: buildUpgrades(items.filter((i) => isSuperior(i, 'Sigil'))),
     relics: buildUpgrades(items.filter((i) => i.type === 'Relic')),
+    food: buildNourishment(items, 'Food', dishes),
+    utility: buildNourishment(items, 'Utility', dishes),
   }
 }
 

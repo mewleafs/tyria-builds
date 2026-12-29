@@ -135,7 +135,7 @@ test('every ID of the data fits in a link', async () => {
   const fit = (bits: number, records: Iterable<{ id: number }>) => {
     for (const { id } of records) assert.ok(id > 0 && id < 2 ** bits, `${id} needs more than ${bits} bits`)
   }
-  fit(18, [...gear.runes, ...gear.sigils, ...gear.relics, ...pvp.runes, ...pvp.sigils])
+  fit(18, [...gear.runes, ...gear.sigils, ...gear.relics, ...gear.food, ...gear.utility, ...pvp.runes, ...pvp.sigils])
   fit(12, gear.stats)
   fit(8, pvp.amulets)
   for (const p of professions) {

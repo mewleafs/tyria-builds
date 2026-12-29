@@ -29,6 +29,8 @@ export function lists({ professions, gear }: Output) {
     runes: gear.runes,
     sigils: gear.sigils,
     relics: gear.relics,
+    food: gear.food,
+    utility: gear.utility,
   }
 }
 
@@ -135,12 +137,12 @@ export function findEnglish(next: Output, english: Pick<Raw, 'skills' | 'traits'
   const known = new Set<string | undefined>()
   for (const record of [...english.skills, ...english.traits]) for (const text of texts(record)) known.add(text)
   for (const { description, details } of english.items) {
-    for (const text of [description, details?.infix_upgrade?.buff?.description, ...(details?.bonuses ?? [])]) known.add(text)
+    for (const text of [description, details?.infix_upgrade?.buff?.description, ...(details?.bonuses ?? []), ...(details?.description?.split('\n') ?? [])]) known.add(text)
   }
 
-  const { skills, traits, runes, sigils, relics } = lists(next)
+  const { skills, traits, runes, sigils, relics, food, utility } = lists(next)
   const counts = new Map<string, number>()
-  for (const record of [skills, traits, runes, sigils, relics].flat()) {
+  for (const record of [skills, traits, runes, sigils, relics, food, utility].flat()) {
     for (const text of texts(record)) {
       if (text && known.has(text) && /[a-z]{3}/i.test(text)) counts.set(text, (counts.get(text) ?? 0) + 1)
     }

@@ -42,6 +42,11 @@ test('the versions are where it says, with the IDs of the code', () => {
   assert.deepEqual((stored(`#Ranger.1${'.'.repeat(14)}${ids.map((id) => id.toString(36)).join('-')}`)).versions, ids)
 })
 
+test('the food and the enhancement are where it says', () => {
+  const { food, utility } = stored(`#Thief.1${'.'.repeat(15)}a-b`).gear
+  assert.deepEqual([food, utility], [10, 11])
+})
+
 test('the example makes the link at the top, and everything in it exists', async () => {
   const [, example] = /```\n(https:\S+)\n```/.exec(doc)!
   const [code] = scripts
@@ -71,7 +76,7 @@ test('the reader of short links reads what the site writes', async () => {
     },
     gear: {
       stats: { Helm: 161, Ring2: 1826, water2: 161 }, exotic: ['Coat', 'water2'], runes: [{ id: 41, count: 4 }, { id: 42, count: 2 }],
-      infusions: [{ id: 'Healing', count: 18 }], sigils: [[31, 31], [34, null]], relic: 110152,
+      infusions: [{ id: 'Healing', count: 18 }], sigils: [[31, 31], [34, null]], relic: 110152, food: 91805, utility: 9443,
     },
     pvp: { amulet: 52, rune: 51, relic: 53, sigils: [[54, 55], [54, null]] },
   }
@@ -85,7 +90,8 @@ test('the reader of short links reads what the site writes', async () => {
     stats: [161, ...Array(10).fill(0), 1826, ...Array(6).fill(0), 161], relic: 110152,
     runes: [{ id: 41, count: 4 }, { id: 42, count: 2 }], infusions: [{ id: 8, count: 18 }],
     exotic: [0, 0, 1, ...Array(15).fill(0), 1], morphs: [21, 0, 23], familiar: 3, versions: [63131, 63335],
-    pvp: { amulet: 52, rune: 51, relic: 53, sigils: [54, 55, 54, 0] },
+    pvp: { amulet: 52, rune: 51, relic: 53, sigils: [54, 55, 54, 0] }, food: 91805, utility: 9443,
   })
   assert.equal(readShort('#Thief.2').pvp, null)
+  assert.equal(readShort('#Thief.2').food, 0)
 })
