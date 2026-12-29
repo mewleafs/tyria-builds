@@ -166,7 +166,7 @@ On a wide screen: a slim top row (logo, character, tabs, actions), then the open
 | 80rem and up | Everything in one row, with the attributes always in sight. The plates' weapon icons show from 96rem. Up to 92rem the attributes take 17rem, the gear's side columns 14.5rem, and the traits' names are a step smaller. |
 | Under 36rem high, 56 to 80rem wide (200% zoom) | The skill bar goes with the page instead of staying at the bottom. |
 | Under 48rem high, from 56rem wide | A lower skill bar and tighter trait rows. |
-| Under 44rem high, from 80rem wide | Strips of 7.5rem, so that the three show. Up to three F keys have their names beside them. |
+| Under 45.5rem high, from 80rem wide | Strips of 7.5rem, so that the three show. Up to three F keys have their names beside them. |
 | Under 80rem | The attributes go above the sheet in three columns; the plates go over the skills. |
 | 56rem and up, with a finger | Buttons, segments and gems of 2.5rem. |
 | Under 67rem | The line under the wordmark goes. |

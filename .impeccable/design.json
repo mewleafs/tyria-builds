@@ -277,7 +277,7 @@
       {
         "name": "sheet",
         "value": "0.28s",
-        "purpose": "A sheet slides up; 0.25s for details."
+        "purpose": "A sheet slides up."
       },
       {
         "name": "water",
@@ -303,6 +303,10 @@
       {
         "name": "plate-icons",
         "value": "96rem"
+      },
+      {
+        "name": "roomy",
+        "value": "92rem"
       },
       {
         "name": "wide",
@@ -387,7 +391,7 @@
       "kind": "custom",
       "description": "The fixed trait joined to the chosen one, which has a frame around its icon and name; the line goes on to the next tier. All in the profession colour. The real icons and painting are official art.",
       "html": "<div class=\"ds-path\"><i></i><svg viewBox=\"0 0 24 144\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0 72C14 72 10 24 24 24\" vector-effect=\"non-scaling-stroke\"/></svg><div><button aria-pressed=\"true\"><span></span>Hielo calmante</button><button aria-pressed=\"false\"><span></span>Esquirlas perforadoras</button><button aria-pressed=\"false\"><span></span>Al suelo y rueda</button></div><svg viewBox=\"0 0 24 144\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M0 24C14 24 10 72 24 72\" vector-effect=\"non-scaling-stroke\"/></svg></div>",
-      "css": ".ds-path { display: grid; grid-template-columns: 2.75rem 2rem 13rem 2rem; align-items: center; width: max-content; padding: 0.75rem; background: oklch(0.18 0.01 55); } .ds-path i { position: relative; height: 2.75rem; } .ds-path i::before, .ds-path i::after { content: ''; position: absolute; inset: 0; background: var(--prof); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); } .ds-path i::after { inset: 2px; background: var(--raised); } .ds-path svg { width: 100%; height: 9rem; overflow: visible; fill: none; stroke: var(--prof); stroke-width: 2; stroke-linecap: round; } .ds-path div { display: grid; grid-template-rows: repeat(3, 2.7rem); align-items: center; gap: 0.3rem; } .ds-path button { font: 500 1.0625rem/1.02 'Alegreya Sans', sans-serif; display: grid; grid-template-columns: 2.7rem 1fr; gap: 0.6rem; align-items: center; height: 2.7rem; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--soft); text-align: left; cursor: pointer; } .ds-path span { box-sizing: border-box; height: 2.7rem; border: 1px solid #000; border-radius: 3px; background: var(--raised); filter: brightness(0.65); transition: filter 0.2s; } .ds-path button:hover, .ds-path button:active { color: var(--ink); } .ds-path button:hover span, .ds-path button:active span { filter: none; } .ds-path [aria-pressed='true'] { column-gap: 0.45rem; padding-right: 0.1875rem; background: oklch(from var(--deep) l c h / 0.8); box-shadow: 0 0 0 2px var(--prof); color: var(--ink); font-weight: 700; } .ds-path [aria-pressed='true'] span { filter: none; border-color: transparent; border-radius: 3px 0 0 3px; } .ds-path button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
+      "css": ".ds-path { display: grid; grid-template-columns: 2.75rem 2rem 13rem 2rem; align-items: center; width: max-content; padding: 0.75rem; background: oklch(0.18 0.01 55); } .ds-path i { position: relative; height: 2.75rem; } .ds-path i::before, .ds-path i::after { content: ''; position: absolute; inset: 0; background: var(--prof); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); } .ds-path i::after { inset: 2px; background: var(--raised); } .ds-path svg { width: 100%; height: 9rem; overflow: visible; fill: none; stroke: var(--prof); stroke-width: 2; stroke-linecap: round; } .ds-path div { display: grid; grid-template-rows: repeat(3, 2.7rem); align-items: center; gap: 0.3rem; } .ds-path button { font: 500 1.0625rem/1.02 'Alegreya Sans', sans-serif; display: grid; grid-template-columns: 2.7rem 1fr; gap: 0.6rem; align-items: center; height: 2.7rem; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--soft); text-align: left; cursor: pointer; } .ds-path span { box-sizing: border-box; height: 2.7rem; border: 1px solid #000; border-radius: 3px; background: var(--raised); filter: grayscale(0.85) brightness(0.65); transition: filter 0.2s; } .ds-path button:hover, .ds-path button:active { color: var(--ink); } .ds-path button:hover span, .ds-path button:active span { filter: none; } .ds-path [aria-pressed='true'] { column-gap: 0.45rem; padding-right: 0.1875rem; background: oklch(from var(--deep) l c h / 0.8); box-shadow: 0 0 0 2px var(--prof); color: var(--ink); font-weight: 700; } .ds-path [aria-pressed='true'] span { filter: none; border-color: transparent; border-radius: 3px 0 0 3px; } .ds-path button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }"
     },
     {
       "name": "Raised attribute",
@@ -426,7 +430,12 @@
       },
       {
         "name": "The Video Rule",
-        "body": "Nothing under 15px, except 14px on the F keys and the line under the wordmark.",
+        "body": "Nothing under 15px, except 14px on the F keys, the line under the wordmark and the number of stacks over a boon.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Dots Rule",
+        "body": "No `·` between words. `|` in titles; commas, parentheses or a full stop elsewhere.",
         "section": "typography"
       },
       {
@@ -454,6 +463,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "092ceedd426b5ad2bbe25b2ae58676ae207ef7da69a09d5e29f4119f04d818bd"
+    "digest": "1253b814c98bfe2b5afca6e876301702cff88785216c3acc5c3e4c817b7b968d"
   }
 }
