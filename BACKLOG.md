@@ -13,7 +13,6 @@ Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 - [ ] Traits that add a boon or condition that only some modes have, but show it in all: Cloudburst (on Hawkeye and Bluster), Shadestep (Grasping Shadows), Life of the Party (Crescendo) and Martial Cadence (Marching Orders). The trait's own facts in `public/data/modes.json` say which mode has each one; `ADDS_ITS_OWN` in `src/modes.ts` could cover them, after checking them in the English wiki
 - [ ] Other versions of a weapon skill, which `NOT_A_STEP` in `src/chains.ts` leaves out of the chains: what a trait replaces, such as Glacial Blow
 - [ ] `npm run data`: the API gives another slot or elite specialization for about ten skills from one download to the next (Worldly Impact lost its own on 2026-12-28), so check those before saving
-- [ ] A short link cut at some lengths opens as another valid build without a notice, because the format has no check. Add one the next time that the format grows
 - [ ] Food that gives boons, such as might on a dodge, as a source in the boons panel
 - [ ] Show each relic's numbers in every mode: `public/data/modes.json` has them, with the wiki's English labels
 - [ ] Situational bonuses that no boon or form controls (health thresholds, position, kind of foe)

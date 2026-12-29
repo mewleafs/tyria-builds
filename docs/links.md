@@ -5,7 +5,7 @@ A TyriaBuilds link holds the whole build. Nothing is stored on a server, so anyo
 There are two formats, and the site opens both:
 
 - **Long**, version 1: IDs written one after the other. It's the one to make links with, and this page is mostly about it.
-- **Short**, version 2: the same build packed into letters and numbers. It's the one that the site writes: a long link turns into a short one when it opens. See [Short links](#short-links).
+- **Short**: the same build packed into letters and numbers. It's the one that the site writes: a long link turns into a short one when it opens. See [Short links](#short-links).
 
 This is a long one:
 
@@ -148,7 +148,24 @@ const link = 'https://tyriabuilds.com/#' + [
 ## Short links
 
 ```
+#<Profession>.<length><check><code>
 #<Profession>.2<code>
+```
+
+The site writes the first one. The second is how it wrote them until 2026-12-28: it has no way to notice that some characters are missing, and it still opens. The first character after the dot tells them apart: a `1` alone is a long link, a `2` is a short one without a check, and from `3` to `9` it's the first character of the length.
+
+- **Length**, two characters: how many characters the code has, plus 186, in base 62 with the digits `0-9A-Za-z`. It goes from `30`, for an empty code.
+- **Check**, one character: start from 0 and, for each character of the code, multiply by 3, add the value of its digit and keep the remainder of dividing by 62.
+
+If they aren't the ones of the code, the link was cut or changed: the site opens what it can read and says so. `#Thief.300` is a thief with nothing chosen, and this JavaScript writes them:
+
+```js
+function headOf(code) {
+  const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+  const length = code.length + 186
+  const check = [...code].reduce((all, digit) => (all * 3 + digits.indexOf(digit)) % 62, 0)
+  return digits[Math.floor(length / 62)] + digits[length % 62] + digits[check]
+}
 ```
 
 The code is a row of bits written with the digits `0-9A-Za-z`, in that order. Each group of eight characters is a number in base 62 that holds 47 bits. The last group can be shorter: 1 to 7 characters hold 5, 11, 17, 23, 29, 35 or 41 bits. Zeros at the end are left out, so whatever is missing is zero, which means not chosen.
@@ -157,7 +174,7 @@ The numbers are the ones of the long links, except the traits: `1`, `2` or `3` i
 
 ```js
 function readShort(link) {
-  const [, profession, code] = /#([A-Za-z]+)\.2([0-9A-Za-z]*)/.exec(link)
+  const [, profession, code] = /#([A-Za-z]+)\.(?:2|[3-9][0-9A-Za-z]{2})([0-9A-Za-z]*)/.exec(link)
   const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
   let bits = ''
   for (const group of code.match(/.{1,8}/g) ?? []) {

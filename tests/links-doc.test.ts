@@ -63,7 +63,8 @@ test('the example makes the link at the top, and everything in it exists', async
 })
 
 test('the reader of short links reads what the site writes', async () => {
-  const readShort = new Function(`${scripts[1]}; return readShort`)()
+  const headOf = new Function(`${scripts[1]}; return headOf`)()
+  const readShort = new Function(`${scripts[2]}; return readShort`)()
   const p = toProfession(await data('professions/Ranger'))
   const all: Build = {
     ...emptyBuild(), race: 'Norn', mode: 'wvw',
@@ -82,7 +83,14 @@ test('the reader of short links reads what the site writes', async () => {
   }
   const majors = p.specializations.get(8)!.major_traits
   all.specs[0]!.traits = [majors[2], null, majors[6]]
-  assert.deepEqual(readShort(`https://tyriabuilds.com/${toLink(p, all)}`), {
+  const link = toLink(p, all)
+  const [, head, code] = /\.(...)(.*)/.exec(link)!
+  assert.equal(headOf(code), head)
+  assert.equal(toLink(p, emptyBuild()), `#Ranger.${headOf('')}`)
+  assert.ok(doc.includes('`#Thief.300`') && headOf('') === '300')
+  // The one that the site wrote before says the same.
+  assert.deepEqual(readShort(`#Ranger.2${code}`), readShort(link))
+  assert.deepEqual(readShort(`https://tyriabuilds.com/${link}`), {
     profession: 'Ranger', race: 4, mode: 2,
     specializations: [{ id: 8, traits: [3, 0, 1] }, { id: 0, traits: [0, 0, 0] }, { id: 55, traits: [0, 0, 0] }],
     weapons: [5, 0, 1, 19], waterWeapons: [13, 14], skills: [11, 12, 13, 14, 15, 11, 0, 16, 14, 17],

@@ -1,10 +1,13 @@
 // A whole build in the part of the address after the "#", so that reloading or sharing it keeps the build.
 //
-//   #Mesmer.2<code>    the one the site writes: every choice packed into letters and numbers, as `layout` says
+//   #Mesmer.<length><check><code>    the one the site writes: every choice packed into letters and numbers, as `layout` says
+//   #Mesmer.2<code>                  the same without a check, as the site wrote it until 2026-12-28
 //   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>.<food>
 //
-// The second is the first one there was, and still the one to write by hand: sections go between dots and their values
+// The last is the first one there was, and still the one to write by hand: sections go between dots and their values
 // between dashes, in base 36; nothing means not chosen.
+// The first character after the dot tells them apart. The length starts at 186, which is "30" in base 62, so it never
+// begins with 1 or 2. No code gets near 434 characters, so a character from A on is free for another version.
 // Links must keep working since the open beta (2026-12-28): only add to the end of these lists, of `layout` and of each
 // section of the long ones, and for any other change use a new version and keep reading the old ones.
 
@@ -12,7 +15,8 @@ import type { Build, Profession } from './game.ts'
 import type { Mode } from './modes.ts'
 
 const LONG = '1'
-const PACKED = '2'
+/** Packed, without a check. */
+const UNCHECKED = '2'
 
 const RACES = ['Asura', 'Charr', 'Human', 'Norn', 'Sylvari']
 const ELEMENTS = ['Fire', 'Water', 'Air', 'Earth']
@@ -58,6 +62,16 @@ function pack(bits: string): string {
     for (; digits.length < size; number = Math.floor(number / DIGITS.length)) digits = DIGITS[number % DIGITS.length] + digits
     return digits
   }).join('')
+}
+
+/** What is added to the length of a code, so that its first character is 3 or more. */
+const FROM = 3 * DIGITS.length
+/** Changes with any character of the code that changes, and with most that trade places: 3 and 62 share no divisor. */
+const checkOf = (code: string) => DIGITS[[...code].reduce((all, digit) => (all * 3 + DIGITS.indexOf(digit)) % DIGITS.length, 0)]
+/** What goes before a code: two characters for its length, so that no cut goes unnoticed, and one for its check. */
+function headOf(code: string): string {
+  const length = code.length + FROM
+  return DIGITS[Math.floor(length / DIGITS.length)] + DIGITS[length % DIGITS.length] + checkOf(code)
 }
 
 const unpack = (text: string) => chunks([...text], GROUP).map((part) => {
@@ -181,8 +195,12 @@ function sectionsOf(profession: Profession, build: Build): Value[][] {
   ]
 }
 
-export const toLink = (profession: Profession, build: Build): string =>
-  `#${profession.id}.${PACKED}${write(sectionsOf(profession, build))}`
+const codeOf = (profession: Profession, build: Build) => write(sectionsOf(profession, build))
+
+export function toLink(profession: Profession, build: Build): string {
+  const code = codeOf(profession, build)
+  return `#${profession.id}.${headOf(code)}${code}`
+}
 
 export interface Link {
   profession: string
@@ -213,8 +231,10 @@ export function fromLink(hash: string): Link | undefined {
   // Some apps escape the "~" when a link is sent.
   const [profession, version, ...rest] = hash.replace(/^#/, '').replace(/%7e/gi, '~').split('.')
   if (!/^[A-Za-z]+$/.test(profession)) return undefined
-  const [, packed] = new RegExp(`^${PACKED}([0-9A-Za-z]*)`).exec(version ?? '') ?? []
+  const [, head, packed] = new RegExp(`^(${UNCHECKED}|[3-9][0-9A-Za-z]{2})([0-9A-Za-z]*)`).exec(version ?? '') ?? []
   if (packed === undefined && version !== LONG) return undefined
+  /** Nothing was cut or changed since the site wrote it. The links without a check can't tell. */
+  const isIntact = packed === undefined || head === UNCHECKED || head === headOf(packed)
   const sections = packed === undefined ? Array.from({ length: SECTIONS }, (_, i) => readSection(rest[i])) : read(packed)
   const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions, food] = sections
   const loadout = (v: Value[]) => ({
@@ -227,8 +247,9 @@ export function fromLink(hash: string): Link | undefined {
   const { sigils, ...onLand } = loadout(land)
   const lost = (p: Profession, build: Build): Part[] => {
     if (packed !== undefined) {
-      // In a short one, what comes after a cut reads as not chosen, so there is no telling which parts are missing.
-      const again = toLink(p, build).slice(`#${p.id}.${PACKED}`.length)
+      // In a short one, what comes after a cut or a change can be anything, so there is no telling which parts are missing.
+      if (!isIntact) return []
+      const again = codeOf(p, build)
       const same = [...packed].findIndex((digit, i) => digit !== again[i])
       if (same < 0 || same >= packed.length - GROUP) return []
     }
@@ -246,7 +267,7 @@ export function fromLink(hash: string): Link | undefined {
     lost,
     // A short link is always written the same way. A long one may be written by hand, so only what is missing counts.
     isWhole: (p, build) => {
-      if (packed !== undefined) return toLink(p, build) === `#${p.id}.${PACKED}${packed}`
+      if (packed !== undefined) return isIntact && codeOf(p, build) === packed
       const kept = chosen(sectionsOf(p, build))
       return chosen(sections).every((count, i) => count <= kept[i])
     },

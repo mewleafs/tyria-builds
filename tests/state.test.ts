@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { emptyBuild, fromView, legendOptions, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, toggleTrait, toProfession, viewOf, weaponOptions, type Build } from '../src/game.ts'
-import { addRune, setAllStats, setExotic, setInfusions, setRelic, setSigil } from '../src/gear.ts'
+import { emptyBuild, fromView, legendOptions, setLegend, setRace, setSkill, setSpec, setWeapon, skillOptions, toggleTrait, toProfession, viewOf, weaponOptions, type Build, type Profession } from '../src/game.ts'
+import { addRune, INFUSIONS, PLACES, setAllStats, setExotic, setInfusions, setRelic, setSigil } from '../src/gear.ts'
 import { fromLink, toLink } from '../src/link.ts'
 import { petOptions, setPet } from '../src/mechanics.ts'
 import { restore, takenAway } from '../src/state.ts'
@@ -39,7 +39,7 @@ test('a build comes back from its link the same, in every profession and elite s
       const back = fromLink(link)!
       assert.equal(back.profession, p.id)
       assert.deepEqual(restore(p, gear, back.stored), build, `${p.id} ${elite.name}`)
-      assert.match(link, /^#[A-Za-z]+\.2[0-9A-Za-z]{10,110}$/)
+      assert.match(link, /^#[A-Za-z]+\.[3-9][0-9A-Za-z]{12,112}$/)
     }
   }
 })
@@ -56,10 +56,11 @@ test('what no longer exists comes back empty', () => {
 })
 
 test('an empty build has a short link, and what isn\'t a link to a build gives nothing', () => {
-  assert.equal(toLink(get('Thief'), emptyBuild()), '#Thief.2')
+  assert.equal(toLink(get('Thief'), emptyBuild()), '#Thief.300')
+  assert.deepEqual(open('#Thief.300'), emptyBuild())
   assert.deepEqual(open('#Thief.2'), emptyBuild())
   assert.deepEqual(restore(professions[0], gear, fromLink('#Thief.1')!.stored), emptyBuild())
-  for (const other of ['', '#', '#Thief', '#Thief.3', '#Thief.12', '#../x.1', '#1.1']) assert.equal(fromLink(other), undefined)
+  for (const other of ['', '#', '#Thief', '#Thief.3', '#Thief.30', '#Thief.A00', '#Thief.12', '#../x.1', '#1.1']) assert.equal(fromLink(other), undefined)
   // Damaged ones give what can be read.
   for (const damaged of ['#Guardian.1.zz.~-~99999999.---.%', '#Guardian.1.9.9~1e99', '#Guardian.2-~', '#Guardian.2%']) {
     assert.deepEqual(restore(professions[0], gear, fromLink(damaged)!.stored), emptyBuild())
@@ -94,8 +95,12 @@ test('links open the same as when they were made', () => {
   for (const [long, short] of PUBLISHED) {
     const { profession } = fromLink(long)!
     const build = open(long)
-    assert.equal(toLink(get(profession), build), short)
+    // The same code as before, with its length and check in place of the 2.
+    const now = toLink(get(profession), build)
+    assert.equal(now.replace(/\.[3-9]\w\w/, '.2'), short)
+    assert.equal(now.length, short.length + 2)
     assert.deepEqual(open(short), build)
+    assert.deepEqual(open(now), build)
     // Nothing of the long one was dropped.
     assert.ok(build.specs.every((s) => s?.traits.every(Boolean)))
     assert.ok(build.weapons[0].main && build.gear.relic && build.gear.infusions.length === 2)
@@ -143,21 +148,92 @@ test('a link that is cut names no parts, and one with something that is gone doe
   assert.deepEqual(lost('#Thief.1..-.----zzz'), ['skills'])
 })
 
+const whole = (link: string) => {
+  const { profession, stored, isWhole } = fromLink(link)!
+  return isWhole(get(profession), restore(get(profession), gear, stored))
+}
+
 test('a link knows when part of it is missing', () => {
-  const whole = (link: string) => {
-    const { profession, stored, isWhole } = fromLink(link)!
-    return isWhole(get(profession), restore(get(profession), gear, stored))
-  }
   for (const link of [...PUBLISHED.flat(), '#Thief.1', '#Thief.2', '#Thief.1.3', `${PUBLISHED[0][1]}.`, `${PUBLISHED[0][1]})`]) assert.ok(whole(link), link)
   // A skill that doesn't exist, a weapon for the hand that a greatsword takes and an amulet of nobody.
   for (const link of ['#Thief.1..-.---zzz', '#Guardian.1...4-b', '#Thief.1..............', '#Thief.1............1.zz']) {
     assert.equal(whole(link), link === '#Thief.1..............', link)
   }
-  // Without its last characters, a short one is only taken for whole where the cut leaves another build that makes sense.
+  // Without its last characters, a short one of before, without a check, is only taken for whole where the cut leaves another build that makes sense.
   for (const [, short] of PUBLISHED) {
     const cuts = Array.from({ length: short.length - short.indexOf('.') - 3 }, (_, i) => short.slice(0, -1 - i))
     const missed = cuts.filter(whole)
     assert.ok(missed.length <= cuts.length / 6, `${missed.length} of ${cuts.length}: ${missed.join(' ')}`)
+  }
+})
+
+/** Builds of every size: nothing, little, whole ones, and one that fills nearly every place. */
+const SEVERAL: [profession: string, build: Build][] = [
+  ['Thief', emptyBuild()],
+  ['Guardian', { ...emptyBuild(), race: 'Norn' }],
+  ['Warrior', { ...emptyBuild(), mode: 'wvw', weapons: [{ main: 'Greatsword', off: null }, { main: 'Axe', off: 'Axe' }] }],
+  ...PUBLISHED.map(([long]): [string, Build] => [fromLink(long)!.profession, open(long)]),
+  ['Elementalist', fill(get('Elementalist'))],
+]
+
+/** The first thing that there is in each place, and a different one wherever it can be. */
+function fill(p: Profession): Build {
+  const [land, water] = [false, true].map((underwater) => {
+    const view = viewOf(emptyBuild(), underwater)
+    return [0, 1, 2, 3, 4].reduce((b, slot) => setSkill(b, slot, skillOptions(p, b, slot).find((s) => !b.skills.includes(s.id))!.id), view).skills
+  })
+  const upgrades = (list: { id: number }[], count: number) => list.slice(0, count).map(({ id }) => id)
+  const [a, b, c, d, e, f, g, h] = upgrades(gear.sigils, 8)
+  return restore(p, gear, {
+    ...emptyBuild(), race: 'Sylvari', mode: 'wvw', skills: land,
+    specs: [...p.specializations.values()].filter((s) => !s.elite).slice(0, 3).map((s) => ({ id: s.id, traits: [0, 4, 8].map((i) => s.major_traits[i]) })),
+    weapons: [{ main: 'Dagger', off: 'Dagger' }, { main: 'Scepter', off: 'Focus' }],
+    water: { ...emptyBuild().water, weapons: [{ main: 'Trident', off: null }, { main: null, off: null }], skills: water, sigils: [[e, f], [g, h]] },
+    gear: {
+      stats: Object.fromEntries(PLACES.map((place, i) => [place, gear.stats[i % 12].id])), exotic: ['Coat'],
+      runes: upgrades(gear.runes, 6).map((id) => ({ id, count: 1 })), infusions: INFUSIONS.slice(0, 8).map((id) => ({ id, count: 2 })),
+      sigils: [[a, b], [c, d]], relic: gear.relics[0].id, food: gear.food[0].id, utility: gear.utility[0].id,
+    },
+  })
+}
+
+/** A link that nobody can open says so by itself; any other has to know that it isn't whole. */
+const isNoticed = (link: string) => !fromLink(link) || !get(fromLink(link)!.profession) || !whole(link)
+
+test('every cut of a new link is noticed, at any length', () => {
+  let longest = 0
+  for (const [id, build] of SEVERAL) {
+    const link = toLink(get(id), build)
+    longest = Math.max(longest, link.length)
+    assert.ok(whole(link), link)
+    assert.deepEqual(open(link), build)
+    // The last ones are "#Thief", "#T" and "#", which is the first screen.
+    for (let end = link.length - 1; end > 0; end--) assert.ok(isNoticed(link.slice(0, end)), link.slice(0, end))
+    // From the middle or the start of the code, too.
+    const start = link.indexOf('.') + 4
+    for (let at = start; at < link.length; at++) assert.ok(isNoticed(link.slice(0, at) + link.slice(at + 1)), `${link} without ${at}`)
+  }
+  // Long enough for a cut of 62 characters, which leaves the second character of the length as it was.
+  assert.ok(longest > 150, `${longest}`)
+})
+
+test('every changed character of a new link is noticed', () => {
+  const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+  for (const [id, build] of SEVERAL) {
+    const link = toLink(get(id), build)
+    for (let at = link.indexOf('.') + 1; at < link.length; at++) {
+      for (const digit of digits) if (digit !== link[at]) assert.ok(isNoticed(link.slice(0, at) + digit + link.slice(at + 1)), `${link}: ${digit} at ${at}`)
+    }
+    // Some apps make everything small.
+    if (link.toLowerCase().slice(id.length) !== link.slice(id.length)) assert.ok(isNoticed(link.slice(0, id.length + 2) + link.slice(id.length + 2).toLowerCase()))
+  }
+})
+
+test('links without a check open the same as always, with no false warning', () => {
+  for (const [id, build] of SEVERAL) {
+    const before = toLink(get(id), build).replace(/\.[3-9]\w\w/, '.2')
+    assert.ok(whole(before), before)
+    assert.deepEqual(open(before), build)
   }
 })
 
