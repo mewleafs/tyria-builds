@@ -38,7 +38,7 @@ Open beta: the editor is published at tyriabuilds.com. From here on, links keep 
   - On a tablet held sideways, choosing a piece of gear brings its options into view, which were under the skill bar.
   - The untamed's keys stay in one row on a phone. "Guardabosques" is whole on the first screen at any width.
   - Trait names of three lines no longer go under the chosen one, and laptops of 1366x768 show the three strips almost whole.
-  - An antiquary could blank the whole page by going underwater. Now it works, and if anything else ever fails, the page says so and offers to reload with the build intact.
+  - An antiquary could blank the whole page by going underwater. Now it works.
   - Changing the mode, race or elite specialization says which skills or legends it took away, with "Deshacer" beside it.
   - Undoing right after opening a link goes back to the build that was there, whole.
   - The notice of a cut link no longer names only some of the missing parts, and warns that the last of what was read may be wrong.
