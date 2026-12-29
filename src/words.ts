@@ -26,6 +26,9 @@ const ATTUNEMENTS: Record<string, Pair> = {
 }
 export const ELEMENTS = Object.keys(ATTUNEMENTS)
 export const attunement = (id: string) => say(ATTUNEMENTS[id])
+/** "Fuego", or "Fuego y aire" for a weaver with one in each hand. */
+export const attunedTo = ([main, off]: [main: string, off: string]) =>
+  (main === off ? attunement(main) : t(`${attunement(main)} y ${attunement(off).toLowerCase()}`, `${attunement(main)} and ${attunement(off)}`))
 
 const ATTRIBUTES: Record<string, Pair> = {
   Power: ['Potencia', 'Power'], Precision: ['Precisión', 'Precision'], Toughness: ['Dureza', 'Toughness'],

@@ -8,7 +8,7 @@ import { ATTRIBUTE_ICONS } from '../icons.ts'
 import { now as nowOf, type Cell, type Now } from '../now.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
-import { capital, legendName, petName, weapon } from '../words.ts'
+import { attunedTo, capital, legendName, petName, weapon } from '../words.ts'
 import { Attributes } from './Attributes.tsx'
 import { whoIs } from './Character.tsx'
 import { exoticText, infusionText, kindName, shortName, statName } from './Gear.tsx'
@@ -62,10 +62,12 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
   const { view } = now
   const who = whoIs(profession, build)
   const seen = (change: Partial<Play>) => nowOf(profession, build, { ...play, form: null, steps: {}, ...change }, gear)
+  /** The weapon skills of both sets, and the numbers, are the ones of the open attunement. */
+  const element = profession.id === 'Elementalist' ? attunedTo(now.attunements) : undefined
   const bars: Bar[] = [
     ...oneInUse([0, 1].flatMap((set) => {
       const title = weaponName(view.weapons[set])
-      return title ? [{ title, cells: seen({ set }).bar, used: play.set === set, isWeapons: true }] : []
+      return title ? [{ title, cells: seen({ set }).bar, used: play.set === set, element, isWeapons: true }] : []
     })),
     ...(profession.legends.length
       ? oneInUse([0, 1].flatMap((legend) => {
@@ -118,9 +120,12 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         <Attributes profession={profession} now={now} stacks={play.boons} brief />
       </div>
       <div className="clean-bars">
-        {bars.map(({ title, cells, used, isWeapons }, i) => (
+        {bars.map(({ title, cells, used, element, isWeapons }, i) => (
           <section key={i}>
-            <h2>{title}{used && !(inUse && isWeapons) && <span className="up"> {t('en uso', 'in use')}</span>}</h2>
+            <h2>
+              {title}
+              {used && !(inUse && isWeapons) ? <span className="up"> {element && `${element} `}{t('en uso', 'in use')}</span> : element && <span className="attuned"> {element}</span>}
+            </h2>
             <ul className="bar">{cells.map((cell) => (
               <li key={cell.key}>
                 <Plain cell={{ key: cell.key, skill: cell.skill }} />
@@ -147,11 +152,13 @@ interface Bar {
   cells: Cell[]
   /** The numbers are for this one. */
   used?: boolean
+  /** The attunement of its skills. */
+  element?: string
   isWeapons?: boolean
 }
 
-/** With only one there is nothing to tell apart. */
-const oneInUse = (bars: Bar[]) => (bars.length > 1 ? bars : bars.map((bar) => ({ ...bar, used: false })))
+/** With only one there is nothing to tell apart, except the attunement. */
+const oneInUse = (bars: Bar[]) => (bars.length > 1 ? bars : bars.map((bar) => ({ ...bar, used: Boolean(bar.element) })))
 
 /**
  * The attributes once, over the pieces that have them: most builds repeat the same ones, and a video needs big letters

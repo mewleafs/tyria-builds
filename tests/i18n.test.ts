@@ -12,7 +12,7 @@ import { mechanics, setPet } from '../src/mechanics.ts'
 import { now } from '../src/now.ts'
 import { newPlay } from '../src/state.ts'
 import {
-  boon, BOON_IDS, describeFact, gainText, hyphenate, joined, legendName, percent, petName, race, statName, sumUp, upgradeName,
+  attunedTo, boon, BOON_IDS, describeFact, gainText, hyphenate, joined, legendName, percent, petName, race, statName, sumUp, upgradeName,
 } from '../src/words.ts'
 
 const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
@@ -104,6 +104,7 @@ test('nothing is in Spanish in the English data nor in what the rules add to it'
 
 test('short names and numbers follow each language', () => {
   assert.equal(petName('Lobo juvenil'), 'Lobo')
+  assert.deepEqual([attunedTo(['Fire', 'Fire']), attunedTo(['Water', 'Air'])], ['Fuego', 'Agua y aire'])
   assert.deepEqual([statName('de berserker'), upgradeName('Runa superior del erudito')], ['Berserker', 'Erudito'])
   assert.deepEqual(sumUp(['+10 % de duración de condición', '+5 % de duración de condición', '+25 de potencia']), [
     '+15\u00A0% de duración de condición', '+25 de potencia',
@@ -113,6 +114,7 @@ test('short names and numbers follow each language', () => {
   assert.equal(joined(['Revives a un aliado.', 'Furia aumenta todo.']), 'Revives a un aliado. Furia aumenta todo.')
   setLang('en')
   assert.equal(petName('Juvenile Wolf'), 'Wolf')
+  assert.deepEqual([attunedTo(['Fire', 'Fire']), attunedTo(['Water', 'Air'])], ['Fire', 'Water and Air'])
   assert.deepEqual(['Shadowstep', 'Regeneration', 'Undercurrent', 'Intimidating', 'Unflinching', 'Fireball'].map((n) => hyphenate(n).replaceAll('\u00AD', '-')), [
     'Shadow-step', 'Regen-era-tion', 'Under-current', 'Intimi-dat-ing', 'Unflinch-ing', 'Fireball',
   ])

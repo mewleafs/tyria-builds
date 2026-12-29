@@ -758,6 +758,7 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .clean-bars .next { display: flex; justify-content: center; gap: 0.1875rem; margin-top: 0.25rem; }
 .clean-bars .next img { flex: 0 1 1.625rem; min-width: 0; aspect-ratio: 1; border: 1px solid #000; border-radius: var(--radius); }
 .clean-bars h2 { margin-bottom: 0.375rem; }
+.clean-bars .attuned { color: var(--soft); }
 
 .clean[data-fit] { --side: 1.75rem; --cell: min(6rem, (96.5rem - (var(--bars) - 1) * 1.5rem) / var(--bars) / 5 - 0.3125rem); zoom: calc(var(--fit) * var(--shrink, 1)); min-height: calc(100dvh / var(--fit) / var(--shrink, 1)); }
 /* In a window taller than the picture, the rest goes over and under it, so that nothing stretches. */
