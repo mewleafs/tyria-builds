@@ -1,5 +1,5 @@
-// Downloads the game data in Spanish and English, and the PvP and WvW numbers from the English wiki, and saves
-// what the site needs in public/data.
+// Downloads the game data in Spanish and English, the PvP and WvW numbers from the English wiki and what some food
+// gives from both wikis, and saves what the site needs in public/data.
 //
 //   npm run data              update the saved data
 //   npm run data -- --force   save even if the checks fail (after reading why they did)
@@ -12,6 +12,7 @@ import { buildOutput, isUseful } from './data/build.ts'
 import { describeModeChanges, findModeProblems } from './data/check-modes.ts'
 import { describeChanges, findDifferences, findEnglish, findProblems, lists } from './data/check.ts'
 import { buildModes } from './data/modes.ts'
+import { lacksBonuses, readDishes } from './data/nourishment.ts'
 import { buildPvp, isPvpUpgrade, type ApiAmulet } from './data/pvp.ts'
 import { load, loadCompetitive, save, saveCompetitive, type Competitive } from './data/store.ts'
 import type { ApiItem, ApiSkill, ApiTrait, Output, Raw } from './data/types.ts'
@@ -22,6 +23,7 @@ const force = process.argv.includes('--force')
 const started = Date.now()
 const api = new Api()
 const wiki = new Wiki()
+const wikiEs = new Wiki({ lang: 'es' })
 const each = async <T>(get: (lang: Lang) => T | Promise<T>) =>
   Object.fromEntries(await Promise.all(LANGS.map(async (lang) => [lang, await get(lang)]))) as Record<Lang, T>
 
@@ -58,9 +60,15 @@ const reading = (async () => ({
   runes: await wiki.category('PvP runes'),
   sigils: await wiki.category('PvP sigils'),
 }))()
-for (const promise of [pvpItemsEn, amulets, reading]) promise.catch(() => {}) // Reported below, where they're awaited.
+const namesOf = (list: ApiItem[]) => list.filter(lacksBonuses).map((i) => i.name)
+const dishes = (async () => {
+  const [es, en] = await Promise.all([wikiEs.named(namesOf(await items)), wiki.named(namesOf(await itemsEn))])
+  return readDishes({ es, en }, await itemsEn)
+})()
+for (const promise of [pvpItemsEn, amulets, reading, dishes]) promise.catch(() => {}) // Reported below, where they're awaited.
 const raw = await each((lang) => download(lang, lang === 'es' ? items : itemsEn)).catch(giveUp)
-const next = await each((lang) => buildOutput(raw[lang], lang))
+const bonuses = await dishes.catch(giveUp)
+const next = await each((lang) => buildOutput({ ...raw[lang], dishes: bonuses[lang] }, lang))
 
 const pages = await reading.catch(giveUp)
 const { file: modes, report } = buildModes(pages, { es: records(next.es), en: records(next.en) }, new Set(next.en.gear.relics.map((r) => r.id)))

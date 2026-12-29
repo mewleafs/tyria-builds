@@ -7,6 +7,10 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- Food and enhancements (sharpening stones, oils, crystals and potions), optional, in the gear under the infusions:
+  - The attributes count the points they always give and the ones they convert. What depends on the fight, such as power on a kill, is only text.
+  - The lists have the level 80 ones, searchable by name or effect: ascended dishes first, and potions against one type of enemy last.
+  - The clean view shows them, and links keep them; the ones from before don't change. PvP has none, and the game's build codes don't carry them.
 - After a third design critique, the first of a series of rounds of critique and fixes:
   - Searching skills, runes and relics also looks in the lines under the description, such as "quemadura".
   - Damage has a number with engineer kits, conjured weapons and profession keys. Where the strength isn't known, it says what it multiplies, such as "×1,2".

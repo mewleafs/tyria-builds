@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import { viewOf, type Build, type Profession } from '../game.ts'
 import {
-  addCount, ARMOUR, BREATHER, copyToPart, countOf, findSlot, fitting, INFUSION_POINTS, infusionLimit, INFUSIONS, isExotic, isTrinket, partOf, PLACES,
-  replaceCount, runeAt, RUNES, setAllStats, setCount, setExotic, setInfusions, setRelic, setRunes, setSigil, setStat, statOptions, TRINKETS, weaponPieces,
+  addCount, ARMOUR, BREATHER, copyToPart, countOf, findSlot, fitting, INFUSION_POINTS, infusionLimit, INFUSIONS, isExotic, isTrinket, parseNourishment, partOf, PLACES,
+  replaceCount, runeAt, RUNES, setAllStats, setCount, setExotic, setInfusions, setNourishment, setRelic, setRunes, setSigil, setStat, statOptions, TRINKETS, weaponPieces,
   WEIGHTS, type Count, type Piece,
 } from '../gear.ts'
 import { say, t } from '../i18n.ts'
@@ -11,7 +11,7 @@ import { ATTRIBUTE_ICONS } from '../icons.ts'
 import type { Mode } from '../modes.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
-import { attribute, ATTRIBUTE_IDS, byName, capital, gainText, listed, statName as nameOfStat, sumUp, upgradeName, weapon as weaponName } from '../words.ts'
+import { attribute, ATTRIBUTE_IDS, byName, capital, gainText, joined, listed, statName as nameOfStat, upgradeName, weapon as weaponName } from '../words.ts'
 import { WeaponOptions } from './Hud.tsx'
 import { Icon, Options, Minus, Plus } from './Options.tsx'
 import { moveWithArrows, Sheet, useNarrow } from './Popover.tsx'
@@ -30,6 +30,8 @@ interface Props {
 /** The game's panel has the relic between the accessories and the amulet. */
 const RELIC_AT = 3
 
+type Nourishment = 'food' | 'utility'
+
 /** What the middle is showing. */
 type Selection =
   | { kind: 'all' }
@@ -37,7 +39,7 @@ type Selection =
   | { kind: 'weapon'; underwater: boolean; set: number; place?: string }
   | { kind: 'rune' | 'infusion'; index: number }
   | { kind: 'sigil'; underwater: boolean; set: number; index: number }
-  | { kind: 'relic' }
+  | { kind: 'relic' | Nourishment }
 
 export const statName = (stat: Stat) => nameOfStat(stat.name)
 export const shortName = (upgrade: Upgrade) => upgradeName(upgrade.name)
@@ -184,6 +186,20 @@ export function Gear(props: Props) {
             on={same({ kind: 'infusion', index: 0 })}
             onClick={() => select({ kind: 'infusion', index: 0 })}
           />
+          {(['food', 'utility'] as const).map((kind) => {
+            const chosen = gear[kind].find((x) => x.id === build.gear[kind])
+            return (
+              <Item
+                key={kind}
+                name={chosen?.name ?? capital(kindName(kind))}
+                icon={chosen?.icon}
+                plain
+                label={chosen && capital(kindName(kind))}
+                on={same({ kind })}
+                onClick={() => select({ kind })}
+              />
+            )
+          })}
         </section>
         <section>
           <h2>{t('Bajo el agua', 'Underwater')}</h2>
@@ -246,7 +262,7 @@ const titleOf = (s: Selection): string => {
     case 'rune': return t('Runas', 'Runes')
     case 'infusion': return t('Infusiones', 'Infusions')
     case 'sigil': return t(`Sello ${s.index + 1} del ${setName(s.underwater, s.set).toLowerCase()}`, `Sigil ${s.index + 1} of ${setName(s.underwater, s.set).toLowerCase()}`)
-    case 'relic': return t('Reliquia', 'Relic')
+    case 'relic': case 'food': case 'utility': return capital(kindName(s.kind))
   }
 }
 
@@ -283,9 +299,17 @@ export const relicNote = (gear: AllGear, mode: Mode, id: number | null) => (mode
   ? t('El texto es el de PvE: en este modo cambia algún número.', 'This is the PvE text: some number is different in this mode.')
   : undefined)
 
-type Kind = 'rune' | 'sigil' | 'relic'
-const kindName = (kind: Kind) =>
-  ({ rune: t('runa', 'rune'), sigil: t('sello', 'sigil'), relic: t('reliquia', 'relic') })[kind]
+/** What the totals leave out of a food or an enhancement. */
+export function nourishmentNote({ bonuses = [], onlyWvw }: Upgrade, mode: Mode): string | undefined {
+  if (onlyWvw && mode !== 'wvw') return t('Solo da sus bonos en WvW.', 'It only gives its bonuses in WvW.')
+  return bonuses.every(parseNourishment) ? undefined
+    : t('En los atributos solo cuentan los puntos que da siempre.', 'The attributes only count the points it always gives.')
+}
+
+type Kind = 'rune' | 'sigil' | 'relic' | Nourishment
+export const kindName = (kind: Kind) => ({
+  rune: t('runa', 'rune'), sigil: t('sello', 'sigil'), relic: t('reliquia', 'relic'), food: t('comida', 'food'), utility: t('mejora', 'enhancement'),
+})[kind]
 
 export function Gem({ upgrade, kind, at, on, onClick }: {
   upgrade?: Upgrade
@@ -360,6 +384,21 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
     }
     case 'relic':
       return <Upgrades key="relic" kind="relic" options={gear.relics} value={build.gear.relic} note={relicNote(gear, build.mode, build.gear.relic)} onPick={(id) => onChange(setRelic(build, id))} />
+    case 'food':
+    case 'utility': {
+      const { kind } = selection
+      const chosen = gear[kind].find((x) => x.id === build.gear[kind])
+      return (
+        <Upgrades
+          key={kind}
+          kind={kind}
+          options={gear[kind]}
+          value={build.gear[kind]}
+          note={chosen && nourishmentNote(chosen, build.mode)}
+          onPick={(id) => onChange(setNourishment(build, kind, id))}
+        />
+      )
+    }
   }
 }
 
@@ -461,14 +500,14 @@ function Stats({ stats, value, onPick, onClear }: {
   )
 }
 
-const upgradeText = ({ bonuses, description }: Upgrade) => (bonuses ? sumUp(bonuses).join(', ') : description ?? '').replace(/<[^>]+>/g, ' ')
+const upgradeText = ({ bonuses, description }: Upgrade) => (bonuses ? joined(bonuses) : description ?? '').replace(/<[^>]+>/g, ' ')
 
 /** What a place has now, over what it could have. */
 export const Chosen = ({ icon, name, children }: { icon?: string; name: string; children: ReactNode }) => (
   <div className="chosen">{icon && <Icon src={icon} />}<div><b>{name}</b>{children}</div></div>
 )
 
-/** A list of runes, sigils or relics to search by name or effect, with what is chosen on top. */
+/** A list of runes, sigils, relics or food to search by name or effect, with what is chosen on top. */
 export function Upgrades({ kind, single = kind !== 'rune', options, value, note, onPick }: {
   kind: Kind
   /** The only one there is, so its details go on top. */
@@ -480,11 +519,16 @@ export function Upgrades({ kind, single = kind !== 'rune', options, value, note,
   onPick: (id: number | null) => void
 }) {
   const chosen = options.find((o) => o.id === value)
+  const groups = [
+    { title: t('Ascendida', 'Ascended'), options: options.filter((o) => o.group === 'ascended') },
+    { title: kind === 'food' ? t('Otras', 'Others') : undefined, options: options.filter((o) => !o.group) },
+    { title: t('Contra un tipo de enemigo', 'Against one type of enemy'), options: options.filter((o) => o.group === 'against') },
+  ].filter((g) => g.options.length)
   return (
     <>
       {chosen && single && (
         <Chosen icon={chosen.icon} name={chosen.name}>
-          <p>{chosen.bonuses ? sumUp(chosen.bonuses).join(', ') : <GameText source={chosen.description ?? ''} />}</p>
+          <p>{chosen.bonuses ? joined(chosen.bonuses) : <GameText source={chosen.description ?? ''} />}</p>
           {note && <p className="hint">{note}</p>}
         </Chosen>
       )}
@@ -492,7 +536,9 @@ export function Upgrades({ kind, single = kind !== 'rune', options, value, note,
         stay={!single}
         search={t(`Buscar ${kindName(kind)} por nombre o efecto`, `Search ${kindName(kind)}s by name or effect`)}
         columns={2}
-        groups={[{ options: [...options].sort(byName(shortName)).map((o) => ({ value: o.id, name: shortName(o), icon: o.icon, sub: upgradeText(o) })) }]}
+        groups={groups.map(({ title, options }) => ({
+          title, options: options.sort(byName(shortName)).map((o) => ({ value: o.id, name: shortName(o), icon: o.icon, sub: upgradeText(o) })),
+        }))}
         value={value}
         onPick={(id) => onPick(id as number)}
         onClear={single ? () => onPick(null) : undefined}

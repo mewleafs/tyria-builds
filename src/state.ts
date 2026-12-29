@@ -88,8 +88,10 @@ export function restore(profession: Profession, gear: AllGear, stored: unknown):
 
   const stats = Object.fromEntries(Object.entries((old.gear?.stats ?? {}) as Record<string, number>)
     .filter(([place, id]) => PLACES.includes(place) && gear.stats.some((s) => s.id === id)))
-  const relic = gear.relics.some((r) => r.id === old.gear?.relic) ? old.gear.relic : null
-  build = { ...build, gear: { ...build.gear, stats, relic } }
+  const valid = (options: { id: number }[] | undefined, id: unknown) => options?.find((o) => o.id === id)?.id ?? null
+  build = { ...build, gear: {
+    ...build.gear, stats, relic: valid(gear.relics, old.gear?.relic), food: valid(gear.food, old.gear?.food), utility: valid(gear.utility, old.gear?.utility),
+  } }
   for (const { id, count } of list(old.gear?.runes).filter(Boolean)) {
     if (gear.runes.some((r) => r.id === id)) build = setRuneCount(addRune(build, id), id, Number(count) || 1)
   }
@@ -100,7 +102,6 @@ export function restore(profession: Profession, gear: AllGear, stored: unknown):
     build = setInfusions(build, setCount(addCount(build.gear.infusions, id, INFUSION_LIMIT), id, Number(count) || 1, INFUSION_LIMIT))
   }
 
-  const valid = (options: { id: number }[] | undefined, id: unknown) => options?.find((o) => o.id === id)?.id ?? null
   const { amulet, rune, relic: pvpRelic, sigils } = (old.pvp ?? {}) as Loose
   build = setPvp(build, {
     amulet: valid(gear.pvp?.amulets, amulet), rune: valid(gear.pvp?.runes, rune), relic: valid(gear.pvp?.relics, pvpRelic),

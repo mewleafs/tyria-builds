@@ -1,7 +1,7 @@
 // A whole build in the part of the address after the "#", so that reloading or sharing it keeps the build.
 //
 //   #Mesmer.2<code>    the one the site writes: every choice packed into letters and numbers, as `layout` says
-//   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>
+//   #Mesmer.1.<race>.<specs>.<land>.<water>.<stats>.<exotic>.<runes>.<infusions>.<relic>.<morphs>.<familiar>.<mode>.<pvp>.<versions>.<food>
 //
 // The second is the first one there was, and still the one to write by hand: sections go between dots and their values
 // between dashes, in base 36; nothing means not chosen.
@@ -73,7 +73,7 @@ const ID = 18
 
 /** What goes in a packed link, in order. The same steps write it and read it, so both always agree. */
 function layout(bits: Bits, sections: Value[][]): Value[][] {
-  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions] = sections
+  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions, food] = sections
   const row = (widths: number[], values: Value[]) => widths.map((width, i) => bits(width, values[i]))
   /** One bit says if there is any. */
   const maybe = (widths: number[], values: Value[]) => (bits(1, values.some(Boolean) ? 1 : 0) ? row(widths, values) : widths.map(() => 0))
@@ -109,11 +109,12 @@ function layout(bits: Bits, sections: Value[][]): Value[][] {
   const newFamiliar = row([3], familiar)
   const newVersions = several(4, [ID], versions)
   const newPvp = bits(1, pvp.some(Boolean) ? 1 : 0) ? [...row([8, ID, ID], pvp), ...shared(4, ID, pvp.slice(3))] : []
+  const newFood = row([ID, ID], food)
   return [
     newRace, newSpecs,
     [...weapons, ...skills.slice(0, 5), ...legends.slice(0, 2), ...pets.slice(0, 2), ...sigils.slice(0, 4)],
     [first, 0, second, 0, ...skills.slice(5), ...legends.slice(2), ...pets.slice(2), ...sigils.slice(4)],
-    newStats, newExotic, newRunes, newInfusions, newRelic, newMorphs, newFamiliar, newMode, newPvp, newVersions,
+    newStats, newExotic, newRunes, newInfusions, newRelic, newMorphs, newFamiliar, newMode, newPvp, newVersions, newFood,
   ]
 }
 
@@ -136,7 +137,7 @@ function read(packed: string): Value[][] {
   }, Array(SECTIONS).fill([]))
 }
 
-const SECTIONS = 14
+const SECTIONS = 15
 /** The longest run of a value in a long link: "4h~19" is 19 times "4h". */
 const MOST = 40
 
@@ -176,6 +177,7 @@ function sectionsOf(profession: Profession, build: Build): Value[][] {
     [code(MODES, build.mode)],
     [pvp.amulet, pvp.rune, pvp.relic, ...pvp.sigils.flat()],
     build.versions,
+    [gear.food, gear.utility],
   ]
 }
 
@@ -196,7 +198,7 @@ export interface Link {
 export type Part = 'race' | 'traits' | 'gear' | 'skills'
 /** What each section is about, in order. Sigils go with the weapons of a loadout. */
 const PARTS: (Part | undefined)[] = [
-  'race', 'traits', undefined, undefined, 'gear', undefined, 'gear', 'gear', 'gear', 'skills', 'skills', undefined, 'gear', 'skills',
+  'race', 'traits', undefined, undefined, 'gear', undefined, 'gear', 'gear', 'gear', 'skills', 'skills', undefined, 'gear', 'skills', 'gear',
 ]
 const LOADOUTS = [2, 3]
 /** Weapons, then skills, legends and pets, then sigils. */
@@ -214,7 +216,7 @@ export function fromLink(hash: string): Link | undefined {
   const [, packed] = new RegExp(`^${PACKED}([0-9A-Za-z]*)`).exec(version ?? '') ?? []
   if (packed === undefined && version !== LONG) return undefined
   const sections = packed === undefined ? Array.from({ length: SECTIONS }, (_, i) => readSection(rest[i])) : read(packed)
-  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions] = sections
+  const [race, specs, land, water, stats, exotic, runes, infusions, relic, morphs, familiar, mode, pvp, versions, food] = sections
   const loadout = (v: Value[]) => ({
     weapons: [0, 2].map((i) => ({ main: name(WEAPONS, v[i]), off: name(WEAPONS, v[i + 1]) })),
     skills: v.slice(4, 9),
@@ -260,6 +262,8 @@ export function fromLink(hash: string): Link | undefined {
         infusions: chunks(infusions, 2).map(([id, count]) => ({ id: name(INFUSIONS, id), count })),
         sigils,
         relic: relic[0],
+        food: food[0],
+        utility: food[1],
       },
       morphs,
       familiar: name(ELEMENTS, familiar[0]),

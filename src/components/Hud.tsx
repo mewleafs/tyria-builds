@@ -235,9 +235,10 @@ function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, sl
       badge={String(slot + 1)}
       icons={id && <span className="plate-icons"><img src={swap(id).icon as string} alt="" /></span>}
       onUse={() => onPlay({ ...inForm(play, null), legend: slot })}
-      width={34}
+      width={44}
     >
       <Options
+        columns={2}
         groups={[{ options }]}
         value={id}
         onPick={(next) => onView(setLegend(view, slot, next as string))}

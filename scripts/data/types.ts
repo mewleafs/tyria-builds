@@ -95,6 +95,8 @@ export interface ApiItem {
   game_types?: string[]
   details?: {
     type?: string
+    /** What a consumable does, one bonus in each line. */
+    description?: string
     weight_class?: string
     defense?: number
     min_power?: number
@@ -120,6 +122,8 @@ export interface Raw {
   races: ApiRace[]
   stats: ApiStat[]
   items: ApiItem[]
+  /** What the wiki says that some food gives, for what the API lacks. */
+  dishes?: Record<number, string[]>
 }
 
 /** professions/<id>.json: everything the editor needs once a profession is picked. */
@@ -167,6 +171,10 @@ export interface Upgrade {
   description?: string
   bonuses?: string[]
   attributes?: { attribute: string; modifier: number }[]
+  /** Only food and enhancements: the ascended ones, and the ones that only work against some enemies. */
+  group?: 'ascended' | 'against'
+  /** A few dishes give nothing outside WvW. */
+  onlyWvw?: true
 }
 
 export interface GearFile {
@@ -175,6 +183,9 @@ export interface GearFile {
   runes: Upgrade[]
   sigils: Upgrade[]
   relics: Upgrade[]
+  food: Upgrade[]
+  /** Sharpening stones, oils, crystals and potions, which the game calls enhancements. */
+  utility: Upgrade[]
 }
 
 export interface Output {

@@ -210,6 +210,10 @@ export function sumUp(bonuses: string[]): string[] {
   return [...sums].map(([rest, sum]) => (sum ? `${sum > 0 ? '+' : ''}${sum}${rest.startsWith('%') ? t('\u00A0', '') : ' '}${rest}` : rest))
 }
 
+/** Bonuses as one text: "+100 de potencia, ganas salud cada segundo". Whole sentences stay as they are. */
+export const joined = (bonuses: string[]): string => sumUp(bonuses).reduce((all, text) =>
+  (all.endsWith('.') ? `${all} ${text}` : `${all}, ${text.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase())}`))
+
 /** English doesn't break by syllables that a rule can find, so only after these beginnings and before these endings. */
 const ENGLISH_BREAKS = new RegExp([
   '(?<=^(?:over|under|great|ground|super|counter|inter|hydro|photo|electro|techno|neuro|spear|smoke|soul|spine|bristle|thunder|after|blood|other|day|shatter|trans|heart|earth|arche))(?=.{3})',
