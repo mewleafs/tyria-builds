@@ -7,6 +7,7 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.
 
 ### The editor
+- What thirteen traits add to skills shows only the numbers of the game mode, such as Enhanced Capacity Storage Unit, Sand Savant and Spectacular Sphere. Before, the PvE, PvP and WvW ones came together. Eclipse on Natural Convergence still shows two: nobody says whose they are.
 - The page no longer goes blank after an update of the site. The browser could mix the new code with the game data it had kept from before; now each version asks for its own data. If something else fails, a message with a "Recargar" button shows instead of an empty page, and the build stays in the address.
 - Food and enhancements (sharpening stones, oils, crystals and potions), optional, in the gear under the infusions:
   - The attributes count the points they always give and the ones they convert. What depends on the fight, such as power on a kill, is only text.

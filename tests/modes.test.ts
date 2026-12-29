@@ -10,7 +10,8 @@ import { templates, Wiki } from '../scripts/data/wiki.ts'
 import { CONDITIONAL, TRAITS } from '../src/gear.ts'
 import { toProfession } from '../src/game.ts'
 import { inMode, liveFacts } from '../src/live.ts'
-import { CONDITIONAL_IN, factsIn, isPartial, statIn, TRAITS_IN, type Mode, type ModesFile, type PvpFile } from '../src/modes.ts'
+import { CONDITIONAL_IN, factsIn, isPartial, SORTED, statIn, TRAITS_IN, type Mode, type ModesFile, type PvpFile } from '../src/modes.ts'
+import { boonId } from '../src/words.ts'
 
 const page = (id: number, split: string, rest: string) => ({
   title: 'A skill', text: `{{Skill infobox\n| split = ${split}\n| id = ${id}\n${rest}\n}}\nIgnored {{skill fact|damage|9}}`,
@@ -149,6 +150,78 @@ test('what a trait adds to a skill comes with one number, the one of the mode', 
   // Vault with Staff Master: 2 for each of 5 points of initiative in PvE, 1 for each of 6 in PvP.
   assert.deepEqual(await added('Thief', 30597, 1884, 'pve'), [10])
   assert.deepEqual(await added('Thief', 30597, 1884, 'pvp'), [6])
+})
+
+/** What a trait adds to or changes in a skill or another trait, in each mode: its numbers and stacks. */
+const inEachMode = await Promise.all(MODES.map(async (mode) => {
+  const all = files.map((f) => inMode(toProfession(f), mode, modes))
+  return { mode, all }
+}))
+const given = (id: number, trait: number) => inEachMode.map(({ all }) => {
+  const record = all.flatMap((p) => p.skills.get(id) ?? p.traits.get(id) ?? [])[0]
+  return record.traited_facts!.filter((f) => f.requires_trait === trait)
+})
+const numbers = (id: number, trait: number, ...types: string[]) => given(id, trait).map((facts) =>
+  facts.filter((f) => types.includes(f.type!)).map((f) => f.value ?? f.percent ?? (Number(f.apply_count) > 1 ? `${f.apply_count} x ${f.duration}` : f.duration)))
+
+test("the wiki says whose are the numbers that the API gives together", () => {
+  assert.deepEqual(numbers(43845, 2137, 'Number'), [[6], [4], [4]], 'Cauterize, Enhanced Capacity Storage Unit')
+  assert.deepEqual(numbers(42009, 2137, 'Percent'), [[20, 50], [10, 10], [10, 10]], 'Prime Light Beam, field and burning')
+  assert.deepEqual(numbers(69302, 788, 'Buff'), [['3 x 10'], ['2 x 10'], ['3 x 10']], 'Life Siphon, Overflowing Thirst')
+  assert.deepEqual(numbers(6053, 394, 'Buff'), [[3], [2], [3]], 'Magnetic Shield, Over Shield')
+  assert.deepEqual(numbers(42297, 2112, 'Time', 'Number'), [[10, 5], [30, 5], [30]], 'Manifest Sand Shade, Sand Savant')
+  assert.deepEqual(numbers(905, 2147, 'Buff', 'Time'), [[2, 1], [1, 5], [1, 5]], 'Dhuumfire, Mantle of Sand')
+  assert.deepEqual(numbers(515, 2291, 'Percent'), [[33], [15], [15]], 'Serrated Steel, Mechanical Genius')
+  assert.deepEqual(numbers(1900, 2151, 'AttributeAdjust'), [[150], [75], [75]], 'Pack Alpha, Elevated Bond')
+  assert.deepEqual(numbers(46170, 635, 'Time'), [[20], [24], [24]], 'Hammer of Wisdom, Eternal Armory')
+  assert.deepEqual(numbers(5681, 265, 'Percent'), [[7], [1], [1]], 'Geyser, Arcane Resurrection')
+  assert.deepEqual(numbers(77282, 2344, 'Buff'), [['11 x 10'], ['9 x 8'], ['9 x 8']], "Fox's Fury, Evocation")
+  assert.deepEqual(numbers(29772, 2014, 'Buff'), [[10, 5], [7], [6]], 'Bandage Self, Speed of Synergy')
+  assert.deepEqual(numbers(1874, 2055, 'Percent'), [[1.5], [1.25], [1.25]], 'Celestial Being, Eclipse')
+  // Seed of Life and Lunar Impact have only the PvE numbers in the API, and the trait has the others.
+  assert.deepEqual(numbers(31406, 2055, 'Buff'), [['3 x 6'], [4], [4]])
+  assert.deepEqual(numbers(31318, 2055, 'Buff'), [[3], [1], [1]])
+})
+
+test('a scourge sees one burning in Dhuumfire, the one of the mode', () => {
+  const burning = inEachMode.map(({ all }) => liveFacts(all.find((p) => p.id === 'Necromancer')!.traits.get(905)!, new Set([2147]))
+    .filter((f) => f.type === 'Buff').map((f) => f.duration))
+  assert.deepEqual(burning, [[2], [1], [1]])
+})
+
+test('each jade sphere gives the boons of the mode with Spectacular Sphere', () => {
+  const boons = (id: number) => given(id, 2234).map((facts) => facts.filter((f) => f.type === 'Buff').map((f) => `${boonId(f.status!)} ${f.apply_count} x ${f.duration}`).sort())
+  const [quick, swift] = ['Quickness 1 x 2', 'Swiftness 1 x 2']
+  assert.deepEqual(boons(62813), [['Might 5 x 10', quick], ['Might 1 x 6', swift], ['Might 1 x 6', swift]])
+  assert.deepEqual(boons(62723), [[quick, 'Vigor 1 x 5'], [swift, 'Vigor 1 x 3'], [swift, 'Vigor 1 x 3']])
+  assert.deepEqual(boons(62940), [['Fury 1 x 5', quick], ['Fury 1 x 3', swift], [quick, swift]])
+  assert.deepEqual(boons(62837), [['Aegis 1 x 3', quick], ['Resistance 1 x 2', swift], ['Resistance 1 x 2', swift]])
+})
+
+test('no trait adds the numbers of several modes, except where nobody says whose they are', () => {
+  const several = new Set<string>()
+  for (const { all } of inEachMode) {
+    for (const p of all) {
+      for (const record of [...p.skills.values(), ...p.traits.values()]) {
+        const own = (record.traited_facts ?? []).filter((f) => f.overrides === undefined && p.traits.has(f.requires_trait as number))
+        for (const [key, group] of Map.groupBy(own, (f) => `${f.requires_trait} on ${record.id}: ${JSON.stringify([f.type, f.text, f.status, (f.prefix as Fact | undefined)?.status])}`)) {
+          if (group.length > 1) several.add(key.split(':')[0])
+        }
+      }
+    }
+  }
+  // Natural Convergence, twice; Bandage Self, which gives two in PvE; and spheres that the site doesn't show.
+  assert.deepEqual([...several].filter((k) => !/^2234 on (6[23]|75)/.test(k)).sort(), ['2014 on 29772', '2055 on 31503', '2055 on 34070'])
+})
+
+test('the data still has every number that is sorted by hand', () => {
+  for (const [trait, by] of Object.entries(SORTED)) {
+    for (const [id, threes] of Object.entries(by)) {
+      const facts = (records.skills.get(Number(id)) ?? records.traits.get(Number(id)))?.traited_facts?.filter((f) => f.requires_trait === Number(trait)) ?? []
+      const has = (n: number) => facts.some((f) => [f.value, f.percent, f.duration, f.apply_count].includes(n))
+      assert.ok(threes.flat(2).every(has), `${trait} on ${id}`)
+    }
+  }
 })
 
 test('every saved change goes to a fact that exists', () => {

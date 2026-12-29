@@ -2,6 +2,7 @@
 
 import type { Fact } from '../scripts/data/types.ts'
 import type { Attribute, Conditional, Points, TraitBonus } from './gear.ts'
+import { boonId } from './words.ts'
 
 export type Mode = 'pve' | 'pvp' | 'wvw'
 
@@ -122,27 +123,115 @@ const PER_INITIATIVE: Record<number, Record<Mode, number>> = {
   1238: { pve: 151.2, pvp: 151.2, wvw: 151.2 },
   1884: { pve: 2, pvp: 1, wvw: 2 },
 }
+type Three = [pve: number | number[], pvp: number, wvw: number]
+/**
+ * Which of a trait's numbers is each mode's, by trait and by the skill or trait that it changes. The numbers are the API's,
+ * and the English wiki says whose they are: the pages of these traits and skills with their version histories, read on
+ * 2026-12-28. `npm run data` won't refresh them, and a test lists the ones that the data no longer has. When the numbers have
+ * the same duration, these are their stacks.
+ */
+export const SORTED: Record<number, Record<number, Three[]>> = {
+  // Arcane Resurrection
+  265: { 5681: [[7, 1, 1]] },
+  // Over Shield: its Ally Ward
+  394: { 6053: [[3, 2, 3]], 6054: [[3, 2, 3]] },
+  // Eternal Armory
+  635: { 46170: [[20, 24, 24]] },
+  // Overflowing Thirst
+  788: { 10529: [[3, 2, 3]], 10705: [[3, 2, 3]], 10706: [[3, 2, 3]], 69302: [[3, 2, 3]] },
+  // Speed of Synergy. Bandage Self also gives what a healing skill does, to allies too, and its own time adds up with it: 7 + 5
+  // in PvE, where the most is 10, 4 + 3 in PvP and 4 + 2 in WvW. The API doesn't have the allies' time in the last two.
+  2014: { 29772: [[[10, 5], 7, 6]] },
+  // Eclipse: what it adds to the skill's own 0.75
+  2055: { 1874: [[1.5, 1.25, 1.25]] },
+  // Sand Savant
+  2112: { 42297: [[10, 30, 30]], 46473: [[10, 30, 30]] },
+  // Enhanced Capacity Storage Unit
+  2137: {
+    40507: [[50, 25, 25]], 40533: [[35, 10, 10]], 41843: [[25, 10, 10]], 42009: [[20, 10, 10], [50, 10, 10]], 42842: [[35, 10, 10]],
+    43476: [[30, 20, 20]], 43845: [[6, 4, 4]], 45581: [[30, 20, 20]], 45732: [[35, 10, 10]], 45979: [[30, 20, 20]],
+  },
+  // Mantle of Sand, on Dhuumfire: the burning, and its recharge
+  2147: { 905: [[2, 1, 1], [1, 5, 5]] },
+  // Elevated Bond
+  2151: { 1900: [[150, 75, 75]] },
+  // Mechanical Genius: the same as the traits' own
+  2291: { 433: [[33, 10, 10]], 515: [[33, 15, 15]] },
+  // Evocation: with the skill's own might, which lasts 10 seconds in PvE and 8 in the others
+  2344: { 77282: [[10, 8, 8]] },
+}
+/** Traits that add their own boons and conditions of the mode, to these skills. The API gives only some of the modes' there. */
+const ADDS_ITS_OWN: Record<number, number[]> = {
+  // Eclipse. The wiki doesn't say which stacks of Natural Convergence's burning (31503) are whose, so both stay.
+  2055: [31796, 31406, 31318, 31894],
+  // Spectacular Sphere
+  2234: [62813, 62723, 62940, 62837],
+}
+const [SAND_SAVANT, SPECTACULAR_SPHERE, AIR_SPHERE, DHUUMFIRE] = [2112, 2234, 62940, 905]
 /** Its numbers on other skills don't go the same way as its own. */
 const NOT_ALIKE = [2055]
 
+const amount = (f: Fact) => JSON.stringify([f.value, f.duration, f.percent, f.apply_count])
+const numberOf = (f: Fact) => Number(f.value ?? f.percent ?? f.duration)
+
+/** What the mode doesn't have of what a trait gives to a record, by `SORTED`. Undefined if it says nothing about these facts. */
+function unsorted(mode: Mode, id: number, record: number, group: Fact[]): Fact[] | undefined {
+  const own = SORTED[id]?.[record]
+  if (!own || group.length < 2) return undefined
+  const isStacks = new Set(group.map(numberOf)).size === 1
+  const number = (f: Fact) => (isStacks ? Number(f.apply_count) : numberOf(f))
+  const key = (numbers: number[]) => String([...new Set(numbers)].sort((a, b) => a - b))
+  const three = own.find((t) => key(t.flat()) === key(group.map(number)))
+  if (!three) return undefined
+  const mine = [three[(['pve', 'pvp', 'wvw'] as const).indexOf(mode)]].flat()
+  return group.filter((f) => !mine.includes(number(f)))
+}
+
+/** The boons and conditions that a trait of `ADDS_ITS_OWN` gives in the mode, in place of what the API says. */
+function itsOwn(mode: Mode, trait: WithFacts, record: number, group: Fact[], file: ModesFile): Fact[] {
+  const { status } = group[0]
+  // In WvW the air sphere gives quickness in place of fury, and the others don't have it (the wiki).
+  if (trait.id === SPECTACULAR_SPHERE && mode === 'wvw' && record !== AIR_SPHERE && boonId(String(status)) === 'Quickness') return []
+  const own = (trait.facts ?? []).flatMap((f, i) => {
+    const change = file.traits[trait.id]?.[mode]?.facts?.[i]
+    return f.status !== status || change === null ? [] : [change ? changed(f, change) : f]
+  })
+  return own.slice(0, 1).map(({ duration, apply_count }) => ({ ...group[0], duration, apply_count }))
+}
+
 /**
- * What a trait adds to a skill comes from the API with the numbers of every mode, one after another. The trait's own facts,
- * already sorted by mode, say which one counts here. Where they don't, all of them stay.
+ * What a trait adds to a skill comes from the API with the numbers of every mode, one after another. `SORTED` says which one
+ * counts here, or else the trait's own facts, already sorted by mode. Where neither says it, all of them stay.
  */
-export function addedIn<T extends WithFacts>(mode: Mode, record: T, traits: Map<number, WithFacts>, file: ModesFile): T {
+export function addedIn<T extends WithFacts>(mode: Mode, given: T, traits: Map<number, WithFacts>, file: ModesFile): T {
+  const record = given.id === DHUUMFIRE ? once(given) : given
   const { traited_facts } = record
   if (!traited_facts) return record
   const groups = new Map<string, Fact[]>()
   for (const fact of traited_facts) {
-    if (fact.overrides !== undefined) continue
-    const key = JSON.stringify([fact.requires_trait, fact.type, fact.text, fact.status, (fact.prefix as Fact | undefined)?.status])
+    if (fact.overrides !== undefined && !SORTED[fact.requires_trait as number]?.[record.id]) continue
+    const key = JSON.stringify([fact.requires_trait, fact.type, fact.text, fact.status, (fact.prefix as Fact | undefined)?.status, fact.overrides])
     groups.set(key, [...(groups.get(key) ?? []), fact])
   }
   const out = new Set<Fact>()
+  const instead = new Map<Fact, Fact>()
+  // In WvW a greater shade has no more targets than the others (the wiki).
+  if (mode === 'wvw') for (const f of traited_facts) if (f.requires_trait === SAND_SAVANT && f.type === 'Number') out.add(f)
   for (const group of groups.values()) {
-    if (group.length === 1) continue
     const id = group[0].requires_trait as number
-    const amount = (f: Fact) => JSON.stringify([f.value, f.duration, f.percent, f.apply_count])
+    const trait = traits.get(id)
+    if (trait && ADDS_ITS_OWN[id]?.includes(record.id) && group[0].status) {
+      const [own] = itsOwn(mode, trait, record.id, group, file)
+      if (own) instead.set(group[0], own)
+      for (const fact of own ? group.slice(1) : group) out.add(fact)
+      continue
+    }
+    if (group.length === 1) continue
+    const others = unsorted(mode, id, record.id, group)
+    if (others) {
+      for (const fact of others) out.add(fact)
+      continue
+    }
     let stay = group.filter((f, i) => group.findIndex((other) => amount(other) === amount(f)) === i)
     const each = PER_INITIATIVE[id]?.[mode]
     const patch = file.traits[id]?.[mode]?.facts
@@ -150,7 +239,7 @@ export function addedIn<T extends WithFacts>(mode: Mode, record: T, traits: Map<
       const far = (f: Fact) => Math.abs(Number(f.value) - each * (record.initiative as number))
       stay = [stay.reduce((a, b) => (far(b) < far(a) ? b : a))]
     } else if (patch && !NOT_ALIKE.includes(id)) {
-      const own = (traits.get(id)?.facts ?? []).map((f, i) => ({ f, here: patch[i] !== null })).filter(({ f }) => (f.status ? f.status === group[0].status : f.type === group[0].type && f.text === group[0].text))
+      const own = (trait?.facts ?? []).map((f, i) => ({ f, here: patch[i] !== null })).filter(({ f }) => (f.status ? f.status === group[0].status : f.type === group[0].type && f.text === group[0].text))
       const is = (here: boolean) => (f: Fact) => own.some((o) => o.here === here && amount(o.f) === amount(f))
       const known = stay.filter(is(true))
       const rest = stay.filter((f) => !is(false)(f))
@@ -159,7 +248,14 @@ export function addedIn<T extends WithFacts>(mode: Mode, record: T, traits: Map<
     }
     for (const fact of group) if (!stay.includes(fact)) out.add(fact)
   }
-  return out.size ? { ...record, traited_facts: traited_facts.filter((f) => !out.has(f)) } : record
+  return out.size || instead.size ? { ...record, traited_facts: traited_facts.flatMap((f) => (out.has(f) ? [] : instead.get(f) ?? f)) } : record
+}
+
+/** Dhuumfire has its burning twice, one for PvE and one for the others, with the same number: a scourge's change goes to the first. */
+function once<T extends WithFacts>(record: T): T {
+  const { facts = [], traited_facts = [] } = record
+  if (facts.length !== 2 || facts[0].status !== facts[1].status || amount(facts[0]) !== amount(facts[1])) return record
+  return { ...record, facts: facts.slice(0, 1), traited_facts: traited_facts.map((f) => (f.overrides === 1 ? { ...f, overrides: 0 } : f)) }
 }
 
 /** Some of its numbers in this mode aren't known, and what shows is PvE's. */
