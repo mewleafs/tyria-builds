@@ -231,17 +231,28 @@ export function Create({ professions, saved, mode, race, onCode, onMode, onRace,
 }) {
   const phone = usePhone()
   const code = (
-    <section className="create-code">
-      <h2>{t('¿Tienes un código del juego?', 'Do you have a build code from the game?')}</h2>
+    <>
       <Paste onCode={onCode} />
       <p className="hint">{t('No lleva equipo, ni dice en qué set va cada arma.', 'It holds no gear, nor which set each weapon goes in.')}</p>
-    </section>
+    </>
   )
   return (
     <main className="create">
       <div className="create-top">
         <h1 data-title tabIndex={-1}>{t('Crea tu build', 'Create your build')}</h1>
-        {!phone && code}
+        {phone ? (
+          <Popover
+            label={t('Código del juego', 'Game build code')}
+            trigger={(props) => <button {...props} className="button">{t('Usar un código', 'Use a code')}</button>}
+          >
+            <div className="create-code">{code}</div>
+          </Popover>
+        ) : (
+          <section className="create-code">
+            <h2>{t('¿Tienes un código del juego?', 'Do you have a build code from the game?')}</h2>
+            {code}
+          </section>
+        )}
       </div>
       <div className="create-first">
         <section>
@@ -263,7 +274,6 @@ export function Create({ professions, saved, mode, race, onCode, onMode, onRace,
           ))}
         </div>
       </section>
-      {phone && code}
     </main>
   )
 }

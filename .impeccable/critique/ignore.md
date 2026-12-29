@@ -8,5 +8,5 @@
 - Everything in `DESIGN.md` under "Don't" and every "Decision" of `CLAUDE.md`: always dark, no visitor tracking, no explanations of how the game works, no confirmation dialogs, game wording as ArenaNet or the wiki writes it.
 - Food as a source of boons, and each relic's numbers per mode, are missing features, already in `BACKLOG.md`.
 - Known and waiting for the owner or in `BACKLOG.md`: what Eclipse adds to Natural Convergence shows two numbers in every mode, and a few traits show a boon that only some modes have.
-- On a phone the field for a game code goes after the professions.
+- On a phone the field for a game code opens from "Usar un código", beside the title of the first screen.
 - The clean view is one picture scaled to the window: in a window smaller than 1600 x 900 its letters are smaller too.

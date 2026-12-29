@@ -10,6 +10,7 @@ Open beta: the editor is published at tyriabuilds.com. From here on, links keep 
 - What thirteen traits add to skills shows only the numbers of the game mode, such as Enhanced Capacity Storage Unit, Sand Savant and Spectacular Sphere. Before, the PvE, PvP and WvW ones came together. Eclipse on Natural Convergence still shows two: nobody says whose they are.
 - Links know when they were cut or changed: two more characters hold their length and a check, so a cut at any place or a changed character always shows the notice. Before, some cuts opened as another build without a word. The links from before open the same. `docs/links.md` says how to make both.
 - The clean view says the attunement of an elementalist's weapon skills beside each set, such as "Fuego en uso", and both for a weaver.
+- On a phone, the first screen has "Usar un código" beside the title, in place of a field below the nine professions.
 - The page no longer goes blank after an update of the site. The browser could mix the new code with the game data it had kept from before; now each version asks for its own data. If something else fails, a message with a "Recargar" button shows instead of an empty page, and the build stays in the address.
 - Food and enhancements (sharpening stones, oils, crystals and potions), optional, in the gear under the infusions:
   - The attributes count the points they always give and the ones they convert. What depends on the fight, such as power on a kill, is only text.
