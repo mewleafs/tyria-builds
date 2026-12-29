@@ -72,7 +72,7 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
     }
   })()
   const title = titleOf(selection)
-  const box = useTop(title)
+  const box = useTop(JSON.stringify(selection))
 
   return (
     <div className="gear pvp-gear" {...useJump(box)}>

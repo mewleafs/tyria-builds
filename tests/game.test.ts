@@ -111,6 +111,9 @@ test('only long words can break, and only at a syllable', () => {
   assert.equal(hyphenate('Sello de furia'), 'Sello de furia')
   assert.equal(hyphenate('Desencantador fantasmal').replaceAll('\u00AD', '-'), 'Desen-can-ta-dor fantasmal')
   assert.equal(hyphenate('Infiltrado').replaceAll('\u00AD', '-'), 'Infil-trado')
+  assert.deepEqual(['reconstrucción', 'repugnante', 'explicación', 'sacrificio'].map((w) => hyphenate(w).replaceAll('\u00AD', '-')), [
+    'recons-truc-ción', 'repug-nante', 'expli-ca-ción', 'sacri-fi-cio',
+  ])
 })
 
 test('every underwater weapon gives its skills', () => {

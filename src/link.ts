@@ -224,6 +224,12 @@ export function fromLink(hash: string): Link | undefined {
   })
   const { sigils, ...onLand } = loadout(land)
   const lost = (p: Profession, build: Build): Part[] => {
+    if (packed !== undefined) {
+      // In a short one, what comes after a cut reads as not chosen, so there is no telling which parts are missing.
+      const again = toLink(p, build).slice(`#${p.id}.${PACKED}`.length)
+      const same = [...packed].findIndex((digit, i) => digit !== again[i])
+      if (same < 0 || same >= packed.length - GROUP) return []
+    }
     const kept = sectionsOf(p, build)
     const fewer = (i: number, from?: number, to?: number) => {
       const [before, after] = [sections[i], kept[i]].map((values) => values.slice(from, to).filter(Boolean).length)

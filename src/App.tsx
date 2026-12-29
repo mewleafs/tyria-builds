@@ -23,7 +23,7 @@ import type { Mode, ModesFile, PvpFile } from './modes.ts'
 import { now as nowOf, strengthOf, swapTo, type Now } from './now.ts'
 import { setMode, withPvp, type AllGear } from './pvp.ts'
 import { fromLink, toLink, type Link, type Part } from './link.ts'
-import { newPlay, restore, type Play } from './state.ts'
+import { newPlay, restore, takenAway, type Play } from './state.ts'
 import { listed } from './words.ts'
 
 interface Index {
@@ -58,6 +58,10 @@ interface Step {
   id: string
   build: Build
 }
+
+const remember = (step: Step) => (all: Step[]) => [...all, step].slice(-UNDO_LIMIT)
+
+const takenText = (names: string[]) => t(`Esta build ya no puede llevar ${listed(names)}.`, `This build can’t have ${listed(names)} any more.`)
 
 interface Waiting {
   profession: string
@@ -110,6 +114,8 @@ export function App() {
   const [left, setLeft] = useState<Step | null>(null)
   /** For who can't see what undoing changed. */
   const [said, setSaid] = useState('')
+  /** The skills and legends that a change of mode, race or specialization took away, until the next change. */
+  const [taken, setTaken] = useState<{ from: Build; names: string[] } | null>(null)
 
   const show = (build: Build, id = chosen!) => {
     setBuilds((all) => ({ ...all, [id]: build }))
@@ -205,7 +211,16 @@ export function App() {
     const known = data?.professions[next.profession]
     waiting.current = known && gear ? undefined : { profession: next.profession, read: () => next.stored, link: next }
     setClean(false)
-    if (known && gear) showLinked(known, restore(known, gear, next.stored), next)
+    if (known && gear) {
+      const linked = restore(known, gear, next.stored)
+      const old = builds[known.id]
+      // Undoing goes back to the build that was here.
+      if (old && !isBlank(known, old) && toLink(known, old) !== toLink(known, linked)) {
+        setPast(remember({ id: known.id, build: old }))
+        setFuture((all) => all.filter((step) => step.id !== known.id))
+      }
+      showLinked(known, linked, next)
+    }
     setChosen(next.profession)
   })
 
@@ -230,7 +245,6 @@ export function App() {
   const openView = (next: View) => { setView(next); scrollTo(0, 0) }
   const shownView: View = phone || view === 'gear' ? view : 'traits'
 
-  const remember = (step: Step) => (all: Step[]) => [...all, step].slice(-UNDO_LIMIT)
   const change = (next: Build) => {
     keepsAddress.current = false
     setDamage(null)
@@ -240,6 +254,9 @@ export function App() {
     setPast(remember({ id: chosen!, build: build! }))
     setFuture((all) => all.filter((step) => step.id !== chosen))
     change(next)
+    const names = takenAway(base!, build!, next)
+    setTaken(names.length ? { from: next, names } : null)
+    if (names.length) setSaid(takenText(names))
   }
   const undoable = past.findLast((step) => step.id === chosen)
   const redoable = future.findLast((step) => step.id === chosen)
@@ -279,6 +296,14 @@ export function App() {
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   })
+
+  const notice = taken && chosen && builds[chosen] === taken.from && (
+    <div className="line taken">
+      <p>{takenText(taken.names)}</p>
+      <button type="button" className="button" onClick={undo}>{t('Deshacer', 'Undo')}</button>
+      <button type="button" className="button" onClick={() => setTaken(null)}>{t('Cerrar', 'Close')}</button>
+    </div>
+  )
 
   // Each of these is a step for the browser's Back button.
   const goToStart = () => {
@@ -432,6 +457,7 @@ export function App() {
             onView={(next) => setBuild(fromView(build, next))}
             onPlay={setPlay}
             onSkills={() => flushSync(() => openView('skills'))}
+            notice={notice}
           />
         ) : <main className="loading" role="status"><span className="sr-only">{t('Cargando…', 'Loading…')}</span><i /><i /><i /></main>}
       </div>
@@ -478,7 +504,8 @@ function Editor({ view, phone, onSkills, ...props }: HudProps & { view: View; ph
           </Attributes>
         )}
       </main>
-      {phone ? view === 'skills' && <div role="tabpanel" id="panel" aria-label={say(VIEWS.skills)} className="hud-panel"><Hud {...props} /></div> : <Hud {...props} />}
+      {phone && props.notice}
+      {phone ? view === 'skills' && <div role="tabpanel" id="panel" aria-label={say(VIEWS.skills)} className="hud-panel"><Hud {...props} notice={undefined} /></div> : <Hud {...props} />}
       {phone && (view === 'traits' || view === 'gear') && <SkillStrip now={now} onOpen={onSkills} />}
     </>
   )
@@ -500,6 +527,7 @@ function Damaged({ damage, views, view, onView, onClose }: {
     <div className="line damaged" role="status">
       <p>{damage === 'all'
         ? t('No se pudo leer el enlace. Cópialo entero y vuelve a abrirlo.', 'The link couldn’t be read. Copy all of it and open it again.')
+        : !parts.length ? t('El enlace está cortado o tiene algo que ya no existe en el juego. Falta parte de la build, y lo último que se leyó puede estar mal.', 'The link was cut or has something that no longer exists in the game. Part of the build is missing, and the last of what was read may be wrong.')
         : t(`Falta parte de la build${names}: el enlace está cortado o tiene algo que ya no existe en el juego.`, `Part of the build is missing${names}: the link was cut or has something that no longer exists in the game.`)}</p>
       {other && !parts.includes(view as Part) && <button type="button" className="button" onClick={() => onView(other)}>{t(`Ver ${say(PARTS[other as Part])}`, `See ${say(PARTS[other as Part])}`)}</button>}
       <button type="button" className="button" onClick={onClose}>{t('Cerrar', 'Close')}</button>

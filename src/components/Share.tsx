@@ -79,20 +79,19 @@ export function Paste({ onCode }: { onCode: (code: BuildCode) => void }) {
   const hint = useId()
   const message = useRef<HTMLParagraphElement>(null)
   useEffect(() => { if (wrong) message.current?.scrollIntoView({ block: 'nearest' }) }, [wrong])
+  /** Once the paste is over: the browser then scrolls to the field, which would be gone by then. */
+  const go = (act: () => void) => { setTimeout(() => { close(); act() }) }
   const read = (e: ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value
     setText(next)
     // A link of the site is as good as a code: it opens as when it's pasted in the address.
     const [link] = /#[A-Z][a-z]+\.[\w-]{8,}/.exec(next) ?? []
     if (link && fromLink(link)) {
-      close()
-      location.hash = link
-      return
+      return go(() => { location.hash = link })
     }
     const code = readCode(next)
     if (!code) return setWrong(next.trim() !== '' && /^insertFrom(Paste|Drop)/.test((e.nativeEvent as InputEvent).inputType))
-    close()
-    onCode(code)
+    go(() => onCode(code))
   }
   return (
     <>

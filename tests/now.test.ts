@@ -94,6 +94,16 @@ test('every form of every profession can be opened from something on screen', ()
   }
 })
 
+test('no list of a key has gaps underwater', () => {
+  for (const p of professions) {
+    for (const { id } of [...p.specializations.values()].filter((s) => s.elite)) {
+      for (const cell of look(p.id, setSpec(p, emptyBuild(), 2, id), { underwater: true }).keys) {
+        for (const { skills } of cell.list ?? []) assert.ok(skills.length && skills.every(Boolean), `${p.id} ${id}`)
+      }
+    }
+  }
+})
+
 test('takes underwater only what works there', () => {
   const p = get('Guardian')
   let build = setRace(p, emptyBuild(), 'Human')

@@ -128,15 +128,18 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     keys = keys.map((k) => (k.attunes === attunements[0] ? { ...k, skill: overloads.rows[0].skills[ELEMENTS.indexOf(k.attunes)] } : k))
   }
   for (const list of active.sets.filter((s) => LISTS.includes(s.id))) {
-    const skills = list.rows.flatMap((r) => r.skills)
+    // Underwater, the ones that don't work there are gone.
+    const rows = list.rows.map((r) => ({ ...r, skills: r.skills.filter(Boolean) })).filter((r) => r.skills.length)
+    const skills = rows.flatMap((r) => r.skills)
+    if (!skills.length) continue
     keys.splice(1, 0, skills.length === 1
       ? { key: 'F2', skill: skills[0] }
-      : { key: 'F2', skill: skills[0], name: list.name, list: list.rows })
+      : { key: 'F2', skill: skills[0], name: list.name, list: rows })
   }
   const shown = new Set([...keys, ...slots].map((c) => c.opens))
   for (const other of active.sets) {
     if (shown.has(other.id) || other.id === OVERLOADS || LISTS.includes(other.id)) continue
-    keys.push({ key: '', skill: other.rows[0].skills[0], name: other.name, opens: other.id })
+    keys.push({ key: '', skill: other.rows.flatMap((r) => r.skills).find(Boolean) ?? null, name: other.name, opens: other.id })
   }
 
   if (set && row) {

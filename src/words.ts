@@ -225,8 +225,9 @@ const FIRST_PART = 3
 
 /** Lets long words, of so many letters or more, break at a syllable: "Encantamiento" doesn't fit under an icon. */
 export function hyphenate(name: string, from = 10): string {
-  // Between a vowel and "consonant + vowel" (ta-mien), or after n, r, l, s or m (can-ta). Some consonants go in pairs (fil-tra).
-  const syllable = /(?<=\p{L}[aeiouáéíóú]|[aeiouáéíóú][nrlsm])(?=(?:[bcdfgpt]r|[bcfgp]l|[bcdfgjlmnñpqrstvz])[aeiouáéíóú]\p{L})/giu
+  // Between a vowel and "consonant + vowel" (ta-mien), or after n, r, l, s, m or ns (can-ta, cons-truc). Some consonants go in
+  // pairs (fil-tra), so c, g and p only end a syllable before others (repug-nan).
+  const syllable = /(?<=\p{L}[aeiouáéíóú]|[aeiouáéíóú](?:[nrlsm]|ns)|[aeiouáéíóú][cgp](?![lr]))(?=(?:[bcdfgpt]r|[bcfgp]l|[bcdfgjlmnñpqrstvz])[aeiouáéíóú]\p{L})/giu
   return name.replace(new RegExp(`\\p{L}{${from},}`, 'gu'), (word) => {
     let letters = 0
     return [...word.replace(lang() === 'en' ? ENGLISH_BREAKS : syllable, HYPHEN)]

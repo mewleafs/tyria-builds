@@ -68,7 +68,7 @@ export function Gear(props: Props) {
   const [sheet, setSheet] = useState(false)
   const narrow = useNarrow()
   const select = (next: Selection) => { setSelection(next); setSheet(true) }
-  const box = useTop(titleOf(selection))
+  const box = useTop(JSON.stringify(selection))
   const same = (other: Selection) => JSON.stringify(other) === JSON.stringify(selection) && (!narrow || sheet)
   const nameOf = (list: Upgrade[], id: number | null) => list.filter((u) => u.id === id).map(shortName)
   const relic = gear.relics.find((r) => r.id === build.gear.relic)
@@ -216,6 +216,10 @@ export function useTop(about: string) {
 export function useJump(box: RefObject<HTMLDivElement | null>) {
   const from = useRef<HTMLElement>(null)
   return {
+    // The first click can scroll the page, so the second one would land on another piece.
+    onClickCapture: (e: MouseEvent) => {
+      if (e.detail > 1 && (e.target as HTMLElement).closest('.gear-side')) e.stopPropagation()
+    },
     onClick: (e: MouseEvent) => {
       const button = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!button || e.detail) return

@@ -6,6 +6,7 @@ import {
 } from './game.ts'
 import { addCount, addRune, INFUSION_LIMIT, INFUSIONS, PLACES, setCount, setExotic, setInfusions, setRuneCount, setSigil } from './gear.ts'
 import { setPvp, setPvpSigil, type AllGear } from './pvp.ts'
+import { legendName } from './words.ts'
 import { choiceOptions, petOptions, setChoice, setPet } from './mechanics.ts'
 
 /** What is in use right now. It doesn't belong to the build, so links don't carry it. */
@@ -108,4 +109,17 @@ export function restore(profession: Profession, gear: AllGear, stored: unknown):
     build = setPvpSigil(build, set, i, valid(gear.pvp?.sigils, id))
   }))
   return build
+}
+
+/** The skills and legends that changing the mode, race or specializations took away, on land or underwater. */
+export function takenAway(profession: Profession, before: Build, after: Build): string[] {
+  if (before.mode === after.mode && before.race === after.race && before.specs === after.specs) return []
+  const gone = <T,>(of: (loadout: Pick<Build, 'skills' | 'legends'>) => (T | null)[]) => {
+    const left = [...of(after), ...of(after.water)]
+    return [...new Set([...of(before), ...of(before.water)])].filter((id): id is T => id !== null && !left.includes(id))
+  }
+  return [
+    ...gone((l) => l.skills).map((id) => profession.skills.get(id)!.name),
+    ...gone((l) => l.legends).map((id) => legendName(profession.skills.get(profession.legends.find((l) => l.id === id)!.swap)!.name)),
+  ]
 }

@@ -120,7 +120,8 @@ function Row({ icon, name, value, format, up, by = [] }: {
       <dd className={up ? 'up' : undefined}>
         {change && (
           <span key={change.key} className={change.by > 0 ? 'change more' : 'change less'} aria-hidden="true">
-            {change.by > 0 ? '+' : '−'}{format(Math.abs(change.by))}
+            {/* Without its "%", which the number beside it has, it leaves the name whole on a laptop. */}
+            {change.by > 0 ? '+' : '−'}{format(Math.abs(change.by)).replace(/\s?%$/, '')}
           </span>
         )}
         {format(value)}

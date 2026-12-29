@@ -6,7 +6,7 @@ import { emptyBuild, fromView, legendOptions, setLegend, setRace, setSkill, setS
 import { addRune, setAllStats, setExotic, setInfusions, setRelic, setSigil } from '../src/gear.ts'
 import { fromLink, toLink } from '../src/link.ts'
 import { petOptions, setPet } from '../src/mechanics.ts'
-import { restore } from '../src/state.ts'
+import { restore, takenAway } from '../src/state.ts'
 import { RACE_IDS, WEAPON_IDS } from '../src/words.ts'
 
 const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
@@ -110,6 +110,28 @@ test('a link that was cut or changed opens what can be read', () => {
     // A dot or a parenthesis that an app takes as part of the link.
     for (const extra of ['.', ')', '%20']) assert.deepEqual(open(short + extra), open(short))
   }
+})
+
+test('a change of mode, race or specialization says what it takes away', () => {
+  const p = get('Thief')
+  const racial = skillOptions(p, setRace(p, emptyBuild(), 'Human'), 1).find((s) => !skillOptions(p, emptyBuild(), 1).includes(s))!
+  const human = setSkill(setRace(p, emptyBuild(), 'Human'), 1, racial.id)
+  assert.deepEqual(takenAway(p, human, setRace(p, human, 'Asura')), [racial.name])
+  assert.deepEqual(takenAway(p, human, { ...human, race: null, skills: [null, null, null, null, null] }), [racial.name])
+  assert.deepEqual(takenAway(p, human, setSkill(human, 1, null)), [], 'what the visitor takes out needs no notice')
+  const r = get('Revenant')
+  const herald = setSpec(r, emptyBuild(), 2, 52)
+  const legend = legendOptions(r, herald, 0).find((l) => !legendOptions(r, emptyBuild(), 0).includes(l))!
+  assert.equal(takenAway(r, setLegend(herald, 0, legend.id), setSpec(r, setLegend(herald, 0, legend.id), 2, null)).length, 1)
+})
+
+test('a link that is cut names no parts, and one with something that is gone does', () => {
+  const lost = (link: string) => {
+    const { profession, stored, lost } = fromLink(link)!
+    return lost(get(profession), restore(get(profession), gear, stored))
+  }
+  assert.deepEqual(lost('#Guardian.204wnM96TKPncAi'), [])
+  assert.deepEqual(lost('#Thief.1..-.----zzz'), ['skills'])
 })
 
 test('a link knows when part of it is missing', () => {

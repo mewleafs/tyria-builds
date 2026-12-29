@@ -34,6 +34,13 @@ Open beta: the editor is published at tyriabuilds.com. From here on, links keep 
   - On a tablet held sideways, choosing a piece of gear brings its options into view, which were under the skill bar.
   - The untamed's keys stay in one row on a phone. "Guardabosques" is whole on the first screen at any width.
   - Trait names of three lines no longer go under the chosen one, and laptops of 1366x768 show the three strips almost whole.
+  - An antiquary could blank the whole page by going underwater. Now it works, and if anything else ever fails, the page says so and offers to reload with the build intact.
+  - Changing the mode, race or elite specialization says which skills or legends it took away, with "Deshacer" beside it.
+  - Undoing right after opening a link goes back to the build that was there, whole.
+  - The notice of a cut link no longer names only some of the missing parts, and warns that the last of what was read may be wrong.
+  - Pasting a code or a link no longer leaves the page scrolled to the bottom.
+  - The name of a form with two bars, such as the galeshot's, isn't covered by its buttons, and long trait names don't overlap on phones held sideways.
+  - Longer words can break, such as "reconstrucción". Changes in the attributes cover less of a long name on a laptop.
   - A new build reloads well before anything is chosen, since its address says its version.
   - Lines that had only a number now say that it's the damage to a defiance bar, and wells say "Pozo" in Spanish.
 - Ambush and stealth are states of their own, each with a button beside the profession's keys:

@@ -25,12 +25,15 @@ export interface HudProps {
   /** Changes the choices of land or water, whichever is showing. */
   onView: (view: Build) => void
   onPlay: (play: Play) => void
+  /** What the last change took away, over the bar. */
+  notice?: ReactNode
 }
 
 export function Hud(props: HudProps) {
   const { profession, now } = props
   return (
     <section className="hud" tabIndex={-1} aria-label={t('Barra de habilidades', 'Skill bar')}>
+      {props.notice}
       <div className="hud-weapons">
         {[0, 1].map((set) => <WeaponPlate key={set} {...props} set={set} />)}
         <FormPlate {...props} />

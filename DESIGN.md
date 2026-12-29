@@ -254,6 +254,7 @@ The build as one picture for videos and screenshots: painted strips on the left,
 
 ### Keyboard
 Each trait tier is one Tab stop, as each list of options is, at the chosen trait, and arrows move around the strip. The first stop of the page is a button to skip to the skill bar, only seen with the focus. Enter on a piece of gear goes to its options, and Escape back to it. When the screen changes, the focus goes to its title; when a chooser closes, back to its button.
+- What a change takes away without being asked, such as race skills in PvP, is said once in a line over the skill bar (`.line.taken`), with "Deshacer". It covers what is there instead of moving it, and goes away with the next change.
 
 ### Motion
 Short and only to explain: a chooser rises (0.18s), a sheet slides up (0.28s), water tints the page (0.5s). Easing is `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion, nothing moves.
