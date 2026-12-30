@@ -91,6 +91,7 @@ export function restore(profession: Profession, gear: AllGear, stored: unknown):
   const valid = (options: { id: number }[] | undefined, id: unknown) => options?.find((o) => o.id === id)?.id ?? null
   build = { ...build, gear: {
     ...build.gear, stats, relic: valid(gear.relics, old.gear?.relic), food: valid(gear.food, old.gear?.food), utility: valid(gear.utility, old.gear?.utility),
+    core: valid(gear.cores, old.gear?.core),
   } }
   for (const { id, count } of list(old.gear?.runes).filter(Boolean)) {
     if (gear.runes.some((r) => r.id === id)) build = setRuneCount(addRune(build, id), id, Number(count) || 1)

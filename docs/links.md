@@ -45,7 +45,7 @@ A link opens in Spanish, or in the language that the visitor chose before. To op
 | Mode | Empty for PvE, `1` PvP, `2` WvW |
 | PvP | The gear that PvP uses: amulet ID, rune ID, relic ID and four sigils, two for each weapon set. Stats, exotic, runes, infusions, relic and the sigils of the loadouts only count in PvE and WvW |
 | Versions | Only for the ranger's hammer without Untamed: the IDs of the unleashed skills picked in place of the usual ones: 63335 (skill 2), 63197 (3), 63131 (4) and 63208 (5), in any order |
-| Food | Two values: the ID of the food and the ID of the enhancement, such as a sharpening stone. PvP has none |
+| Food | Three values: the ID of the food, the ID of the enhancement, such as a sharpening stone, and the ID of the jade bot core. PvP has none, and the core only counts in PvE |
 
 ### Loadouts
 
@@ -102,7 +102,7 @@ They are the official Guild Wars 2 API's. The site serves the same data that it 
 | File | What it has |
 |---|---|
 | `https://tyriabuilds.com/data/en/professions/<Profession>.json` | `specializations` (with their `major_traits`, three for each tier in order), `traits`, `skills`, `profession.weapons` (what each weapon can be), `profession.skills` (which slot each skill goes in), `legends`, `pets`, `races` |
-| `https://tyriabuilds.com/data/en/gear.json` | `stats`, `runes`, `sigils`, `relics`, `food`, `utility` (the enhancements) |
+| `https://tyriabuilds.com/data/en/gear.json` | `stats`, `runes`, `sigils`, `relics`, `food`, `utility` (the enhancements), `cores` (the jade bot's) |
 | `https://tyriabuilds.com/data/pvp.json` | PvP's `amulets`, `runes` and `sigils`, with other IDs, in both languages. Its relics are those of `gear.json`, except `missingRelics` |
 
 A skill with a `specialization` needs that elite specialization in the third place. One with `NoUnderwater` among its `flags` doesn't work underwater. PvP has no race skills and no underwater combat.
@@ -216,6 +216,7 @@ function readShort(link) {
     pvp: next(1) ? { amulet: next(8), rune: next(18), relic: next(18), sigils: shared(4, 18) } : null,
     food: next(18),
     utility: next(18),
+    core: next(18), // Of the jade bot
   }
 }
 ```

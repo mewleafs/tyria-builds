@@ -47,6 +47,7 @@ const WEAPON_NAMES: Record<string, string> = {
 export function isUseful(item: ApiItem): boolean {
   if (isNourishment(item)) return true
   if (item.type === 'Relic') return item.rarity === 'Exotic'
+  if (item.type === 'PowerCore') return true
   if (item.type === 'UpgradeComponent') return isSuperior(item, 'Rune') || isSuperior(item, 'Sigil') || isJewel(item)
   return (
     GEAR_TYPES.includes(item.type) &&
@@ -170,6 +171,7 @@ export function buildGear(items: ApiItem[], stats: ApiStat[], dishes: Dishes = {
     relics: buildUpgrades(items.filter((i) => i.type === 'Relic')),
     food: buildNourishment(items, 'Food', dishes),
     utility: buildNourishment(items, 'Utility', dishes),
+    cores: buildCores(items.filter((i) => i.type === 'PowerCore')),
   }
 }
 
@@ -360,6 +362,14 @@ function buildUpgrades(items: ApiItem[]): Upgrade[] {
     })
   }
   return upgrades
+}
+
+/** The API only gives what they add as text: "Increases vitality by 235. Required to equip…". */
+function buildCores(items: ApiItem[]): Upgrade[] {
+  return buildUpgrades(items).map(({ description = '', ...core }) => {
+    const [text, points] = /^[^.]*vital[^.]*?(\d+)\./i.exec(description) ?? []
+    return { ...core, ...(text && { description: text, attributes: [{ attribute: 'Vitality', modifier: Number(points) }] }) }
+  }).sort((a, b) => (b.attributes?.[0].modifier ?? 0) - (a.attributes?.[0].modifier ?? 0))
 }
 
 function byId(a: { id: number }, b: { id: number }): number {

@@ -2,6 +2,10 @@
 
 What is done, newest first. What is left lives in `BACKLOG.md`.
 
+## 2026-12-30
+
+- Jade bot cores, optional, in the gear under the food and the enhancement: ten tiers, from +100 to +235 vitality, which is 1000 to 2350 health. They only count in PvE, as in the game. The clean view shows the core and links keep it; the ones from before don't change.
+
 ## 2026-12-28
 
 Open beta: the editor is published at tyriabuilds.com. From here on, links keep working.

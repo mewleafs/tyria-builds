@@ -180,6 +180,17 @@ test('keeps each food once, without lower levels, trays or what changes nothing 
   ])
 })
 
+test('a jade bot core gives what its text says, the best one first, the same in both languages', () => {
+  const core = (id: number, description: string): ApiItem => ({ id, name: `C${id}`, type: 'PowerCore', rarity: 'Fine', level: 80, description })
+  const items = [core(1, 'Increases vitality by 100. Required to equip 2 things.'), core(2, 'Aumenta la vitalidad en 235. Imprescindible.'), core(3, 'New text.')].filter(isUseful)
+  assert.deepEqual(buildGear(items, []).cores.map(({ id, description, attributes }) => [id, description, attributes?.[0].modifier]), [
+    [2, 'Aumenta la vitalidad en 235.', 235], [1, 'Increases vitality by 100.', 100], [3, undefined, undefined],
+  ])
+  const points = (list: typeof saved.gear.cores) => list.map(({ id, attributes }) => [id, attributes])
+  assert.equal(saved.gear.cores.length, 10)
+  assert.deepEqual(points(saved.gear.cores), points(english.gear.cores))
+})
+
 test('food and enhancements say the same in both languages, and every ascended dish has its bonuses', () => {
   for (const kind of ['food', 'utility'] as const) {
     const shape = (list: typeof saved.gear.food) => list.map(({ id, group, onlyWvw, bonuses }) => [id, group, onlyWvw, bonuses!.length, bonuses!.map((b) => b.match(/\d+/g)?.length ?? 0).sort()])

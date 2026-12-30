@@ -668,5 +668,17 @@
 {"id":99842,"name":"Mist-Infused Maintenance Oil","icon":"https://render.guildwars2.com/file/BA57FF7A052FFE37669F97A815BD28089FCFF0AD/219367.png","bonuses":["Gain 0.6% Increased Healing to Other Allies for Every 100 Healing Power","Gain 0.8% Increased Healing to Other Allies for Every 100 Concentration"]},
 {"id":99845,"name":"Mist-Infused Sharpening Stone","icon":"https://render.guildwars2.com/file/91AC9F70D30C5E3E22635DF4F30CAFA1F6F803A0/219361.png","bonuses":["Gain Power Equal to 3% of Your Precision","Gain Power Equal to 6% of Your Ferocity"]},
 {"id":102135,"name":"Mist-Infused Master Tuning Crystal","icon":"https://render.guildwars2.com/file/071410D26DC8480BA014C84A05EC7BE4DA0FDA5A/219373.png","bonuses":["Gain Condition Damage Equal to 3% of Your Precision","Gain Condition Damage Equal to 8% of Your Expertise"]}
+],
+"cores":[
+{"id":96613,"name":"Jade Bot Core: Tier 10","icon":"https://render.guildwars2.com/file/E4F0CDDEAA0C0BCFF158A5A3042AD3C4A3021A22/2595067.png","description":"Increases vitality by 235.","attributes":[{"attribute":"Vitality","modifier":235}]},
+{"id":96070,"name":"Jade Bot Core: Tier 9","icon":"https://render.guildwars2.com/file/3AEDFDD954561102B4267CBF774CC000DCAC3D03/2595075.png","description":"Increases vitality by 220.","attributes":[{"attribute":"Vitality","modifier":220}]},
+{"id":96299,"name":"Jade Bot Core: Tier 8","icon":"https://render.guildwars2.com/file/D12EC2633301CFE2E4CCD1B59BB7E304455CD8BF/2595074.png","description":"Increases vitality by 205.","attributes":[{"attribute":"Vitality","modifier":205}]},
+{"id":97020,"name":"Jade Bot Core: Tier 7","icon":"https://render.guildwars2.com/file/C10A05A05140D940C40607D268250D3E6293755A/2595073.png","description":"Increases vitality by 190.","attributes":[{"attribute":"Vitality","modifier":190}]},
+{"id":96467,"name":"Jade Bot Core: Tier 6","icon":"https://render.guildwars2.com/file/D243D66B3FD4E8D363460E7DB7A1DEC23D6006DF/2595072.png","description":"Increases vitality by 175.","attributes":[{"attribute":"Vitality","modifier":175}]},
+{"id":95864,"name":"Jade Bot Core: Tier 5","icon":"https://render.guildwars2.com/file/D72D6DCA2E3CA305298044B944626C674AA0A369/2595071.png","description":"Increases vitality by 160.","attributes":[{"attribute":"Vitality","modifier":160}]},
+{"id":96628,"name":"Jade Bot Core: Tier 4","icon":"https://render.guildwars2.com/file/3AA614166AFB7AF17261AB36CB1658E179930544/2595070.png","description":"Increases vitality by 145.","attributes":[{"attribute":"Vitality","modifier":145}]},
+{"id":97284,"name":"Jade Bot Core: Tier 3","icon":"https://render.guildwars2.com/file/5353ADC004D29E9E7FEEE30BF30BC4CDF939CF2B/2595069.png","description":"Increases vitality by 130.","attributes":[{"attribute":"Vitality","modifier":130}]},
+{"id":97041,"name":"Jade Bot Core: Tier 2","icon":"https://render.guildwars2.com/file/2E16043D14055D44923705722F6DFE3A355FE55D/2595068.png","description":"Increases vitality by 115.","attributes":[{"attribute":"Vitality","modifier":115}]},
+{"id":97339,"name":"Jade Bot Core: Tier 1","icon":"https://render.guildwars2.com/file/C94C6D093E3AB0252DCB41B406A61AC579C7DD16/2595066.png","description":"Increases vitality by 100.","attributes":[{"attribute":"Vitality","modifier":100}]}
 ]
 }

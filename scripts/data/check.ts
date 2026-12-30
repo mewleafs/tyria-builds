@@ -31,6 +31,7 @@ export function lists({ professions, gear }: Output) {
     relics: gear.relics,
     food: gear.food,
     utility: gear.utility,
+    cores: gear.cores,
   }
 }
 
@@ -89,6 +90,8 @@ export function findProblems(next: Output, previous?: Output): string[] {
     }
   }
 
+  for (const core of next.gear.cores) expect(core.attributes, `gear: ${core.name} gives no vitality`)
+
   const before: Lists | undefined = previous && lists(previous)
   for (const [name, records] of Object.entries<Named[]>(lists(next))) {
     expect(records.length, `${name}: empty`)
@@ -140,9 +143,9 @@ export function findEnglish(next: Output, english: Pick<Raw, 'skills' | 'traits'
     for (const text of [description, details?.infix_upgrade?.buff?.description, ...(details?.bonuses ?? []), ...(details?.description?.split('\n') ?? [])]) known.add(text)
   }
 
-  const { skills, traits, runes, sigils, relics, food, utility } = lists(next)
+  const { skills, traits, runes, sigils, relics, food, utility, cores } = lists(next)
   const counts = new Map<string, number>()
-  for (const record of [skills, traits, runes, sigils, relics, food, utility].flat()) {
+  for (const record of [skills, traits, runes, sigils, relics, food, utility, cores].flat()) {
     for (const text of texts(record)) {
       if (text && known.has(text) && /[a-z]{3}/i.test(text)) counts.set(text, (counts.get(text) ?? 0) + 1)
     }

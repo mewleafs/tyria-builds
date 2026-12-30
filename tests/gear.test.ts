@@ -5,12 +5,13 @@ import { test } from 'node:test'
 import type { Fact, GearFile } from '../scripts/data/types.ts'
 import {
   activeTraits, addRune, copyToPart, ARMOUR, boonsThatCount, byWeight, CONDITIONAL, countOf, fitting, infusionLimit,
-  infusionRoom, parseNourishment, parseRuneBonus, parseSigil, replaceCount, setAllStats, setExotic, setInfusions, setNourishment,
+  infusionRoom, parseNourishment, parseRuneBonus, parseSigil, replaceCount, setAllStats, setCore, setExotic, setInfusions, setNourishment,
   setRelic, setRuneCount, setSigil, setStat, SIGNETS, SITUATIONAL, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
 } from '../src/gear.ts'
 import {
   emptyBuild, fromView, setLegend, setSkill, setSpec, setWeapon, toggleTrait, toProfession, viewOf, weaponOptions, type Build,
 } from '../src/game.ts'
+import { upgradeName } from '../src/words.ts'
 
 const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
 const gear: GearFile = await read('gear.json')
@@ -421,6 +422,20 @@ test('food adds its points, and an enhancement converts them too', () => {
   // 3 % of 1960 precision and 6 % of 960 ferocity, or of 1030 with the food.
   assert.equal(sum('Warrior', eat(plain, null, 'Piedra de afilar superior')).attributes.Power - before.Power, 116)
   assert.equal(sum('Warrior', eat(plain, 'Filete sous vide con lima y cilantro', 'Piedra de afilar superior')).attributes.Power - before.Power, 221)
+})
+
+test('a jade bot core adds its vitality, only in PvE', () => {
+  const plain = wear('Guardian', 'de berserker', 'Greatsword')
+  const [best] = gear.cores
+  const gain = (mode: Build['mode'], id = best.id) => {
+    const file = { ...gear, pvp: { amulets: [], runes: [], sigils: [], relics: [] } }
+    const [now, before] = [setCore(plain, id), plain].map((b) => totals(get('Guardian'), { ...b, mode }, file, 0))
+    return [now.attributes.Vitality - before.attributes.Vitality, now.health - before.health]
+  }
+  assert.equal(upgradeName(best.name).replace(/\s/, ' '), 'Rango 10') // Theirs has a space that doesn't break.
+  assert.deepEqual(gain('pve'), [235, 2350])
+  assert.deepEqual(gain('pve', gear.cores.at(-1)!.id), [100, 1000])
+  assert.deepEqual([gain('wvw'), gain('pvp')], [[0, 0], [0, 0]])
 })
 
 test('PvP has no food, and the dishes of the Mists only work in WvW', () => {

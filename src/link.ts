@@ -123,7 +123,7 @@ function layout(bits: Bits, sections: Value[][]): Value[][] {
   const newFamiliar = row([3], familiar)
   const newVersions = several(4, [ID], versions)
   const newPvp = bits(1, pvp.some(Boolean) ? 1 : 0) ? [...row([8, ID, ID], pvp), ...shared(4, ID, pvp.slice(3))] : []
-  const newFood = row([ID, ID], food)
+  const newFood = row([ID, ID, ID], food)
   return [
     newRace, newSpecs,
     [...weapons, ...skills.slice(0, 5), ...legends.slice(0, 2), ...pets.slice(0, 2), ...sigils.slice(0, 4)],
@@ -191,7 +191,7 @@ function sectionsOf(profession: Profession, build: Build): Value[][] {
     [code(MODES, build.mode)],
     [pvp.amulet, pvp.rune, pvp.relic, ...pvp.sigils.flat()],
     build.versions,
-    [gear.food, gear.utility],
+    [gear.food, gear.utility, gear.core],
   ]
 }
 
@@ -285,6 +285,7 @@ export function fromLink(hash: string): Link | undefined {
         relic: relic[0],
         food: food[0],
         utility: food[1],
+        core: food[2],
       },
       morphs,
       familiar: name(ELEMENTS, familiar[0]),

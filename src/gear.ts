@@ -305,6 +305,12 @@ export function parseNourishment(line: string): Bonus & { convert?: Conversion }
 export const nourishmentOf = (build: Build, gear: GearFile): Upgrade[] => (build.mode === 'pvp' ? []
   : [gear.food.find((f) => f.id === build.gear.food), gear.utility.find((u) => u.id === build.gear.utility)].filter((x) => x !== undefined))
 
+export const setCore = (build: Build, core: number | null): Build => withGear(build, { core })
+
+/** The jade bot core that counts: it gives no vitality in PvP or WvW (English wiki, Jade Bot, read on 2026-12-30). */
+export const coreOf = (build: Build, gear: GearFile): Upgrade | undefined =>
+  (build.mode === 'pve' ? gear.cores.find((c) => c.id === build.gear.core) : undefined)
+
 /** Dragon's Revelry Starcake: the game doesn't count its points for conversions (English wiki, Gain X Based on Y, read on 2026-12-28). */
 const NOT_CONVERTED = 43550
 
@@ -664,6 +670,8 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
   }
   if (mode === 'pvp') add(gear.pvp?.amulets.find((a) => a.id === build.pvp.amulet)?.attributes)
   else for (const { id, count } of fitting(build.gear.infusions, infusionRoom(profession, build, set))) add({ [id]: count * INFUSION_POINTS })
+
+  for (const { attribute, modifier } of coreOf(build, gear)?.attributes ?? []) add({ [attribute]: modifier })
 
   const [runes, upgrades, sigilsOf] = mode === 'pvp'
     ? [[{ id: build.pvp.rune, count: RUNES }], gear.pvp, build.pvp.sigils] as const

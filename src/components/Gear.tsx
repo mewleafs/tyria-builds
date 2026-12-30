@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import type { Stat, Upgrade } from '../../scripts/data/types.ts'
 import { viewOf, type Build, type Profession } from '../game.ts'
 import {
-  addCount, ARMOUR, BREATHER, copyToPart, countOf, findSlot, fitting, INFUSION_POINTS, infusionLimit, INFUSIONS, isExotic, isTrinket, parseNourishment, partOf, PLACES,
-  replaceCount, runeAt, RUNES, setAllStats, setCount, setExotic, setInfusions, setNourishment, setRelic, setRunes, setSigil, setStat, statOptions, TRINKETS, weaponPieces,
+  addCount, ARMOUR, BREATHER, copyToPart, coreOf, countOf, findSlot, fitting, INFUSION_POINTS, infusionLimit, INFUSIONS, isExotic, isTrinket, parseNourishment, partOf, PLACES,
+  replaceCount, runeAt, RUNES, setAllStats, setCore, setCount, setExotic, setInfusions, setNourishment, setRelic, setRunes, setSigil, setStat, statOptions, TRINKETS, weaponPieces,
   WEIGHTS, type Count, type Piece,
 } from '../gear.ts'
 import { say, t } from '../i18n.ts'
@@ -39,7 +39,7 @@ type Selection =
   | { kind: 'weapon'; underwater: boolean; set: number; place?: string }
   | { kind: 'rune' | 'infusion'; index: number }
   | { kind: 'sigil'; underwater: boolean; set: number; index: number }
-  | { kind: 'relic' | Nourishment }
+  | { kind: 'relic' | 'core' | Nourishment }
 
 export const statName = (stat: Stat) => nameOfStat(stat.name)
 export const shortName = (upgrade: Upgrade) => upgradeName(upgrade.name)
@@ -74,6 +74,7 @@ export function Gear(props: Props) {
   const same = (other: Selection) => JSON.stringify(other) === JSON.stringify(selection) && (!narrow || sheet)
   const nameOf = (list: Upgrade[], id: number | null) => list.filter((u) => u.id === id).map(shortName)
   const relic = gear.relics.find((r) => r.id === build.gear.relic)
+  const core = gear.cores.find((c) => c.id === build.gear.core)
   const runes = build.gear.runes.flatMap(({ id, count }, index) => Array.from({ length: count }, () => ({ id, index })))
   const runeOn = (i: number) => (
     <Gem
@@ -200,6 +201,15 @@ export function Gear(props: Props) {
               />
             )
           })}
+          <Item
+            name={core?.name ?? capital(kindName('core'))}
+            icon={core?.icon}
+            plain
+            label={core && (coreOf(build, gear) ? coreText(core) : onlyPve())}
+            on={same({ kind: 'core' })}
+            dim={build.mode !== 'pve'}
+            onClick={() => select({ kind: 'core' })}
+          />
         </section>
         <section>
           <h2>{t('Bajo el agua', 'Underwater')}</h2>
@@ -262,7 +272,7 @@ const titleOf = (s: Selection): string => {
     case 'rune': return t('Runas', 'Runes')
     case 'infusion': return t('Infusiones', 'Infusions')
     case 'sigil': return t(`Sello ${s.index + 1} del ${setName(s.underwater, s.set).toLowerCase()}`, `Sigil ${s.index + 1} of ${setName(s.underwater, s.set).toLowerCase()}`)
-    case 'relic': case 'food': case 'utility': return capital(kindName(s.kind))
+    case 'relic': case 'core': case 'food': case 'utility': return capital(kindName(s.kind))
   }
 }
 
@@ -306,9 +316,14 @@ export function nourishmentNote({ bonuses = [], onlyWvw }: Upgrade, mode: Mode):
     : t('En los atributos solo cuentan los puntos que da siempre.', 'The attributes only count the points it always gives.')
 }
 
-type Kind = 'rune' | 'sigil' | 'relic' | Nourishment
+const onlyPve = () => t('Solo cuenta en PvE', 'Only counts in PvE')
+/** "+235 Vitalidad". */
+export const coreText = ({ attributes = [] }: Upgrade) => gainText(Object.fromEntries(attributes.map((a) => [a.attribute, a.modifier])))
+
+type Kind = 'rune' | 'sigil' | 'relic' | 'core' | Nourishment
 export const kindName = (kind: Kind) => ({
   rune: t('runa', 'rune'), sigil: t('sello', 'sigil'), relic: t('reliquia', 'relic'), food: t('comida', 'food'), utility: t('mejora', 'enhancement'),
+  core: t('núcleo de robot de jade', 'jade bot core'),
 })[kind]
 
 export function Gem({ upgrade, kind, at, on, onClick }: {
@@ -384,6 +399,8 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
     }
     case 'relic':
       return <Upgrades key="relic" kind="relic" options={gear.relics} value={build.gear.relic} note={relicNote(gear, build.mode, build.gear.relic)} onPick={(id) => onChange(setRelic(build, id))} />
+    case 'core':
+      return <Upgrades key="core" kind="core" options={gear.cores} value={build.gear.core} note={build.mode === 'pve' ? undefined : `${onlyPve()}.`} onPick={(id) => onChange(setCore(build, id))} />
     case 'food':
     case 'utility': {
       const { kind } = selection
@@ -534,10 +551,10 @@ export function Upgrades({ kind, single = kind !== 'rune', options, value, note,
       )}
       <Options
         stay={!single}
-        search={t(`Buscar ${kindName(kind)} por nombre o efecto`, `Search ${kindName(kind)}s by name or effect`)}
+        search={kind === 'core' ? undefined : t(`Buscar ${kindName(kind)} por nombre o efecto`, `Search ${kindName(kind)}s by name or effect`)}
         columns={2}
         groups={groups.map(({ title, options }) => ({
-          title, options: options.sort(byName(shortName)).map((o) => ({ value: o.id, name: shortName(o), icon: o.icon, sub: upgradeText(o) })),
+          title, options: (kind === 'core' ? options : options.sort(byName(shortName))).map((o) => ({ value: o.id, name: shortName(o), icon: o.icon, sub: upgradeText(o) })),
         }))}
         value={value}
         onPick={(id) => onPick(id as number)}

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { Upgrade } from '../../scripts/data/types.ts'
 import { useLayer } from '../back.ts'
 import type { Build, Profession } from '../game.ts'
-import { ARMOUR, BREATHER, findSlot, isExotic, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
+import { ARMOUR, BREATHER, coreOf, findSlot, isExotic, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
 import { say, t } from '../i18n.ts'
 import { ATTRIBUTE_ICONS } from '../icons.ts'
 import { now as nowOf, type Cell, type Now } from '../now.ts'
@@ -11,7 +11,7 @@ import type { Play } from '../state.ts'
 import { attunedTo, capital, legendName, petName, weapon } from '../words.ts'
 import { Attributes } from './Attributes.tsx'
 import { whoIs } from './Character.tsx'
-import { exoticText, infusionText, kindName, shortName, statName } from './Gear.tsx'
+import { coreText, exoticText, infusionText, kindName, shortName, statName } from './Gear.tsx'
 import { Plain, weaponName } from './Hud.tsx'
 import { Logo } from './Logo.tsx'
 import { amuletName } from './PvpGear.tsx'
@@ -210,7 +210,8 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
     const chosen = find(gear[kind], view.gear[kind])
     return chosen ? [<Line key={kind} icons={[chosen.icon]} name={capital(kindName(kind))} text={chosen.name} />] : []
   })
-  const hasLines = runes.length > 0 || relic || infusions || own.length > 0 || eaten.length > 0
+  const core = coreOf(view, gear)
+  const hasLines = runes.length > 0 || core || relic || infusions || own.length > 0 || eaten.length > 0
   if (!groups.length && !hasLines) return null
   return (
     <section className="sheet clean-gear" aria-label={t('Equipo', 'Gear')}>
@@ -227,6 +228,7 @@ function GearList({ profession, gear, view }: { profession: Profession; gear: Al
           {infusions && <Line icons={[ATTRIBUTE_ICONS[view.gear.infusions[0].id]]} name={t('Infusiones', 'Infusions')} text={infusions} />}
           {own}
           {eaten}
+          {core && <Line icons={[core.icon]} name={coreText(core)} text={core.name} />}
         </ul>
       )}
     </section>

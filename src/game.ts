@@ -137,6 +137,8 @@ export interface Gear {
   food: number | null
   /** A sharpening stone, an oil, a crystal or a potion. One of these and one food last at the same time. */
   utility: number | null
+  /** The jade bot's, for its vitality. */
+  core: number | null
 }
 
 /** The gear that PvP uses in place of the character's own. */
@@ -164,7 +166,7 @@ const { sigils: NO_SIGILS, ...EMPTY_LAND } = emptyLoadout()
 export const emptyBuild = (): Build => ({
   specs: [null, null, null],
   ...EMPTY_LAND,
-  gear: { stats: {}, exotic: [], runes: [], infusions: [], sigils: NO_SIGILS, relic: null, food: null, utility: null },
+  gear: { stats: {}, exotic: [], runes: [], infusions: [], sigils: NO_SIGILS, relic: null, food: null, utility: null, core: null },
   mode: 'pve',
   pvp: { amulet: null, rune: null, sigils: NO_SIGILS, relic: null },
   water: emptyLoadout(),

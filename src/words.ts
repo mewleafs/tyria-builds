@@ -199,7 +199,7 @@ export const statName = (name: string) => capital(name.replace(/^de /i, ''))
 
 /** What is left of "Runa superior del erudito", "Superior Sigil of Force" or "Relic of the Thief". */
 export const upgradeName = (name: string) => capital(
-  name.replace(/^(Runa|Sello|Reliquia) (superior )?(del? (la |las |los |el )?)?|^(Superior )?(Rune|Sigil|Relic) of (the )?/i, '') || name)
+  name.replace(/^(Runa|Sello|Reliquia) (superior )?(del? (la |las |los |el )?)?|^(Superior )?(Rune|Sigil|Relic) of (the )?|^(Núcleo de robot de jade|Jade Bot Core): /i, '') || name)
 
 /** Adds up what six runes repeat: "+25 de potencia" and "+50 de potencia" read as "+75 de potencia". */
 export function sumUp(bonuses: string[]): string[] {

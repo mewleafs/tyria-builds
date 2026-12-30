@@ -186,6 +186,8 @@ export interface GearFile {
   food: Upgrade[]
   /** Sharpening stones, oils, crystals and potions, which the game calls enhancements. */
   utility: Upgrade[]
+  /** Jade bot cores, the best one first. Their only attribute is vitality. */
+  cores: Upgrade[]
 }
 
 export interface Output {

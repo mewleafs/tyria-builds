@@ -192,7 +192,7 @@ function fill(p: Profession): Build {
     gear: {
       stats: Object.fromEntries(PLACES.map((place, i) => [place, gear.stats[i % 12].id])), exotic: ['Coat'],
       runes: upgrades(gear.runes, 6).map((id) => ({ id, count: 1 })), infusions: INFUSIONS.slice(0, 8).map((id) => ({ id, count: 2 })),
-      sigils: [[a, b], [c, d]], relic: gear.relics[0].id, food: gear.food[0].id, utility: gear.utility[0].id,
+      sigils: [[a, b], [c, d]], relic: gear.relics[0].id, food: gear.food[0].id, utility: gear.utility[0].id, core: gear.cores[0].id,
     },
   })
 }
@@ -242,7 +242,7 @@ test('every ID of the data fits in a link', async () => {
   const fit = (bits: number, records: Iterable<{ id: number }>) => {
     for (const { id } of records) assert.ok(id > 0 && id < 2 ** bits, `${id} needs more than ${bits} bits`)
   }
-  fit(18, [...gear.runes, ...gear.sigils, ...gear.relics, ...gear.food, ...gear.utility, ...pvp.runes, ...pvp.sigils])
+  fit(18, [...gear.runes, ...gear.sigils, ...gear.relics, ...gear.food, ...gear.utility, ...gear.cores, ...pvp.runes, ...pvp.sigils])
   fit(12, gear.stats)
   fit(8, pvp.amulets)
   for (const p of professions) {
