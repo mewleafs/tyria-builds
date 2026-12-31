@@ -168,8 +168,8 @@ On a wide screen: a slim top row (logo, character, tabs, actions), then the open
 | Over 110rem | The page stops growing and stays in the middle; only the background of the skill bar goes on to the edges. |
 | 80rem and up | Everything in one row, with the attributes always in sight. The plates' weapon icons show from 96rem. Up to 92rem the attributes take 17rem, the gear's side columns 14.5rem, and the traits' names are a step smaller. |
 | Under 36rem high, 56 to 80rem wide (200% zoom) | The skill bar goes with the page instead of staying at the bottom. |
-| Under 48rem high, from 56rem wide | A lower skill bar and tighter trait rows. |
-| Under 45.5rem high, from 80rem wide | Strips of 7.5rem, so that the three show. Up to three F keys have their names beside them. |
+| Under 51rem high, from 56rem wide | A lower skill bar and tighter trait rows. |
+| Under 47rem high, from 80rem wide | Strips of 7.5rem, so that the three show. Up to three F keys have their names beside them. |
 | Under 80rem | The attributes go above the sheet in three columns; the plates go over the skills. |
 | 56rem and up, with a finger | Buttons, segments and gems of 2.5rem. |
 | Under 67rem | The line under the wordmark goes. |
@@ -234,14 +234,19 @@ A raised number is green, with the icon of what raises it beside its name, which
 
 The title has a dotted underline when the number of some trait isn't sure, and says which on hover.
 
-### Boons and special effects
-Icons without names over the utility skills, as in the game: special effects on top, boons below. A row fits the twelve boons, except on a phone, where they split into even rows, and there is always room for two rows, so that the bar doesn't move.
+### Boons, special effects and conditions
+Icons without names over the utility skills, as in the game: special effects on top, then boons, and below them the conditions that the build inflicts, in the game's own red. A row fits the twelve boons, except on a phone, where they split into even rows, and there is always room for three rows, so that the bar doesn't move. Conditions keep one order, the five that hurt first. With more than twelve, their icons shrink to stay in one row.
 - **The build gives it:** full colour. **Only the group could:** grey and dim, and only if it changes the attributes and the build has a weapon or a skill.
 - **Active:** a green ring, with the stacks of might in the corner. Hovered or open: a gold ring.
 
 Hovering sums up what gives one; a click opens a chooser panel. A boon that changes the attributes has its switch at the top, with a slider for might. Then each source: name and place, trigger, who gets it and how often, and at the right the amount, "8 s → 12 s", with the better one and its reason in green.
 
+A condition that hurts says at the top what each stack does every second with the attributes of now, and under it the traits that change it. There is no total: it would depend on the fight.
+
 **Lit:** while a boon is hovered or its panel is open, the traits, skills and gear that give it have a green ring and glow. What gives it can be out of sight: then the buttons that lead there have a dashed ring in light blue, without a glow, such as the other weapon set, an attunement, a kit, a form, a legend, a key with a list, or the "Rasgos" or "Equipo" tab. Green wins when a button does both. The text of each source says the way too, such as "Símbolo de presteza (Báculo, set 2)". Nothing moves.
+
+### Downed
+"Abatido", over the switch of land and water, puts the profession's four downed skills in the weapon bar, and the same button takes them away. Meanwhile the keys and the other skills are dimmed, since they can't be used. Boons, conditions and attributes stay as they were.
 
 ### Details
 A box on hover, after 150 ms (none between neighbours), or on keyboard focus. After a click it waits for the pointer to move. It closes with what it is about, and doesn't open over a chooser that a click has just opened. It goes beside an open chooser when there is room, and over what is in the skill bar, so that it doesn't cover its neighbours. On touch, a bottom sheet for what isn't a chooser: a tap never changes the build, and what a click would do is a button at the foot of the sheet ("Elegir", "Quitar de la build", "Usar"). Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it, and so does the button at the foot ("Pasar a …"). The mech's key has the mech's attributes in a second column, below the rest on a phone.

@@ -9,11 +9,18 @@ import { BY_TRAIT, isUnlocked, type Build, type Profession, type Skill } from '.
 export const IN_A_STATE = new Set([
   44241, 39959, 40184, 69389, 71800, // The mirage's ambushes
   13129, 13126, 13115, 30210, 63314, 73005, 72924, 44087, 69316, // The thief's stealth attacks
+  13138, // The one while downed
   63335, 63208, 63197, 63131, // An unleashed untamed's hammer
 ])
 
 /** What a trait puts in a skill's place: the build has one or the other. */
 export const IN_ITS_PLACE = new Set(Object.values(BY_TRAIT).map(({ skill }) => skill))
+
+/** What a skill does with the same press, under a name of its own: the cannon of Overclock Signet, and against a foe that is farther away. */
+export const SAME_PRESS = new Set([63374, 72920, 72931])
+
+/** The version of a skill for another off hand: the build has one or the other. */
+export const FOR_ANOTHER_HAND = new Set([71864, 63267])
 
 /**
  * The data links a skill in the same way to what isn't its next step. Checked against the English wiki, which says which
@@ -22,10 +29,10 @@ export const IN_ITS_PLACE = new Set(Object.values(BY_TRAIT).map(({ skill }) => s
 const NOT_A_STEP = new Set([
   ...IN_A_STATE,
   ...IN_ITS_PLACE,
-  72920, 72931, // The same key against a foe that is farther away
-  71864, 63267, // The version for another off hand
+  ...SAME_PRESS,
+  ...FOR_ANOTHER_HAND,
   62528, 62618, 62857, // What the skill leaves behind, or an internal one
-  62729, 63374, 10623, // Skills that have their own key
+  62729, 10623, // Skills that have their own key
   62680, 62702, 62796, 62941, 62687, // The vindicator's other half, which has its own switch (F3)
 ])
 

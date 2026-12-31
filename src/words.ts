@@ -57,6 +57,20 @@ export const finder = (words: Record<string, Pair>) => {
 /** The boon that a fact's `status` names, if it's one. */
 export const boonId = finder(BOONS)
 
+/** Conditions, in the same way: the ones that hurt first. */
+const CONDITIONS: Record<string, Pair> = {
+  Bleeding: ['Hemorragia', 'Bleeding'], Burning: ['Quemadura', 'Burning'], Confusion: ['Confusión', 'Confusion'],
+  Poisoned: ['Envenenado', 'Poisoned'], Torment: ['Tormento', 'Torment'], Blinded: ['Cegado', 'Blinded'], Chilled: ['Congelado', 'Chilled'],
+  Crippled: ['Incapacitado', 'Crippled'], Fear: ['Miedo', 'Fear'], Immobile: ['Inmóvil', 'Immobile'], Slow: ['Lentitud', 'Slow'],
+  Taunt: ['Provocación', 'Taunt'], Vulnerability: ['Vulnerabilidad', 'Vulnerability'], Weakness: ['Debilidad', 'Weakness'],
+}
+export const CONDITION_IDS = Object.keys(CONDITIONS)
+export const condition = (id: string) => say(CONDITIONS[id])
+/** The condition that a fact's `status` names, if it's one. */
+export const conditionId = finder(CONDITIONS)
+/** What `LASTING` calls a condition. */
+export const lastingOf = (condition: string) => (({ Poisoned: 'Poison', Chilled: 'Chill', Crippled: 'Cripple' } as Record<string, string>)[condition] ?? condition)
+
 /** What runes and sigils make last longer, as their texts call it. */
 const LASTING: Record<string, Pair> = {
   Condition: ['condición', 'condition'], Boon: ['bendición', 'boon'],

@@ -72,7 +72,9 @@ export function litBy(profession: Profession, build: Build, play: Play, tab: str
 
   // Gear has its own tab, and a legend is on its plate all the time.
   const others = [...sources.filter(isGear).map((s) => s.name), ...profession.legends.map((l) => profession.skills.get(l.swap)!.name)]
-  const left = new Set([...names].filter((name) => !traits.has(name) && !others.includes(name)))
+  // A skill can have the name of the trait that brings it, such as Dhuumfire.
+  const own = new Set(sources.filter((s) => s.kind === 'skill').map((s) => s.name))
+  const left = new Set([...names].filter((name) => own.has(name) || (!traits.has(name) && !others.includes(name))))
   const seen = new Set([place(play)])
   let next: { play: Play; way: Way[] }[] = [{ play, way: [] }]
   for (let i = 0; i <= MOST_CLICKS && next.length && left.size; i++) {

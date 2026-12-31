@@ -371,7 +371,7 @@ export function App() {
     power: now.totals.attributes.Power,
     mech: now.mech,
     traitName: (id) => profession.traits.get(id)?.name ?? '',
-    strength: (info) => strengthOf(profession, now.view, gear, play.set, info as { slot?: unknown }),
+    strength: (info) => strengthOf(profession, now.view, gear, play.set, info),
     lit: (sources) => litBy(profession, build, play, shownView, sources),
   } : null), [profession, build, now, gear, play, shownView])
 

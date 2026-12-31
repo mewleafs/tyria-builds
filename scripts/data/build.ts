@@ -5,6 +5,7 @@ import { buildNourishment, isNourishment, type Dishes } from './nourishment.ts'
 import type {
   ApiItem, ApiSkill, ApiStat, Fact, GearFile, Output, ProfessionFile, Raw, Slot, Stat, Upgrade,
 } from './types.ts'
+import { downedIds } from '../../src/downed.ts'
 import { UNLINKED } from './unlinked.ts'
 
 type Labels = Record<string, string>
@@ -96,6 +97,7 @@ function buildProfession(raw: Raw, id: string, labels: Labels, lang: Lang): Prof
     ...(races ?? []).flatMap((r) => r.skills),
     ...traits.flatMap((t) => (t.skills ?? []).map((s) => s.id)),
     ...(UNLINKED[id] ?? []),
+    ...downedIds(id),
   ]
   return {
     profession,

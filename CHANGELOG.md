@@ -4,6 +4,9 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 
 ## 2026-12-31
 
+- The conditions that a build inflicts, in a row of their own under the boons: what gives each one, where it is, what triggers it, its stacks and its time with the build's own expertise and traits. For the ones that hurt, also the damage of each stack with the attributes of now, moving or still for torment, and the traits that change it. Skills, traits, combos, relics, sigils and food count, and what goes on yourself doesn't. Looking at one marks where it comes from, as with the boons.
+- Downed skills, with the "Abatido" button beside land and water: the four of each profession, on land and underwater, and the thief's other one while invisible. Their conditions don't count for the build, and the clean view doesn't show them.
+- With the bar a bit taller, the traits still fit in the same windows as before.
 - The mech's attributes, in the details of its key (F4) with Mechanist chosen: power, precision, toughness, vitality, health, critical chance, ferocity, critical damage, condition damage, expertise, concentration and healing power. They follow the gear, the traits and the game mode, and what a trait raises is green and says which one.
 - Looking at a boon now also marks where it is when its button isn't in sight. Green, as before: this gives it. Dashed light blue: what gives it is inside or behind this, such as the other weapon set, an attunement, a kit, a shroud, a legend, or the "Rasgos" or "Equipo" tab. Each source says the way there, such as "Símbolo de presteza (Báculo, set 2)".
 - Which expansions a build needs, beside its mode, and what asks for each one: elite specializations, weapons, revenant, relics, pets, and as a note apart the combinations of attributes. The clean view says it too, and on a phone it's in "Menú".
@@ -14,7 +17,7 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 - The boons and conditions that a trait adds to a skill are the ones of the game mode, also where only one mode has them, such as Cloudburst, Shadestep, Life of the Party and Martial Cadence.
 - Skills that a trait changes for another one show the new one, such as Glacial Blow's, and only count with the trait. A necromancer without an elite specialization has the right shroud skills underwater.
 - 56 of the elementalist's weapon skills, such as Healing Rain, say their attunement, which the API leaves out.
-- `npm run data` compares both languages: the API gives about ten skills another kind, slot or specialization in one than in the other, and now both keep the same.
+- `npm run data` compares both languages: the API gives about ten skills another kind, slot or specialization in one than in the other, and now both keep the same. The same goes for each profession's list of skills, which on 2026-12-31 came without the revenant's Reaver's Rage in Spanish.
 
 ## 2026-12-30
 

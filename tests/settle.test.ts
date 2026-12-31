@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { settle } from '../scripts/data/settle.ts'
-import type { ApiSkill } from '../scripts/data/types.ts'
+import { settle, settleProfession } from '../scripts/data/settle.ts'
+import type { ApiProfession, ApiSkill } from '../scripts/data/types.ts'
 
 const skill = (fields: object) => ({ id: 1, name: 'x', ...fields }) as unknown as ApiSkill
 const settled = (es: object, en: object, old?: object) => settle({ es: [skill(es)], en: [skill(en)] }, old ? [skill(old)] : [])
@@ -29,6 +29,13 @@ test('of two answers, the one that was saved stays', () => {
 test('the same list in another order is no change', () => {
   const { skills, lines } = settled({ transform_skills: [1, 2, 3] }, { transform_skills: [3, 1, 2] }, { transform_skills: [2, 3, 1] })
   assert.deepEqual([(skills.es[0] as never as { transform_skills: number[] }).transform_skills, lines], [[2, 3, 1], []])
+})
+
+test('a skill that one language leaves out of the profession stays in both, in its place', () => {
+  const list = (...ids: number[]) => ({ skills: ids.map((id) => ({ id, slot: 'Utility', type: 'Utility' })) }) as unknown as ApiProfession
+  const kinds = [1, 2, 3, 4, 5].map((id) => ({ id, type: id === 5 ? 'Weapon' : 'Utility' })) as unknown as ApiSkill[]
+  const { es, en } = settleProfession({ es: list(2, 3, 5), en: list(1, 2, 4, 3) }, kinds)
+  assert.deepEqual([es.skills.map((s) => s.id), en.skills.map((s) => s.id)], [[1, 2, 4, 3], [1, 2, 4, 3]])
 })
 
 test('the saved skills are the same in both languages', async () => {

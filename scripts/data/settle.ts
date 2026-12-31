@@ -47,8 +47,16 @@ export function settle(skills: Record<Lang, ApiSkill[]>, previous: ApiSkill[] = 
   return { skills: { es: settled(skills.es), en: settled(skills.en) }, lines }
 }
 
-/** A profession lists its skills with their kind, so it leaves out the ones that ended up being of another. */
-export function settleProfession(profession: ApiProfession, skills: ApiSkill[]): ApiProfession {
+/**
+ * Gives both languages the same list of a profession's skills, which some days lacks one in one of them. The list has their
+ * kind, so it leaves out the ones that ended up being of another.
+ */
+export function settleProfession(profession: Record<Lang, ApiProfession>, skills: ApiSkill[]): Record<Lang, ApiProfession> {
   const types = new Map(skills.map((s) => [s.id, s.type]))
-  return { ...profession, skills: profession.skills.filter(({ id, type }) => (types.get(id) ?? type) === type) }
+  const [list, other] = [profession.es, profession.en].map((p) => p.skills.filter(({ id, type }) => (types.get(id) ?? type) === type))
+  // What only the other one has goes after the same skill as there.
+  other.forEach((skill, i) => {
+    if (!list.some((s) => s.id === skill.id)) list.splice(list.findIndex((s) => s.id === other[i - 1]?.id) + 1, 0, skill)
+  })
+  return { es: { ...profession.es, skills: list }, en: { ...profession.en, skills: list } }
 }

@@ -3,10 +3,10 @@
 
 import type { Fact } from '../scripts/data/types.ts'
 import { say, type Pair } from './i18n.ts'
-import { BOON_ICONS } from './icons.ts'
+import { BOON_ICONS, CONDITION_ICONS } from './icons.ts'
 import type { Mode } from './modes.ts'
 import type { Event } from './triggers.ts'
-import { boon as boonName, boonId, finder } from './words.ts'
+import { boon as boonName, boonId, condition as conditionName, finder } from './words.ts'
 
 // Special effects. Every timed effect of the data that isn't a boon or a condition counts as one, known by its own
 // name in the language in use, except these.
@@ -148,7 +148,8 @@ type Every = number | [number, number, number]
 export interface GearGift {
   gives: Record<string, Given>
   cooldown?: Every
-  who: 'self' | 'group'
+  /** Nobody of yours, for conditions. */
+  who?: 'self' | 'group'
   /** The percentage of times that it happens, when it isn't every time. */
   chance?: number
   /** What happens to trigger it. Without this, it needs something of the build (`GEAR_NEEDS` in src/boons.ts). */
@@ -238,16 +239,16 @@ export function giftFacts({ gives, cooldown }: GearGift, mode: Mode): Fact[] {
   ]
 }
 
-/** How a boon or a shared effect is written in a fact. */
+/** How a boon, a condition or a shared effect is written in a fact. */
 export const factOf = (id: string) => (SHARED[id]
   ? { status: say(SHARED[id].name), icon: SHARED[id].icon, description: say(SHARED[id].description) }
-  : { status: boonName(id), icon: BOON_ICONS[id] })
+  : CONDITION_ICONS[id] ? { status: conditionName(id), icon: CONDITION_ICONS[id] } : { status: boonName(id), icon: BOON_ICONS[id] })
 
 // What the API leaves out
 
 /**
- * The boons and shared effects of the few records where the API has an empty list, a fact of the type `BuffArray`. From
- * the English wiki, read on 2026-12-28. Null in the modes that don't have one. The conditions of some of them stay out.
+ * The boons, conditions and shared effects of the few records where the API has an empty list, a fact of the type
+ * `BuffArray`. From the English wiki, read on 2026-12-28, and the conditions on 2026-12-31. Null in the modes that don't have one.
  */
 type Listed = Record<string, Given | [[number, number] | null, [number, number] | null, [number, number] | null]>
 const LISTED: Record<number, Listed> = {
@@ -255,7 +256,8 @@ const LISTED: Record<number, Listed> = {
   44612: { Quickness: inModes([1, 6], [1, 4]), Fury: [1, 6], Swiftness: [1, 6] }, // Fervent Stance
   76687: { Might: [2, 8], Fury: [1, 1] }, // Daring Advance
   2330: { Alacrity: [[1, 4], null, null], Might: [null, [1, 8], [1, 8]], Fury: [null, [1, 5], [1, 5]] }, // Resplendent Weaponry
-  80210: { Protection: [1, 3], Regeneration: [1, 3], Swiftness: [1, 5] }, // Detonate Chaos
+  80210: { Protection: [1, 3], Regeneration: [1, 3], Swiftness: [1, 5], Weakness: [1, 3], Crippled: [1, 3], Confusion: inModes([6, 6], [4, 5]) }, // Detonate Chaos
+  76503: { Burning: [[1, 3], [1, 4], [1, 6]], Torment: [[4, 3], [3, 4], [4, 6]], Poisoned: [[1, 3], [1, 4], [1, 6]] }, // Unyielding Impact
   ...Object.fromEntries([76602, 76647].map((id): [number, Listed] => // Innervate Preservation
     [id, { Aegis: [[1, 3], null, null], Resistance: [[1, 4], null, null], Stability: inModes([5, 5], [2, 3]) }])),
   ...Object.fromEntries([77003, 77050].map((id): [number, Listed] => [id, { Might: inModes([8, 10], [4, 8]), Fury: [1, 5] }])), // Innervate Anguish

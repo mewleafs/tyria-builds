@@ -1,19 +1,20 @@
 import { useMemo } from 'react'
 import type { Amount, Source } from '../boons.ts'
 import type { Profession } from '../game.ts'
-import { amountText, boonText, reasonText, restText, strengthOf, whyText } from '../gain-text.ts'
+import { amountText, boonText, changeText, harmText, reasonText, restText, strengthOf, whyText } from '../gain-text.ts'
 import { MAX_STACKS, MIGHT } from '../gear.ts'
 import { t } from '../i18n.ts'
-import { BOON_ICONS } from '../icons.ts'
-import type { Now } from '../now.ts'
+import { BOON_ICONS, CONDITION_ICONS } from '../icons.ts'
+import type { Inflicted, Now } from '../now.ts'
 import type { Play } from '../state.ts'
-import { boon as boonName, byName, capital, percent } from '../words.ts'
+import { boon as boonName, byName, capital, lastingOf, percent } from '../words.ts'
 import { Popover } from './Popover.tsx'
-import { boonInfo, GameText, useDetails, useLight, type Info } from './Tooltip.tsx'
+import { boonInfo, conditionInfo, GameText, useDetails, useLight, type Info } from './Tooltip.tsx'
 
 /**
  * Everything the build gives, as icons over the skills: special effects, then boons, with the ones that only your
- * group could give dimmed if they change the attributes, once there is a weapon or a skill to compare them with. A hover sums each one up; a click opens everything about it.
+ * group could give dimmed if they change the attributes, once there is a weapon or a skill to compare them with, and then
+ * the conditions that it inflicts. A hover sums each one up; a click opens everything about it.
  */
 export function Gains({ profession, now, play, onPlay }: {
   profession: Profession
@@ -21,7 +22,7 @@ export function Gains({ profession, now, play, onPlay }: {
   play: Play
   onPlay: (play: Play) => void
 }) {
-  const { gives, effects, counting, view } = now
+  const { gives, effects, conditions, counting, view } = now
   const started = view.weapons.some(({ main, off }) => main || off) || [...view.skills, ...view.legends].some((id) => id !== null)
   const shown = started ? counting : counting.filter((id) => play.boons[id])
   const boons = [...new Set([...gives.keys(), ...shown])].sort(byName(boonName))
@@ -55,6 +56,17 @@ export function Gains({ profession, now, play, onPlay }: {
           )
         })}
       </ul>
+      {conditions.length > 0 && (
+        <ul className="conditions" aria-label={t('Condiciones', 'Conditions')}>
+          {conditions.map((condition) => (
+            <li key={condition.id}>
+              <Gain info={conditionInfo(condition)} icon={CONDITION_ICONS[condition.id]}>
+                <ConditionPanel profession={profession} now={now} condition={condition} />
+              </Gain>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -110,6 +122,30 @@ function Switch({ boon, stacks, onChange }: { boon: string; stacks: number; onCh
   )
 }
 
+function ConditionPanel({ profession, now, condition: { id, sources, harm, changes } }: { profession: Profession; now: Now; condition: Inflicted }) {
+  const text = useMemo(() => boonText(profession, id), [profession, id])
+  const longer = now.totals.durations.find((d) => d.id === lastingOf(id))?.value ?? now.totals.conditionDuration
+  return (
+    <>
+      {text && <p><GameText source={text} /></p>}
+      {harm && (
+        <ul className="stronger">
+          {harmText(harm).map((line, i) => <li key={i}>{i ? line : <b className={changes.length ? 'up' : undefined}>{line}</b>}</li>)}
+          {changes.map(({ id: by, name, icon, percent: more }) => (
+            <li key={by}><img src={icon} alt="" /><span>{name}<small className="up">{changeText(id, more)}</small></span></li>
+          ))}
+        </ul>
+      )}
+      <Longer value={longer} />
+      <Sources sources={sources} />
+    </>
+  )
+}
+
+const Longer = ({ value }: { value: number }) => (value > 0
+  ? <p className="hint">{t(`Tus atributos y equipo hacen que dure un ${percent(value)} más.`, `Your attributes and gear make it last ${percent(value)} longer.`)}</p>
+  : null)
+
 function BoonPanel({ profession, now, boon, sources }: { profession: Profession; now: Now; boon: string; sources?: Source[] }) {
   const text = useMemo(() => boonText(profession, boon), [profession, boon])
   const { total, by } = strengthOf(profession, now.view, boon, now.relic)
@@ -125,7 +161,7 @@ function BoonPanel({ profession, now, boon, sources }: { profession: Profession;
           ))}
         </ul>
       )}
-      {sources && longer > 0 && <p className="hint">{t(`Tus atributos y equipo hacen que dure un ${percent(longer)} más.`, `Your attributes and gear make it last ${percent(longer)} longer.`)}</p>}
+      {sources && <Longer value={longer} />}
       {sources ? <Sources sources={sources} /> : <p className="hint">{boonInfo(boon).description}</p>}
     </>
   )

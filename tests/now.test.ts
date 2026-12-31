@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { chainOf } from '../src/chains.ts'
-import { emptyBuild, fromView, setLegend, setRace, setSkill, setSpec, setVersion, setWeapon, skillOptions, toProfession, viewOf, weaponOptions, type Build } from '../src/game.ts'
+import { DOWNED } from '../src/downed.ts'
+import { emptyBuild, fromView, isLandOnly, setLegend, setRace, setSkill, setSpec, setVersion, setWeapon, skillOptions, toProfession, viewOf, weaponOptions, type Build } from '../src/game.ts'
 import { setExotic, WEIGHTS } from '../src/gear.ts'
 import { ATTRIBUTE_ICONS, BOON_ICONS } from '../src/icons.ts'
 import { attune, isDry, now, stepTo, strengthOf, swapTo, takeUnderwater, toggleForm } from '../src/now.ts'
@@ -319,4 +320,24 @@ test('a trait puts its own skill in the place of the usual one', () => {
   // It has its own skills underwater.
   assert.deepEqual(shroud(scepter, true), [10690, 10644, 10645, 10643, 19504])
   assert.deepEqual(shroud({ ...scepter, specs: line(50, 905) }, true), [24287, 10644, 10645, 10643, 19504])
+})
+
+test('a downed character has the four skills of its profession, on land and underwater, and they count for nothing', () => {
+  for (const p of professions) {
+    for (const underwater of [false, true]) {
+      const play = { ...newPlay(), underwater }
+      const [up, down] = [play, toggleForm(play, DOWNED)].map((x) => now(p, emptyBuild(), x, gear))
+      assert.deepEqual(down.bar.map((c) => c.skill?.slot), ['Downed_1', 'Downed_2', 'Downed_3', 'Downed_4', undefined], p.id)
+      assert.ok(down.bar.every(({ skill, chain }) => !chain && (!skill || !underwater || !isLandOnly(skill))), p.id)
+      assert.deepEqual([down.gives, down.conditions, down.totals, down.keys], [up.gives, up.conditions, up.totals, up.keys])
+      assert.equal(strengthOf(p, down.view, gear, 0, down.bar[0].skill!), 690.5)
+      assert.equal(down.form?.bars, p.id === 'Thief' && !underwater ? 2 : 1)
+    }
+  }
+  const p = get('Guardian')
+  const staff = setWeapon(p, emptyBuild(), 0, 'main', 'Staff')
+  const downed = toggleForm(newPlay(), DOWNED)
+  assert.equal(now(p, staff, toggleForm(downed, DOWNED), gear).bar[0].skill?.weapon_type, 'Staff')
+  assert.equal(now(p, staff, swapTo(downed, 0, now(p, staff, downed, gear).form), gear).form, null)
+  assert.deepEqual(names(look('Thief', emptyBuild(), { form: `${DOWNED}/1` }).bar).slice(0, 2), ['Cuchillo ponzoñoso', 'Escape sombrío'])
 })

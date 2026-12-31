@@ -70,10 +70,9 @@ const dishes = (async () => {
 for (const promise of [pvpItemsEn, amulets, reading, dishes]) promise.catch(() => {}) // Reported below, where they're awaited.
 const raw = await each((lang) => download(lang, lang === 'es' ? items : itemsEn)).catch(giveUp)
 const { skills, lines: unlike } = settle({ es: raw.es.skills, en: raw.en.skills }, previous.es && lists(previous.es).skills)
-for (const lang of LANGS) {
-  raw[lang].skills = skills[lang]
-  raw[lang].professions = raw[lang].professions.map((p) => settleProfession(p, skills[lang]))
-}
+for (const lang of LANGS) raw[lang].skills = skills[lang]
+const settledProfessions = raw.es.professions.map((es) => settleProfession({ es, en: raw.en.professions.find((p) => p.id === es.id)! }, skills.es))
+for (const lang of LANGS) raw[lang].professions = settledProfessions.map((p) => p[lang])
 const bonuses = await dishes.catch(giveUp)
 const next = await each((lang) => buildOutput({ ...raw[lang], dishes: bonuses[lang] }, lang))
 

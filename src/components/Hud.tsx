@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import {
   isTwoHanded, legendOptions, setLegend, setSkill, setVersion, setWeapon, skillOptions, weaponOptions, type Build, type Profession, type Skill, type WeaponSet,
 } from '../game.ts'
+import { DOWNED, downedName } from '../downed.ts'
 import { findSlot } from '../gear.ts'
 import { t } from '../i18n.ts'
 import { choiceOptions, petOptions, petSkill, setChoice, setPet } from '../mechanics.ts'
@@ -33,7 +34,7 @@ export interface HudProps {
 export function Hud(props: HudProps) {
   const { profession, now } = props
   return (
-    <section className="hud" tabIndex={-1} aria-label={t('Barra de habilidades', 'Skill bar')}>
+    <section className="hud" data-downed={now.form?.id === DOWNED || undefined} tabIndex={-1} aria-label={t('Barra de habilidades', 'Skill bar')}>
       {props.notice}
       <div className="hud-weapons">
         {[0, 1].map((set) => <WeaponPlate key={set} {...props} set={set} />)}
@@ -54,7 +55,10 @@ export function Hud(props: HudProps) {
       <div className="hud-side">
         {profession.legends.length > 0 && [0, 1].map((slot) => <LegendPlate key={slot} {...props} slot={slot} />)}
         {profession.pets.size > 0 && [0, 1].map((slot) => <PetPlate key={slot} {...props} slot={slot} />)}
-        <Environment {...props} />
+        <div className="where">
+          <Environment {...props} />
+          <Downed {...props} />
+        </div>
       </div>
     </section>
   )
@@ -202,7 +206,8 @@ export function WeaponOptions({ profession, gear, view, set, onView }: {
  */
 function FormPlate({ now: { form, forms }, play, onPlay }: HudProps) {
   const mark = useMark()
-  if (!form || form.slots) return forms ? <div className="plate form" role="status" /> : null
+  // Its own button is the way out of being downed.
+  if (!form || form.slots || (form.id === DOWNED && form.bars === 1)) return forms ? <div className="plate form" role="status" /> : null
   return (
     <div className="plate form" data-active="true" role="status">
       <span><Words>{form.name}</Words></span>
@@ -291,8 +296,15 @@ function PetPlate({ profession, now: { view }, play, onView, onPlay, slot }: Hud
   )
 }
 
+/** Shows what a downed character has, and goes back. */
+function Downed({ now: { form }, play, onPlay }: HudProps) {
+  return (
+    <button type="button" className="button downed" aria-pressed={form?.id === DOWNED} onClick={() => onPlay(toggleForm(play, DOWNED))}>{downedName()}</button>
+  )
+}
+
 export function Environment({ profession, build, play, onBuild, onPlay }: Pick<HudProps, 'profession' | 'build' | 'play' | 'onBuild' | 'onPlay'>) {
-  const go = (underwater: boolean) => onPlay({ ...inForm(play, null), underwater })
+  const go = (underwater: boolean) => onPlay({ ...inForm(play, play.form?.startsWith(DOWNED) ? DOWNED : null), underwater })
   if (build.mode === 'pvp') return null // Its maps have no underwater combat.
   const canCopy = play.underwater && isDry(build) && !isDry(takeUnderwater(profession, build))
   return (

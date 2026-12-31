@@ -2,12 +2,13 @@
 
 import type { Upgrade } from '../scripts/data/types.ts'
 import type { Amount, Source } from './boons.ts'
+import type { Harm } from './conditions.ts'
 import { STRONGER } from './effects.ts'
 import type { Build, Profession } from './game.ts'
 import { activeTraits, boonPower, MIGHT, type SituationGain } from './gear.ts'
 import { say, t } from './i18n.ts'
 import { EVENTS } from './triggers.ts'
-import { attunement, boon as boonName, boonId, describeFact, either, gainText, listed, parseText, percent, seconds } from './words.ts'
+import { attunement, boon as boonName, boonId, conditionId, describeFact, either, gainText, listed, parseText, percent, points, seconds } from './words.ts'
 
 /** What has to happen for a source to give it. `most` is how many names each list can have. */
 export function whyText({ on = [], skills = [], boons, combo, places = {} }: Source, most = Infinity): string | undefined {
@@ -53,16 +54,32 @@ export const namesOf = (sources: Source[]) => new Set(sources.flatMap((s) => [
   ...(s.combo ? [...s.combo.fields, ...s.combo.finishers] : []), ...s.amounts.flatMap((a) => (a.by ?? []).map((b) => b.name)),
 ]))
 
-/** What the game says that a boon does: some facts have another text or none, so the most common one. */
+/** What the game says that a boon or condition does: some facts have another text or none, so the most common one. */
 export function boonText(profession: Profession, boon: string): string | undefined {
   const times = new Map<string, number>()
   for (const { facts = [] } of [...profession.skills.values(), ...profession.traits.values()]) {
     for (const { status, description } of facts) {
-      if (description && boonId(status) === boon) times.set(String(description), (times.get(String(description)) ?? 0) + 1)
+      if (description && (boonId(status) ?? conditionId(status)) === boon) times.set(String(description), (times.get(String(description)) ?? 0) + 1)
     }
   }
   return [...times].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
+
+/** What each stack of a condition does: "145 de daño por segundo", and the other ways that some have of hurting. */
+export function harmText({ second, still, use, stacks }: Harm): string[] {
+  const each = stacks ? t(' por acumulación', ' per stack') : ''
+  return [
+    still === undefined ? t(`${points(second)} de daño por segundo${each}`, `${points(second)} damage per second${each}`)
+      : t(`${points(second)} de daño por segundo${each} si se mueve`, `${points(second)} damage per second${each} while moving`),
+    ...(still === undefined ? [] : [t(`${points(still)} si está quieto`, `${points(still)} while standing still`)]),
+    ...(use === undefined ? [] : [t(`${points(use)} cada vez que usa una habilidad`, `${points(use)} each time it uses a skill`)]),
+  ]
+}
+
+/** What a trait or sigil does to that: a percentage, or another formula. */
+export const changeText = (condition: string, percentage?: number) => (percentage ? t(`+${percent(percentage)} de daño`, `+${percent(percentage)} damage`)
+  : condition === 'Fear' ? t('Hace que cause daño', 'Makes it deal damage')
+    : t('El daño va según tu poder, y no según tu daño de condición', 'The damage goes by your power, not by your condition damage'))
 
 /** What a situation gives: "+10 % a todos los atributos", "−25 % de salud". */
 export function situationText({ points, critChance, all, health, conditionDuration }: SituationGain): string {

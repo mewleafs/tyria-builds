@@ -24,7 +24,7 @@ const skill = (p: Profession, name: string) => p.slotSkills.map((s) => p.skills.
 const lit = (p: Profession, build: Build, change: Partial<Play>, find: (s: Source) => boolean, tab = 'traits') => {
   const play = { ...newPlay(), ...change }
   const all = now(p, build, play, gear)
-  const found = [...all.gives.values(), ...all.effects.map((e) => e.sources)].flat().filter(find)
+  const found = [...all.gives.values(), ...all.effects.map((e) => e.sources), ...all.conditions.map((c) => c.sources)].flat().filter(find)
   assert.ok(found.length > 0)
   return { place: found[0].place, ways: [...litBy(p, build, play, tab, [found[0]]).ways].sort() }
 }
@@ -100,9 +100,9 @@ test('everything that gives something is in sight or has a way to it, on land an
         const play = { ...newPlay(), underwater }
         const all = now(p, build, play, gear)
         const here = inSight(p, barsOf(p, build, play)).names
-        for (const source of [...all.gives.values(), ...all.effects.map((e) => e.sources)].flat()) {
-          if (source.kind !== 'skill' || here.has(source.name)) continue
-          const found = litBy(p, build, play, 'traits', [{ ...source, amounts: [], skills: undefined }]).ways
+        for (const source of [...all.gives.values(), ...all.effects.map((e) => e.sources), ...all.conditions.map((c) => c.sources)].flat()) {
+          if (source.kind !== 'skill' || here.has(source.name) || source.skills?.some((name) => here.has(name))) continue
+          const found = litBy(p, build, play, 'traits', [{ ...source, amounts: [] }]).ways
           assert.ok(found.size > 0, `${p.id} ${spec.name}: ${source.name} (${source.place})`)
           ways++
         }

@@ -13,4 +13,5 @@ Only what is left to do. Whatever gets done moves to `CHANGELOG.md`.
 - [ ] Check in the game: the limits of the mech's attributes. The site stops what it reads of yours at 2500 power and precision and 1500 of the rest, so in PvE its power stops at 2250, in WvW at 1750, and its concentration with Channeling Conduits at 2250 in PvE (the wiki says 1500, from before that trait went up). gw2skills.net has no limits. Toughness and vitality have none on the site, since nobody has measured them
 - [ ] Check in the game: the mech's critical chance without precision or Jade Cannons. The site says 5 %, as the wiki does, and gw2skills.net 25 % in PvE and 30 % in WvW
 - [ ] Check in the game: that food, enhancements, the jade bot core and conversions reach the mech, and that might doesn't. gw2skills.net counts them all, and ArenaNet's notes leave out might
+- [ ] Check in the game, in PvE: how much a stack of bleeding does with Sharpshooter and only the base power. The site says 69, the wiki's 29 plus 4 % of power, but that 29 may already count some power
 - [ ] Show it to Spanish-speaking guilds

@@ -1,16 +1,19 @@
-// Which boons a build gives: a trait only counts with what triggers it.
+// Which boons a build gives and which conditions it inflicts: a trait only counts with what triggers it.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { boonSources, gainsOf, GEAR_NEEDS, NEEDS, NOT_GIVEN, type Extras, type Source } from '../src/boons.ts'
+import { CASTS, changesOf, everyIn, FROM_POWER, HARDER, harmOf, HARMS, inflictedBy, LONGER_CONDITIONS, NOT_INFLICTED, SELF } from '../src/conditions.ts'
 import { FOOD, gainId, giftFacts, isBetter, LONGER, NAMED_ALIKE, NAMED_APART, NOT_EFFECTS, ownEffects, RELICS, SHARED, SIGILS, STRONGER } from '../src/effects.ts'
 import { setLang } from '../src/i18n.ts'
+import { CONDITION_ICONS } from '../src/icons.ts'
+import type { Mode } from '../src/modes.ts'
 import { WHEN } from '../src/triggers.ts'
 import type { Fact } from '../scripts/data/types.ts'
 import { emptyBuild, toProfession, weaponSkills, type Build, type Profession } from '../src/game.ts'
 import { inMode } from '../src/live.ts'
 import { mechanics } from '../src/mechanics.ts'
-import { removesConditions, whoGets } from '../src/words.ts'
+import { condition, CONDITION_IDS, conditionId, removesConditions, whoGets } from '../src/words.ts'
 
 const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8'))
 const [gear, pvp, modes] = await Promise.all(['en/gear.json', 'pvp.json', 'modes.json'].map(read))
@@ -171,16 +174,20 @@ test('traits about movement and about removing conditions need a skill that does
   assert.ok(from(elixir, 'Regeneration', 520)?.skills?.includes('Elixir C'))
 })
 
-test('every rule is for a trait that the data still says gives boons, or triggers the ones that do', () => {
+const factsOf = (r: { facts?: Fact[]; traited_facts?: Fact[] }) => [...(r.facts ?? []), ...(r.traited_facts ?? [])]
+const inflicts = (f: Fact) => Boolean(conditionId(f.status)) && Number(f.duration) > 0
+
+test('every rule is for a trait that the data still says gives something, or triggers the ones that do', () => {
   const giving = new Set(english.flatMap((p) => [...p.traits.values()]
-    .filter((t) => [...(t.facts ?? []), ...(t.traited_facts ?? [])].some((f) => gainId(f)
-      || f.type === 'ComboFinisher' || (f.type === 'Number' && removesConditions(f.text)))).map((t) => t.id)))
+    .filter((t) => [...(t.facts ?? []), ...(t.traited_facts ?? [])].some((f) => gainId(f) || inflicts(f)
+      || f.type === 'ComboFinisher' || (f.type === 'Number' && removesConditions(f.text))) || CASTS[t.id]).map((t) => t.id)))
   assert.deepEqual([...Object.keys(NEEDS), ...Object.keys(WHEN)].map(Number).concat(NOT_GIVEN).filter((id) => !giving.has(id)), [])
 })
 
 test('every trait that gives something says what triggers it', () => {
   const silent = english.flatMap((p) => [...p.traits.values()].filter((t) => !NEEDS[t.id] && !WHEN[t.id] && !NOT_GIVEN.includes(t.id)
-    && [...(t.facts ?? []), ...(t.traited_facts ?? [])].some((f) => gainId(f) && !f.prefix && !isBetter(f))).map((t) => `${t.id} ${t.name}`))
+    && ((CASTS[t.id] && !CASTS[t.id].every((c) => c.needs))
+      || factsOf(t).some((f) => ((gainId(f) && !isBetter(f)) || (inflicts(f) && !NOT_INFLICTED.includes(t.id))) && !f.prefix))).map((t) => `${t.id} ${t.name}`))
   assert.deepEqual(silent, [])
 })
 
@@ -340,6 +347,138 @@ test('both languages agree on who gets each boon', () => {
   assert.ok(known > 900, String(known))
 })
 
+/** Everything on foes, with every attunement of an elementalist. */
+const conditions = (p: Profession, build: Build, extras?: Extras) => {
+  const every = build.weapons.flatMap((w) => (p.id === 'Elementalist' ? ['Fire', 'Water', 'Air', 'Earth'] : [undefined]).flatMap((e) => weaponSkills(p, w, e)))
+  return gainsOf(p, build, every, mechanics(p, build, 'Fire'), extras).conditions
+}
+const weapons = (main: string, off: string | null = null): Partial<Build> => ({ weapons: [{ main, off }, { main: null, off: null }] })
+
+test('a skill inflicts its conditions, longer with what the build adds, and never more than double', () => {
+  const p = get('Necromancer')
+  const build = withTrait(p, 802, weapons('Scepter')) // Barbed Precision
+  const [curse] = conditions(p, { ...build, specs: [null, null, null] }).get('Bleeding')!
+  assert.deepEqual([curse.name, curse.amounts], ['Blood Curse', [{ stacks: 1, seconds: 5 }]])
+  const longer = (n: number) => conditions(p, build, { longer: () => n }).get('Bleeding')!.find((s) => s.name === 'Blood Curse')!.amounts[0]
+  assert.deepEqual(longer(30), { stacks: 1, seconds: 7.5, was: { stacks: 1, seconds: 5 }, by: [{ name: 'Barbed Precision', percent: 20 }], longer: 30 })
+  assert.equal(longer(90).seconds, 10)
+  assert.deepEqual(conditions(p, build).get('Bleeding')!.find((s) => s.id === 802)?.on, ['crit'])
+})
+
+test('what goes on yourself or on an ally is not inflicted', () => {
+  const p = get('Necromancer')
+  const bar = (name: string): Build => ({ ...emptyBuild(), skills: [null, skill(p, name), null, null, null] })
+  assert.equal(conditions(p, bar('Corrupt Boon')).get('Poisoned'), undefined)
+  assert.equal(conditions(p, bar('Blood Is Power')).get('Bleeding')?.[0].amounts.length, 1)
+  for (const [id, { condition }] of Object.entries(SELF)) {
+    const records = english.flatMap((q) => q.skills.get(Number(id)) ?? [])
+    assert.ok(records.length && records.every((r) => r.facts?.some((f) => conditionId(f.status) === condition)), id)
+  }
+  assert.deepEqual(inflictedBy(p.traits.get(816)!, p.traits.get(816)!.facts as never), [])
+})
+
+test('a trait inflicts what the skill that it casts does, with what triggers it', () => {
+  for (const [trait, casts] of Object.entries(CASTS)) {
+    const p = english.find((q) => q.traits.has(Number(trait)))!
+    for (const { skill: id, needs } of casts) {
+      assert.ok(p.skills.get(id)?.facts?.some(inflicts), `${trait}: ${id}`)
+      assert.ok(!needs || p.skills.has(needs), `${trait}: ${needs}`)
+    }
+  }
+  const p = get('Engineer')
+  const kits = (name: string) => conditions(p, withTrait(p, 512, { skills: [null, skill(p, name), null, null, null] }))
+  const trait = (all: Map<string, Source[]>) => [...all].flatMap(([id, list]) => list.filter((s) => s.id === 512).map((s) => [id, s.skills]))
+  assert.deepEqual(trait(kits('Grenade Kit')), [])
+  assert.ok(trait(kits('Elixir Gun')).every(([, by]) => String(by) === 'Elixir Gun') && trait(kits('Elixir Gun')).length > 0)
+})
+
+test("some traits need one of their kind of pet, by the pet's name", () => {
+  const p = get('Ranger')
+  const wolf = p.pets.get(29)!
+  assert.equal(from(conditions(p, withTrait(p, 1001)), 'Crippled', 1001) ?? from(conditions(p, withTrait(p, 1001)), 'Bleeding', 1001), undefined)
+  const found = [...conditions(p, withTrait(p, 1001, { pets: [29, null] })).values()].flat().find((s) => s.id === 1001)
+  assert.ok(found?.skills?.every((name) => wolf.name.includes(name)), JSON.stringify(found))
+})
+
+test('how much a stack hurts, by mode, attributes and traits', () => {
+  const none = { ConditionDamage: 0, Power: 1000 }
+  const some = { ConditionDamage: 1000, Power: 2000 }
+  assert.deepEqual(harmOf('Bleeding', 'pve', some, []), { second: 82, stacks: true })
+  assert.deepEqual(harmOf('Burning', 'pvp', some, []), { second: 286, stacks: true })
+  assert.deepEqual(harmOf('Torment', 'pve', none, []), { second: 22, still: 32, stacks: true })
+  assert.deepEqual(harmOf('Torment', 'wvw', none, []), { second: 20, still: 26, stacks: true })
+  assert.deepEqual(harmOf('Confusion', 'pvp', some, []), { second: 10, use: 147, stacks: true })
+  assert.equal(harmOf('Chilled', 'pve', some, []), undefined)
+  assert.equal(harmOf('Fear', 'pve', some, []), undefined)
+  assert.deepEqual(harmOf('Fear', 'pve', some, [1696]), { second: 1105, stacks: false })
+  // Inferno reads power, and Bloodsong and Bursting go together.
+  assert.deepEqual(harmOf('Burning', 'pve', some, [1675]), { second: 296, stacks: true })
+  assert.deepEqual(harmOf('Bleeding', 'pve', some, [2223, 44944]), { second: Math.round(82 * 1.25 * 1.05), stacks: true })
+  assert.deepEqual(changesOf('Bleeding', 'pve', [2223, 44944, 1675]), [{ id: 2223, percent: 25 }, { id: 44944, percent: 5 }])
+})
+
+test("the numbers about conditions are still the data's, in every mode", async () => {
+  const all = await load('en')
+  for (const mode of ['pve', 'pvp', 'wvw'] as Mode[]) {
+    const traits = new Map(all.flatMap((p) => [...inMode(p, mode, modes).traits]))
+    const has = (id: string, value: number, what: RegExp) =>
+      assert.ok(traits.get(Number(id))?.facts?.some((f) => f.type === 'Percent' && f.percent === value && what.test(String(f.text))), `${id} ${mode}: ${value}`)
+    for (const [id, { percent }] of Object.entries(LONGER_CONDITIONS)) if (id !== '109709') has(id, everyIn(percent, mode), /Duration Increase/)
+    for (const [id, { percent }] of Object.entries(HARDER)) if (id !== '44944') has(id, everyIn(percent, mode), /^(Damage Increase|Poison Damage Increase|Bleeding Damage Bonus)$/)
+    for (const [id, { percent }] of Object.entries(FROM_POWER)) has(id, everyIn(percent, mode), /^Power Converted/)
+  }
+  assert.ok(gear.relics.some((r: { id: number; description: string }) => r.id === 109709 && r.description.startsWith('Immobilization you inflict lasts longer')))
+  // Traits that say that a condition does more, or lasts longer, and that nobody has read yet.
+  const read = [LONGER_CONDITIONS, HARDER, FROM_POWER].flatMap((list) => Object.keys(list).map(Number))
+  const unread = english.flatMap((p) => [...p.traits.values()]).filter((t) => !read.includes(t.id)
+    && t.facts?.some((f) => /^(Bleeding|Burning|Poison|Torment|Confusion|Vulnerability|Fear|Chill)\w* (Damage|Duration) (Increase|Bonus)/.test(String(f.text))))
+  assert.deepEqual(unread.map((t) => `${t.id} ${t.name}`), [])
+})
+
+test("the gear's conditions agree with the game's texts", () => {
+  const word = (id: string) => ({ Poisoned: 'poison', Chilled: 'chill', Crippled: 'cripp?l', Immobile: 'immobil', Blinded: 'blind', Weakness: 'weak' } as Record<string, string>)[id] ?? id.toLowerCase()
+  for (const [id, gift] of Object.entries(HARMS)) {
+    const find = (list: { id: number }[]) => list.find((x) => x.id === Number(id)) as { name: string; description: string | { en: string }; bonuses?: string[] } | undefined
+    const relic = find(gear.relics)
+    const item = relic ?? find(gear.sigils) ?? find(gear.food) ?? find(pvp.sigils)!
+    assert.ok(item && Boolean(gift.on) !== Boolean(GEAR_NEEDS[Number(id)]), id)
+    const text = [typeof item.description === 'string' ? item.description : item.description?.en, ...(item.bonuses ?? [])].join(' ')
+    const gains = Object.keys(gift.gives)
+    for (const gain of gains) assert.ok(CONDITION_IDS.includes(gain), gain)
+    // A relic's text doesn't always name all of them.
+    const named = gains.filter((gain) => new RegExp(word(gain), 'i').test(text))
+    assert.ok(/inflicts (damaging )?conditions/.test(text) || (relic ? named.length > 0 : named.length === gains.length), `${item.name}: ${text}`)
+    if (!relic) continue
+    for (const { label, modes: where, value } of modes.relics[id] ?? []) {
+      const gain = Object.keys(gift.gives).find((g) => g.toLowerCase() === label || label === word(g))
+      if (!gain) continue
+      for (const mode of where) assert.ok(giftFacts(gift, mode).some((f) => f.duration === value), `${relic.name}: ${label} in ${mode}`)
+    }
+  }
+  const heal = get('Guardian')
+  const relic = gear.relics.find((r: { id: number }) => r.id === 109351)
+  assert.equal(conditions(heal, emptyBuild(), { relic }).get('Vulnerability'), undefined)
+  const [director] = conditions(heal, { ...emptyBuild(), skills: [skill(heal, 'Shelter'), null, null, null, null] }, { relic }).get('Vulnerability')!
+  assert.deepEqual([director.kind, director.who, director.skills, director.amounts], ['relic', undefined, ['Shelter'], [{ stacks: 8, seconds: 8 }]])
+})
+
+test('every relic and sigil whose text says that it inflicts a condition is in the table', () => {
+  const says = /(inflict|appl(?:y|ies)|cause)[^.]*(bleeding|burning|confusion|poison|torment|blind|chill|cripple|fear|immobil|slow|taunt|vulnerability|weakness)/i
+  // These only do something else when you inflict one. The other sigils make them last longer.
+  const others = [100165, 100849, 106355, 106364]
+  const left = [...gear.relics, ...gear.sigils].filter(({ id, description = '' }: { id: number; description?: string }) =>
+    !HARMS[id] && !others.includes(id) && says.test(description) && !/duration/i.test(description))
+  assert.deepEqual(left.map(({ id, name }: { id: number; name: string }) => `${id} ${name}`), [])
+})
+
+test('conditions have the names and icons of the data, in both languages', () => {
+  for (const [i, list] of [spanish, english].entries()) {
+    setLang(i ? 'en' : 'es')
+    const all = list.flatMap((p) => [...p.skills.values()].flatMap((r) => r.facts ?? []))
+    for (const id of CONDITION_IDS) assert.ok(all.some((f) => f.status === condition(id) && f.icon === CONDITION_ICONS[id]), id)
+  }
+})
+
 test('both languages find the same sources', () => {
   const plain = (all: Map<string, Source[]>) => [...all].map(([boon, list]) => [boon, list.map((s) => [s.id, s.skills?.length, s.boons, s.combo?.fields.length, s.combo?.finishers.length])])
   for (const p of english) {
@@ -353,6 +492,7 @@ test('both languages find the same sources', () => {
           legends: p.legends.length ? ['Legend2', 'Legend3'] : [null, null],
         }
         assert.deepEqual(plain(sources(get(p.id, spanish), build)), plain(sources(p, build)), `${p.id} ${spec.name} ${choice}`)
+        assert.deepEqual(plain(conditions(get(p.id, spanish), build)), plain(conditions(p, build)), `${p.id} ${spec.name} ${choice}`)
       }
     }
   }
@@ -365,7 +505,7 @@ test('the boons that the API leaves out are there, by mode', async () => {
   assert.deepEqual(boons('pve'), ['Fury 1 4', 'Quickness 1 4'])
   assert.deepEqual(boons('pvp'), ['Fury 1 4', 'Quickness 1 4'])
   assert.deepEqual(boons('wvw'), ['Fury 1 4', 'Might 3 8', 'Swiftness 1 4'])
-  // None left without its boons, besides one that only inflicts conditions.
+  // None left without what they give. This one has two empty lists, and the first one takes everything.
   const left = english.flatMap((p) => [...p.skills.values(), ...p.traits.values()].filter((r) => r.facts?.some((f) => f.type === 'BuffArray')).map((r) => r.id))
-  assert.deepEqual(left, [80210, 76503])
+  assert.deepEqual(left, [80210])
 })

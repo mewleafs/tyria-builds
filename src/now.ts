@@ -6,15 +6,17 @@ import { chainOf } from './chains.ts'
 import {
   hasSpec, legendOptions, skillOptions, versionsOf, viewOf, fromView, weaponSkills, setLegend, setSkill, withTraits, type Build, type Profession, type Skill,
 } from './game.ts'
-import { boonsThatCount, findSlot, gearInUse, rarityOf, totals, weaponPieces, type Totals } from './gear.ts'
+import { changesOf, harmOf, type Harm } from './conditions.ts'
+import { activeTraits, boonsThatCount, findSlot, gearInUse, rarityOf, totals, weaponPieces, type Totals } from './gear.ts'
 import { gainsOf, type Effect, type Source } from './boons.ts'
 import { NO_WEAPON } from './live.ts'
 import { mechOf, type Mech } from './mech.ts'
 import { ATTUNE_SKILLS, inUse, mechanics, petOptions, setPet, WEAVER, type KeySkill, type SetRow } from './mechanics.ts'
+import { DOWNED, downedBars, downedName, isDowned } from './downed.ts'
 import type { AllGear } from './pvp.ts'
 import type { Play } from './state.ts'
 import { t } from './i18n.ts'
-import { ELEMENTS } from './words.ts'
+import { CONDITION_IDS, conditionId, ELEMENTS, lastingOf } from './words.ts'
 
 /** The steps of a skill that changes each time it is pressed. */
 export interface Chain {
@@ -71,6 +73,8 @@ export interface Now {
   gives: Map<string, Source[]>
   /** What else it gives: auras, stealth and the profession's own effects. */
   effects: Effect[]
+  /** The conditions that it inflicts, in the order of the words. */
+  conditions: Inflicted[]
   /** In the mode's gear, for what it does to the boons. */
   relic?: Upgrade
   /** The boons that change its attributes. */
@@ -78,6 +82,15 @@ export interface Now {
   totals: Totals
   /** The mechanist's mech. */
   mech?: Mech
+}
+
+/** A condition that the build inflicts. */
+export interface Inflicted {
+  id: string
+  sources: Source[]
+  /** What each stack does with the attributes of now, and what in the build changes it. */
+  harm?: Harm
+  changes: { id: number; name: string; icon?: string; percent?: number }[]
 }
 
 /** Sets that open with a skill whose ID isn't the set's own. */
@@ -179,11 +192,15 @@ export function barsOf(profession: Profession, build: Build, play: Play): Bars {
     return { ...cell, skill: steps[at], chain: { steps, at } }
   }
   bar = bar.map(step)
+  // The keys and the rest of the skills stay in sight, though they can't be used then.
+  const downed = wanted.id === DOWNED ? downedBars(profession, play.underwater) : []
+  const lying = downed[wanted.bar] ?? downed[0]
+  if (lying) bar = bar.map(({ key }, i) => ({ key, skill: lying[i] ?? null }))
   keys = keys.map(step)
   slots = slots.map(step)
   return {
     view, attunements, bar, slots, keys, skillsOf,
-    form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length, slots: set.slots } : null,
+    form: lying ? { id: DOWNED, name: downedName(downed.indexOf(lying)), bar: downed.indexOf(lying), bars: downed.length } : set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length, slots: set.slots } : null,
   }
 }
 
@@ -210,9 +227,23 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     situations: play.situations,
   })
   const worn = gearInUse(profession, view, gear)
-  const { boons: gives, effects } = gainsOf(profession, view, everyWeaponSkill, every, {
+  const { boons: gives, effects, conditions } = gainsOf(profession, view, everyWeaponSkill, every, {
     ...worn,
-    longer: (boon) => sum.durations.find((d) => d.id === boon)?.value ?? sum.boonDuration,
+    longer: (id) => sum.durations.find((d) => d.id === lastingOf(id))?.value ?? (conditionId(id) ? sum.conditionDuration : sum.boonDuration),
+    on: Object.keys(play.boons).filter((id) => play.boons[id]),
+  })
+  // Only the sigils of the set in use make them hurt more.
+  const on = [...activeTraits(profession, view), ...worn.sigils.map((s) => s.id).filter((id) => view.gear.sigils[play.set].includes(id))]
+  const inflicted = CONDITION_IDS.filter((id) => conditions.has(id)).map((id): Inflicted => {
+    const harm = harmOf(id, view.mode, sum.attributes, on)
+    const changes = harm ? changesOf(id, view.mode, on) : []
+    return {
+      id, harm, sources: conditions.get(id)!,
+      changes: changes.map(({ id, percent }) => {
+        const { name, icon } = (profession.traits.get(id) ?? worn.sigils.find((s) => s.id === id))!
+        return { id, name, icon: icon as string, percent }
+      }),
+    }
   })
   return {
     ...bars, keys, counting,
@@ -220,6 +251,7 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     keysChange: forms.some((s) => s.rows.some((r) => r.keys)),
     gives,
     effects,
+    conditions: inflicted,
     relic: worn.relic,
     totals: sum,
     mech: mechOf(profession, view, sum),
@@ -257,9 +289,9 @@ const NOT_THEIRS = ['Ranger', 'Engineer']
  * good as the main hand's weapon, or as bare hands without one (from the same page). Shrouds and other forms have their own.
  */
 export function strengthOf(
-  profession: Profession, view: Build, gear: AllGear, set: number, skill: { slot?: unknown; type?: unknown; weapon_type?: unknown },
+  profession: Profession, view: Build, gear: AllGear, set: number, skill: { id?: unknown; slot?: unknown; type?: unknown; weapon_type?: unknown },
 ): number | undefined {
-  if (['Heal', 'Utility', 'Elite'].includes(skill.slot as string)) return NO_WEAPON
+  if (['Heal', 'Utility', 'Elite'].includes(skill.slot as string) || isDowned(skill)) return NO_WEAPON
   const main = view.weapons[set].main && rarityOf(view, weaponPieces(profession, view, set)[0].place)
   if (skill.type === 'Bundle' && profession.id !== 'Ranger') return main ? BUNDLE[main] : undefined
   const isKey = skill.type === 'Toolbelt' || (skill.type === 'Profession' && !NOT_THEIRS.includes(profession.id) && /^Profession/.test(String(skill.slot)))

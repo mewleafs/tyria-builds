@@ -6,14 +6,14 @@ import { createPortal } from 'react-dom'
 import type { Fact } from '../../scripts/data/types.ts'
 import { t } from '../i18n.ts'
 import type { Source } from '../boons.ts'
-import { amountText, whyText } from '../gain-text.ts'
+import { amountText, harmText, whyText } from '../gain-text.ts'
 import { damage, liveFacts } from '../live.ts'
-import type { Chain } from '../now.ts'
+import type { Chain, Inflicted } from '../now.ts'
 import { signetPoints } from '../gear.ts'
 import type { Mech } from '../mech.ts'
 import { CRASH_DOWN } from '../mechanics.ts'
 import type { Lit, Way } from '../ways.ts'
-import { boon as boonName, BOON_IDS, describeFact, gainText, parseText } from '../words.ts'
+import { boon as boonName, BOON_IDS, condition as conditionName, CONDITION_IDS, describeFact, gainText, parseText } from '../words.ts'
 import { MechAttributes } from './Mech.tsx'
 import { Sheet } from './Popover.tsx'
 
@@ -27,7 +27,7 @@ export interface Info {
   partial?: boolean
   /** What it is adding to the attributes right now. */
   gain?: string
-  /** What gives it, for a boon or special effect. */
+  /** What gives it, for a boon, special effect or condition. */
   sources?: Source[]
   /** The skills it turns into when pressed, and the way to go to one of them. */
   chain?: Chain & { go?: (to: number) => void }
@@ -45,6 +45,10 @@ export const boonInfo = (boon: string, sources?: Source[]): Info => ({
   name: boonName(boon),
   description: sources ? undefined : t('Esta build no la da, pero la puede dar tu grupo.', "This build doesn't give it, but your group can."),
   sources,
+})
+
+export const conditionInfo = ({ id, sources, harm }: Inflicted): Info => ({
+  id: -50 - CONDITION_IDS.indexOf(id), name: conditionName(id), description: harm && harmText(harm).join('<br>'), sources,
 })
 
 /** The details are only a summary: the panel that opens on click has everything. */
