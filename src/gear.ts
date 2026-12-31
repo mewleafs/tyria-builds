@@ -235,7 +235,7 @@ export const setInfusions = (build: Build, infusions: Build['gear']['infusions']
 
 // Bonuses of runes and sigils. The API only gives them as text, which is read here in both languages.
 
-const ALL_ATTRIBUTES: Attribute[] = [
+export const ALL_ATTRIBUTES: Attribute[] = [
   'Power', 'Precision', 'Toughness', 'Vitality', 'CritDamage', 'ConditionDamage', 'ConditionDuration', 'BoonDuration', 'Healing',
 ]
 
@@ -555,6 +555,8 @@ export function activeTraits(profession: Profession, build: Build): number[] {
 
 export interface Totals {
   attributes: Record<Attribute, number>
+  /** The part of them that comes from might, by itself and through traits that make it better. */
+  might: Points
   health: number
   armor: number
   /** Percentages. */
@@ -614,7 +616,7 @@ export function boonsThatCount(profession: Profession, build: Build): Set<string
  * critical damage. Screenshots on the English wiki show 130 concentration as 8.66 % and 70 ferocity as
  * 154.6 % (File:Hero panel equipment.jpg and File:Equipment slots.jpg, seen on 2026-12-28).
  */
-const cut = (n: number, decimals: number) => Math.floor(Number((n * 10 ** decimals).toFixed(4))) / 10 ** decimals
+export const cut = (n: number, decimals: number) => Math.floor(Number((n * 10 ** decimals).toFixed(4))) / 10 ** decimals
 
 const times = (points: Points, n: number): Points =>
   Object.fromEntries(Object.entries(points).map(([a, value]) => [a, Math.round(value * n)]))
@@ -708,11 +710,14 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
 
   const effects = effectsOf(profession, build, active)
   for (const { critChance: more } of effects) critChance += more
+  const isPerStack = ({ kind, id }: Effect) => kind === 'trait' && conditionalIn(mode, id as number).some((c) => c.perStack)
   const pointsOfEffects = (converted: boolean) => {
-    for (const { kind, id, points } of effects) {
-      const counts = kind === 'trait' && !conditionalIn(mode, id as number).some((c) => c.perStack)
-      if (counts === converted) add(points)
-    }
+    for (const effect of effects) if ((effect.kind === 'trait' && !isPerStack(effect)) === converted) add(effect.points)
+  }
+  const might: Points = {}
+  for (const effect of effects) {
+    if (effect.id !== MIGHT && !isPerStack(effect)) continue
+    for (const [a, value] of Object.entries(effect.points)) might[a as Attribute] = (might[a as Attribute] ?? 0) + value
   }
   pointsOfEffects(true)
 
@@ -765,6 +770,7 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
   const general = (id: string) => (CONDITIONS.includes(id) ? conditionDuration : BOONS.includes(id) ? boonDuration : 0)
   return {
     attributes: sum,
+    might,
     health: Math.round(health * (1 + [...traits, ...during].reduce((all, t) => all + (t.health ?? 0), 0) / 100)),
     armor: sum.Toughness + defense,
     critChance: Math.min(100, cut(5 + (sum.Precision - 1000) / 21 + critChance, 2)),

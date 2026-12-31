@@ -10,8 +10,11 @@ import { amountText, whyText } from '../gain-text.ts'
 import { damage, liveFacts } from '../live.ts'
 import type { Chain } from '../now.ts'
 import { signetPoints } from '../gear.ts'
+import type { Mech } from '../mech.ts'
+import { CRASH_DOWN } from '../mechanics.ts'
 import type { Lit, Way } from '../ways.ts'
 import { boon as boonName, BOON_IDS, describeFact, gainText, parseText } from '../words.ts'
+import { MechAttributes } from './Mech.tsx'
 import { Sheet } from './Popover.tsx'
 
 export interface Info {
@@ -56,6 +59,8 @@ const NEIGHBOUR_MS = 300
 export interface Live {
   traits: Set<number>
   power: number
+  /** Shown in the details of its key. */
+  mech?: Mech
   /** Weapon strength for this skill's damage, when it can be told. */
   strength: (info: Info) => number | undefined
   traitName: (id: number) => string
@@ -339,6 +344,7 @@ export function Description({ info, sheet }: { info: Info; sheet?: boolean }) {
       {!sheet && <strong>{info.name}</strong>}
       {info.gain && <p className="up">{info.gain}</p>}
       {info.description && <p><GameText source={info.description} /></p>}
+      {info.id === CRASH_DOWN && live?.mech && <MechAttributes mech={live.mech} traitName={live.traitName} />}
       {facts.length > 0 && (
         <ul>
           {facts.map(({ text, icon, by }, i) => (

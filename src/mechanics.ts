@@ -49,7 +49,8 @@ export interface Mechanics {
 export const WEAVER = 56
 const TEMPEST = 48
 const CATALYST = 67
-const SCRAPPER = 43, HOLOSMITH = 57, MECHANIST = 70
+const SCRAPPER = 43, HOLOSMITH = 57
+export const MECHANIST = 70
 const DRAGONHUNTER = 27, FIREBRAND = 62, WILLBENDER = 65, LUMINARY = 81
 const CHRONOMANCER = 40, MIRAGE = 59, VIRTUOSO = 66, TROUBADOUR = 73
 const REAPER = 34, SCOURGE = 60, HARBINGER = 64, RITUALIST = 76
@@ -189,6 +190,9 @@ const TOOLBELT: Record<number, number> = {
   5834: 6118, 5821: 6092, 5862: 6089, 5861: 6090, 5860: 6077, 5968: 6091, 5832: 29515, 6161: 6164,
 }
 
+/** Crash Down, the mech's own key. */
+export const CRASH_DOWN = 63050
+
 /** The mech's three commands, one from each tier of the specialization. */
 const MECH: Record<number, number>[] = [
   { 2282: 63334, 2296: 63365, 2279: 63188 },
@@ -217,7 +221,7 @@ const engineer: Rules = (profession, build) => {
         ? { key: `F${i + 1}`, skill: profession.skills.get(tier[trait])! }
         : { key: `F${i + 1}`, skill: null, empty: t(`Elige el ${['primer', 'segundo', 'tercer'][i]} rasgo`, `Choose the ${['first', 'second', 'third'][i]} trait`) }
     })
-    return done([...commands, ...keysFrom(profession, [63050], 4)])
+    return done([...commands, ...keysFrom(profession, [CRASH_DOWN], 4)])
   }
   if (hasSpec(build, AMALGAM)) {
     const morphs = build.morphs.map((id, slot): KeySkill => ({

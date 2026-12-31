@@ -4,6 +4,7 @@ What is done, newest first. What is left lives in `BACKLOG.md`.
 
 ## 2026-12-31
 
+- The mech's attributes, in the details of its key (F4) with Mechanist chosen: power, precision, toughness, vitality, health, critical chance, ferocity, critical damage, condition damage, expertise, concentration and healing power. They follow the gear, the traits and the game mode, and what a trait raises is green and says which one.
 - Looking at a boon now also marks where it is when its button isn't in sight. Green, as before: this gives it. Dashed light blue: what gives it is inside or behind this, such as the other weapon set, an attunement, a kit, a shroud, a legend, or the "Rasgos" or "Equipo" tab. Each source says the way there, such as "Símbolo de presteza (Báculo, set 2)".
 - Which expansions a build needs, beside its mode, and what asks for each one: elite specializations, weapons, revenant, relics, pets, and as a note apart the combinations of attributes. The clean view says it too, and on a phone it's in "Menú".
 - "Según la situación", under the attributes: what 38 traits give only at times that no boon or form tells, such as against burning foes, in berserk mode or with little health. A click turns each one on, and the numbers count it. Before, the panel only named those traits.

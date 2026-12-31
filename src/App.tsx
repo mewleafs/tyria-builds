@@ -369,6 +369,7 @@ export function App() {
   const live = useMemo<Live | null>(() => (profession && build && now && gear ? {
     traits: new Set(activeTraits(profession, now.view)),
     power: now.totals.attributes.Power,
+    mech: now.mech,
     traitName: (id) => profession.traits.get(id)?.name ?? '',
     strength: (info) => strengthOf(profession, now.view, gear, play.set, info as { slot?: unknown }),
     lit: (sources) => litBy(profession, build, play, shownView, sources),

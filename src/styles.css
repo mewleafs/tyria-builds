@@ -720,6 +720,18 @@ input[type='range']::-moz-range-thumb { width: 0.875rem; height: 1.25rem; border
 .chain img { width: 2.25rem; height: 2.25rem; border: 1px solid #000; border-radius: var(--radius); filter: brightness(0.6); }
 .chain :is([aria-current], [aria-pressed='true']) img { box-shadow: 0 0 0 2px var(--gold); filter: none; }
 .details-sheet .chain img { width: 3rem; height: 3rem; }
+/* The mech's attributes: beside the text of its key, or the box wouldn't fit a laptop's window. */
+.mech { margin-top: 0.625rem; }
+.mech dl { display: grid; gap: 0.125rem; margin-top: 0.375rem; }
+.mech dl > div { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
+.mech dl img { width: 1.5rem; height: 1.5rem; }
+.mech dt { line-height: 1.05; }
+.mech dt small { display: block; font-size: 0.9375rem; line-height: 1.1; color: var(--soft); }
+.mech dd { font-weight: 700; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+@media (min-width: 56rem) {
+  .details:has(.mech) { display: grid; grid-template: auto auto 1fr / 20rem 21rem; column-gap: 1.25rem; max-width: none; }
+  .details .mech { grid-area: 1 / 2 / 4; margin-top: 0; padding-left: 1.25rem; border-left: 1px solid var(--line); }
+}
 .tone-abilitytype { color: var(--gold); }
 .tone-reminder, .tone-flavor { color: var(--soft); }
 

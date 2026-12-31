@@ -9,6 +9,7 @@ import {
 import { boonsThatCount, findSlot, gearInUse, rarityOf, totals, weaponPieces, type Totals } from './gear.ts'
 import { gainsOf, type Effect, type Source } from './boons.ts'
 import { NO_WEAPON } from './live.ts'
+import { mechOf, type Mech } from './mech.ts'
 import { ATTUNE_SKILLS, inUse, mechanics, petOptions, setPet, WEAVER, type KeySkill, type SetRow } from './mechanics.ts'
 import type { AllGear } from './pvp.ts'
 import type { Play } from './state.ts'
@@ -75,6 +76,8 @@ export interface Now {
   /** The boons that change its attributes. */
   counting: string[]
   totals: Totals
+  /** The mechanist's mech. */
+  mech?: Mech
 }
 
 /** Sets that open with a skill whose ID isn't the set's own. */
@@ -219,6 +222,7 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     effects,
     relic: worn.relic,
     totals: sum,
+    mech: mechOf(profession, view, sum),
   }
 }
 
