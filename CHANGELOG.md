@@ -2,6 +2,19 @@
 
 What is done, newest first. What is left lives in `BACKLOG.md`.
 
+## 2026-12-31
+
+- Looking at a boon now also marks where it is when its button isn't in sight. Green, as before: this gives it. Dashed light blue: what gives it is inside or behind this, such as the other weapon set, an attunement, a kit, a shroud, a legend, or the "Rasgos" or "Equipo" tab. Each source says the way there, such as "Símbolo de presteza (Báculo, set 2)".
+- Which expansions a build needs, beside its mode, and what asks for each one: elite specializations, weapons, revenant, relics, pets, and as a note apart the combinations of attributes. The clean view says it too, and on a phone it's in "Menú".
+- "Según la situación", under the attributes: what 38 traits give only at times that no boon or form tells, such as against burning foes, in berserk mode or with little health. A click turns each one on, and the numbers count it. Before, the panel only named those traits.
+- Flow of Time's critical chance counts while alacrity is active, and Be Quick or Be Killed's power and precision while quickness is.
+- Food that gives boons, such as might on a critical hit, is one more source, with its chance.
+- Each relic shows its numbers in PvE, PvP and WvW, where they aren't the same. Before, a note only said that some changed.
+- The boons and conditions that a trait adds to a skill are the ones of the game mode, also where only one mode has them, such as Cloudburst, Shadestep, Life of the Party and Martial Cadence.
+- Skills that a trait changes for another one show the new one, such as Glacial Blow's, and only count with the trait. A necromancer without an elite specialization has the right shroud skills underwater.
+- 56 of the elementalist's weapon skills, such as Healing Rain, say their attunement, which the API leaves out.
+- `npm run data` compares both languages: the API gives about ten skills another kind, slot or specialization in one than in the other, and now both keep the same.
+
 ## 2026-12-30
 
 - Jade bot cores, optional, in the gear under the food and the enhancement: ten tiers, from +100 to +235 vitality, which is 1000 to 2350 health. They only count in PvE, as in the game. The clean view shows the core and links keep it; the ones from before don't change.

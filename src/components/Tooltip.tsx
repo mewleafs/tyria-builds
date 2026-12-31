@@ -6,10 +6,11 @@ import { createPortal } from 'react-dom'
 import type { Fact } from '../../scripts/data/types.ts'
 import { t } from '../i18n.ts'
 import type { Source } from '../boons.ts'
-import { amountText, namesOf, whyText } from '../gain-text.ts'
+import { amountText, whyText } from '../gain-text.ts'
 import { damage, liveFacts } from '../live.ts'
 import type { Chain } from '../now.ts'
 import { signetPoints } from '../gear.ts'
+import type { Lit, Way } from '../ways.ts'
 import { boon as boonName, BOON_IDS, describeFact, gainText, parseText } from '../words.ts'
 import { Sheet } from './Popover.tsx'
 
@@ -58,6 +59,8 @@ export interface Live {
   /** Weapon strength for this skill's damage, when it can be told. */
   strength: (info: Info) => number | undefined
   traitName: (id: number) => string
+  /** Where what gives a boon is, and the buttons that lead there. */
+  lit: (sources: Source[]) => Lit
 }
 
 interface Shown {
@@ -77,9 +80,9 @@ interface Shared {
   id: string
   current?: number
   live: Live | null
-  /** Names of the skills and traits behind the boon that is being looked at. */
-  lit?: Set<string>
-  light: (names?: Set<string>) => void
+  /** What is behind the boon that is being looked at. */
+  lit?: Lit
+  light: (sources?: Source[]) => void
 }
 const TooltipContext = createContext<Shared>({ show: () => {}, follow: () => {}, id: '', live: null, light: () => {} })
 
@@ -87,9 +90,29 @@ const TooltipContext = createContext<Shared>({ show: () => {}, follow: () => {},
 export function useLight(sources: Source[]) {
   const { light } = useContext(TooltipContext)
   useEffect(() => {
-    light(namesOf(sources))
+    light(sources)
     return () => light()
   }, [light, sources])
+}
+
+/** For a button that gives the boon that is being looked at, by its names, or that only leads to what does. */
+interface Mark {
+  names?: string[]
+  /** The names that it leads to by itself, such as the other steps of a chain. */
+  inside?: string[]
+  way?: Way
+}
+
+const markOf = (lit: Lit | undefined, { names = [], inside = [], way }: Mark) => {
+  const gives = names.some((name) => lit?.names.has(name))
+  const leads = !gives && ((way && lit?.ways.has(way)) || inside.some((name) => lit?.names.has(name)))
+  return { 'data-lit': gives || undefined, 'data-leads': leads || undefined }
+}
+
+/** The same mark, for what has no details. */
+export function useMark() {
+  const { lit } = useContext(TooltipContext)
+  return (mark: Mark) => markOf(lit, mark)
 }
 
 /** Opens the details of something as a sheet, for a tap that also changes the page. */
@@ -104,14 +127,17 @@ export function useFactText() {
   return (info: Info) => (live ? liveFacts(info, live.traits) : info.facts ?? []).map((fact) => `${fact.status ?? ''} ${fact.text ?? ''}`).join(' ')
 }
 
-/** Handlers that show a skill's or trait's details on hover, on keyboard focus and, with `touch`, on touch. */
+/**
+ * Handlers that show a skill's or trait's details on hover, on keyboard focus and, with `touch`, on touch. They also mark it
+ * for the boon that is being looked at: by its own name, unless it brings others.
+ */
 export function useDetails(touch = true) {
   const { show, follow, id, current, lit } = useContext(TooltipContext)
-  return (info: Info | null | undefined) => {
+  return (info: Info | null | undefined, mark?: Mark) => {
     if (!info) return {}
     return {
       'aria-describedby': current === info.id ? id : undefined,
-      'data-lit': (!info.sources && (info.chain?.steps ?? [info]).some((s) => lit?.has(s.name))) || undefined,
+      ...(!info.sources && markOf(lit, { names: [info.name], inside: info.chain?.steps.map((s) => s.name), ...mark })),
       onPointerEnter: (e: PointerEvent) => {
         if (e.pointerType === 'mouse') show({ info, anchor: e.currentTarget, sheet: false }, true)
       },
@@ -183,8 +209,9 @@ export function TooltipProvider({ live, children }: { live: Live | null; childre
     // The sheet takes the focus away from what opened it, and stays.
     (anchor, info) => setShown((now) => (now?.anchor === anchor && now && (info || !now.sheet) ? info && { ...now, info } : now)), [],
   )
-  const [open, light] = useState<Set<string>>()
-  const lit = useMemo(() => (shown?.info.sources ? namesOf(shown.info.sources) : open), [shown, open])
+  const [open, light] = useState<Source[]>()
+  const looked = shown?.info.sources ?? open
+  const lit = useMemo(() => looked && live?.lit(looked), [looked, live])
   const current = shown?.sheet ? undefined : shown?.info.id
   const value = useMemo(() => ({ show, follow, id, current, live, lit, light }), [show, follow, id, current, live, lit])
   const close = useCallback(() => show(null), [show])
@@ -328,7 +355,7 @@ export function Description({ info, sheet }: { info: Info; sheet?: boolean }) {
             <li key={source.id}>
               {source.icon && <img src={source.icon} alt="" width="24" height="24" />}
               <span>
-                {source.name}: {source.amounts.map((a, i) => <span key={i} className={a.was || a.by ? 'up' : undefined}>{i > 0 && ', '}{amountText(a)}</span>)}
+                {source.name}{source.place && <span className="place"> ({source.place})</span>}: {source.amounts.map((a, i) => <span key={i} className={a.was || a.by ? 'up' : undefined}>{i > 0 && ', '}{amountText(a)}</span>)}
                 {whyText(source) && <small>{whyText(source, MOST_NAMES)}</small>}
               </span>
             </li>

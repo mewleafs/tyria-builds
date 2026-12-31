@@ -1,6 +1,6 @@
 // What a skill turns into when it is pressed: the next steps of its chain. No interface code here.
 
-import { isUnlocked, type Build, type Profession, type Skill } from './game.ts'
+import { BY_TRAIT, isUnlocked, type Build, type Profession, type Skill } from './game.ts'
 
 /**
  * What a state puts in a skill's place, such as stealth or an ambush. `src/mechanics.ts` has those states, so the
@@ -12,13 +12,16 @@ export const IN_A_STATE = new Set([
   63335, 63208, 63197, 63131, // An unleashed untamed's hammer
 ])
 
+/** What a trait puts in a skill's place: the build has one or the other. */
+export const IN_ITS_PLACE = new Set(Object.values(BY_TRAIT).map(({ skill }) => skill))
+
 /**
  * The data links a skill in the same way to what isn't its next step. Checked against the English wiki, which says which
  * skills make a chain, on 2026-12-28; `npm run data` won't refresh it.
  */
 const NOT_A_STEP = new Set([
   ...IN_A_STATE,
-  53482, 51647, 54870, 18504, 24287, // What a trait puts in its place
+  ...IN_ITS_PLACE,
   72920, 72931, // The same key against a foe that is farther away
   71864, 63267, // The version for another off hand
   62528, 62618, 62857, // What the skill leaves behind, or an internal one

@@ -4,7 +4,7 @@
 import type { GearFile, Upgrade } from '../scripts/data/types.ts'
 import { setRace, type Build, type Profession, type SigilPair } from './game.ts'
 import type { Lang } from './i18n.ts'
-import type { Mode, PvpFile } from './modes.ts'
+import type { Mode, PvpFile, RelicFact } from './modes.ts'
 
 export interface Amulet {
   id: number
@@ -23,8 +23,8 @@ export interface PvpLists {
 
 export type AllGear = GearFile & {
   pvp?: PvpLists
-  /** Relics whose numbers change with the mode. Their official text only has PvE's. */
-  changing?: Set<number>
+  /** What relics do differently in each mode, by ID. */
+  changing?: Record<string, RelicFact[]>
 }
 
 export function withPvp(gear: GearFile, { amulets, runes, sigils, missingRelics }: PvpFile, lang: Lang): AllGear {

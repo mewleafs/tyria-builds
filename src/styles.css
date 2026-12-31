@@ -14,6 +14,7 @@
   --red: oklch(0.42 0.135 27);
   --up: oklch(0.83 0.17 142);
   --down: oklch(0.76 0.13 35);
+  --leads: oklch(0.82 0.13 232);
   --ascended: oklch(0.7 0.21 358);
   --prof: oklch(0.84 0.105 var(--h, 84));
 
@@ -467,6 +468,12 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 
 .chosen { display: flex; gap: 0.75rem; margin-bottom: 0.875rem; padding-bottom: 0.875rem; border-bottom: 1px solid var(--line); }
 .chosen p { max-width: 65ch; margin-top: 0.125rem; }
+/* The build's own mode is the one to read; the others are there to compare. */
+.by-mode { margin-top: 0.5rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.by-mode caption { text-align: left; font-size: 1rem; color: var(--soft); }
+.by-mode :is(th, td) { padding: 0.125rem 0 0.125rem 1rem; font-weight: 400; text-align: right; color: var(--soft); }
+.by-mode :is(th[scope='row'], thead td) { padding-left: 0; text-align: left; }
+.by-mode [data-on] { font-weight: 700; color: var(--ink); }
 
 .runes { display: grid; gap: 0.75rem; margin-bottom: 0.75rem; }
 .rune { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; }
@@ -508,9 +515,28 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 .active li { display: grid; grid-template-columns: 1.875rem 1fr; gap: 0.5rem; align-items: center; line-height: 1.1; }
 .active img { width: 1.875rem; height: 1.875rem; border-radius: var(--radius); }
 .active small { display: block; font-size: 1rem; color: var(--up); }
+/* What to turn on while the situation lasts. Off, it looks like something still to choose. */
+.situations { display: grid; gap: 0.1875rem; margin: 0.25rem -0.375rem 0; }
+.situations button { display: grid; grid-template-columns: 1.875rem 1fr; gap: 0.5rem; align-items: center; width: 100%; min-height: 2.5rem; padding: 0.25rem 0.375rem; border-radius: var(--radius); line-height: 1.1; text-align: left; }
+.situations button:hover { background: var(--raised); }
+.situations img { width: 1.875rem; height: 1.875rem; border-radius: var(--radius); opacity: 0.55; }
+.situations small { display: block; font-size: 1rem; color: var(--soft); }
+.situations [aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--up); }
+.situations [aria-pressed='true'] img { opacity: 1; }
+.situations [aria-pressed='true'] small { color: var(--up); }
 .explains { position: relative; font: inherit; color: inherit; cursor: help; text-decoration: underline dotted; text-underline-offset: 0.25em; }
 
 .explains::after { content: ''; position: absolute; inset: -0.25rem -0.5rem; }
+
+/* The expansions beside who it is: something to read, not one more choice. */
+.needs { align-self: center; padding: 0; border: 0; background: none; font: inherit; line-height: 1.1; color: var(--soft); text-align: left; cursor: help; }
+span.needs { cursor: auto; }
+.who .needs { margin-left: 0.375rem; }
+.needs-list { display: grid; gap: 0.75rem; }
+.needs-list ul { display: grid; gap: 0.5rem; }
+.needs-list b, .needs-list small { display: block; }
+.needs-list b { color: var(--ink); }
+.needs-list small { font-size: 1rem; line-height: 1.2; color: var(--soft); }
 
 .gain h2 { display: flex; align-items: center; gap: 0.5rem; }
 .gain h2 img { width: 2rem; height: 2rem; }
@@ -523,12 +549,17 @@ input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 .sources { margin-top: 0.75rem; }
 .sources li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, max-content); gap: 0.125rem 0.625rem; padding: 0.5rem 0; border-top: 1px solid var(--line); line-height: 1.15; }
 .sources img { width: 2.25rem; height: 2.25rem; border-radius: var(--radius); }
-.sources .place { color: var(--soft); }
+:is(.sources, .details, .details-sheet) .place { color: var(--soft); font-weight: 500; }
 .sources li > div > p { margin-top: 0.125rem; }
 .amounts { max-width: 11rem; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 
 /* What gives the boon that is being looked at. */
 [data-lit] > img:first-of-type { filter: none; box-shadow: 0 0 0 3px var(--up), 0 0 12px 3px var(--up) !important; }
+[data-lit]:is(.plate) { box-shadow: 0 0 0 2px var(--up), 0 0 12px 2px var(--up); }
+/* What only leads to it, such as the other weapon set or a kit: dashed, so that it isn't told apart by colour alone. */
+[data-leads]:is(.plate, .button, .views button), .skill[data-leads] > :is(img, .icon, .hole):first-of-type { outline: 3px dashed var(--leads); outline-offset: 1px; }
+.skill[data-leads] > :is(img, .icon):first-of-type { filter: none; }
+.views [data-leads] { outline-offset: -6px; }
 /* A fixed trait is a hexagon, which cuts its own shadow. */
 .minor[data-lit] { filter: drop-shadow(0 0 2px var(--up)) drop-shadow(0 0 5px var(--up)); }
 

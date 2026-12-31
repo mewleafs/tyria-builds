@@ -6,9 +6,11 @@ import type { Competitive } from './store.ts'
 
 /** Everything wrong with the new files. Empty means that they are safe to save. */
 export function findModeProblems(next: Competitive, report: ModesReport, previous?: Competitive): string[] {
-  const sizes = ({ modes, pvp }: Competitive) => ({
+  const sizes = ({ modes, pvp, needs }: Competitive) => ({
     'skills in other modes': Object.keys(modes.skills).length, 'traits in other modes': Object.keys(modes.traits).length,
     'relics in other modes': Object.keys(modes.relics).length,
+    'relics of an expansion': Object.keys(needs.relics).length, 'pets of an expansion': Object.keys(needs.pets).length,
+    'attributes of an expansion': Object.keys(needs.stats).length,
     'PvP amulets': pvp.amulets.length, 'PvP runes': pvp.runes.length, 'PvP sigils': pvp.sigils.length,
   })
   const before = previous && sizes(previous)
@@ -29,4 +31,5 @@ export function describeModeChanges(next: Competitive, previous: Competitive): s
     const ids = [...new Set([...Object.keys(now), ...Object.keys(old)])].filter((id) => JSON.stringify(now[id]) !== JSON.stringify(old[id]))
     return ids.length ? [`${kind} in other modes: ${ids.length} changed (${ids.slice(0, 8).join(', ')}${ids.length > 8 ? ', …' : ''})`] : []
   }).concat(JSON.stringify(next.pvp) === JSON.stringify(previous.pvp) ? [] : ['PvP gear: changed'])
+    .concat(JSON.stringify(next.needs) === JSON.stringify(previous.needs) ? [] : ['expansions: changed'])
 }

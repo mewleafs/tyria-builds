@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Upgrade } from '../../scripts/data/types.ts'
 import { useLayer } from '../back.ts'
+import { longNeeds, saysNeeds, type Needs } from '../expansions.ts'
 import type { Build, Profession } from '../game.ts'
 import { ARMOUR, BREATHER, coreOf, findSlot, isExotic, TRINKETS, weaponPieces, WEIGHTS } from '../gear.ts'
 import { say, t } from '../i18n.ts'
@@ -21,10 +22,11 @@ import { Strip } from './Traits.tsx'
 const REST_MS = 2000
 
 /** The whole build on one screen and nothing to press, for videos and screenshots. */
-export function Clean({ profession, gear, build, now, play, onExit }: {
+export function Clean({ profession, gear, build, needs, now, play, onExit }: {
   profession: Profession
   gear: AllGear
   build: Build
+  needs: Needs
   now: Now
   play: Play
   onExit: () => void
@@ -95,7 +97,7 @@ export function Clean({ profession, gear, build, now, play, onExit }: {
         <img src={profession.icon} alt="" />
         <div>
           <h1>{who.name}</h1>
-          <p>{[...who.rest, ...(play.underwater ? [t('Bajo el agua', 'Underwater')] : [])].join(', ')}</p>
+          <p>{[...who.rest, ...(play.underwater ? [t('Bajo el agua', 'Underwater')] : [])].join(', ')}{saysNeeds(build, needs) && <span>. {longNeeds(needs)}</span>}</p>
         </div>
         <button type="button" className="button" onClick={onExit}>{t('Salir', 'Exit')} <kbd>Esc</kbd></button>
         <p className="clean-brand"><Logo /><b>TyriaBuilds</b></p>

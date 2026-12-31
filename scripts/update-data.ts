@@ -12,8 +12,10 @@ import { buildOutput, isUseful } from './data/build.ts'
 import { describeModeChanges, findModeProblems } from './data/check-modes.ts'
 import { describeChanges, findDifferences, findEnglish, findProblems, lists } from './data/check.ts'
 import { buildModes } from './data/modes.ts'
+import { buildNeeds, pageOf, STATS_PAGE } from './data/needs.ts'
 import { lacksBonuses, readDishes } from './data/nourishment.ts'
 import { buildPvp, isPvpUpgrade, type ApiAmulet } from './data/pvp.ts'
+import { settle, settleProfession } from './data/settle.ts'
 import { load, loadCompetitive, save, saveCompetitive, type Competitive } from './data/store.ts'
 import type { ApiItem, ApiSkill, ApiTrait, Output, Raw } from './data/types.ts'
 import { Wiki } from './data/wiki.ts'
@@ -67,13 +69,23 @@ const dishes = (async () => {
 })()
 for (const promise of [pvpItemsEn, amulets, reading, dishes]) promise.catch(() => {}) // Reported below, where they're awaited.
 const raw = await each((lang) => download(lang, lang === 'es' ? items : itemsEn)).catch(giveUp)
+const { skills, lines: unlike } = settle({ es: raw.es.skills, en: raw.en.skills }, previous.es && lists(previous.es).skills)
+for (const lang of LANGS) {
+  raw[lang].skills = skills[lang]
+  raw[lang].professions = raw[lang].professions.map((p) => settleProfession(p, skills[lang]))
+}
 const bonuses = await dishes.catch(giveUp)
 const next = await each((lang) => buildOutput({ ...raw[lang], dishes: bonuses[lang] }, lang))
 
 const pages = await reading.catch(giveUp)
+const { gear } = next.en
+const pets = Object.values(next.en.professions).flatMap((p) => p.pets ?? [])
+const { file: needs, missing: unknown } = buildNeeds(
+  await wiki.named([STATS_PAGE, ...gear.relics.map(pageOf), ...pets.map(pageOf)]).catch(giveUp), gear, pets,
+)
 const { file: modes, report } = buildModes(pages, { es: records(next.es), en: records(next.en) }, new Set(next.en.gear.relics.map((r) => r.id)))
 const competitive: Competitive = {
-  modes,
+  modes, needs,
   pvp: buildPvp(pages, await amulets.catch(giveUp), { es: await pvpItems, en: await pvpItemsEn.catch(giveUp) }, next.en.gear),
 }
 
@@ -87,6 +99,11 @@ if (api.missing.length) {
 console.log(`\nPvP and WvW: the wiki splits ${report.split} of our skills and traits (${wiki.calls} requests, ${wiki.retries} retried); ` +
   `${report.partial} have some number that couldn't be matched with the API's. The API lacks ${report.absent} facts.`)
 for (const line of process.argv.includes('--unmatched') ? report.unmatched : []) console.log(`  ${line}`)
+if (unlike.length) {
+  console.log(`\nThe API gives ${unlike.length} fields of these skills in another way in each language:`)
+  for (const line of unlike) console.log(`  ${line}`)
+}
+if (unknown.length) console.log(`\nThe wiki doesn't say which expansion these need: ${unknown.join(', ')}`)
 const english = findEnglish(next.es, raw.en)
 if (english.length) {
   console.log(`\nStill in English in the Spanish data (${english.length} texts):`)

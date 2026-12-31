@@ -11,11 +11,13 @@ import { ATTRIBUTE_ICONS } from '../icons.ts'
 import type { Mode } from '../modes.ts'
 import type { AllGear } from '../pvp.ts'
 import type { Play } from '../state.ts'
+import { relicRows } from '../relics.ts'
 import { attribute, ATTRIBUTE_IDS, byName, capital, gainText, joined, listed, statName as nameOfStat, upgradeName, weapon as weaponName } from '../words.ts'
+import { MODE_IDS, MODES } from './Character.tsx'
 import { WeaponOptions } from './Hud.tsx'
 import { Icon, Options, Minus, Plus } from './Options.tsx'
 import { moveWithArrows, Sheet, useNarrow } from './Popover.tsx'
-import { GameText } from './Tooltip.tsx'
+import { GameText, useMark } from './Tooltip.tsx'
 
 interface Props {
   profession: Profession
@@ -177,7 +179,7 @@ export function Gear(props: Props) {
         <section>
           <h2>{t('Espalda y abalorios', 'Back and trinkets')}</h2>
           {TRINKETS.slice(0, RELIC_AT).map((p) => piece(p))}
-          <Item name={relic?.name ?? t('Reliquia', 'Relic')} icon={relic?.icon} plain on={same({ kind: 'relic' })} label={relic && t('Reliquia', 'Relic')} onClick={() => select({ kind: 'relic' })} />
+          <Item name={relic?.name ?? t('Reliquia', 'Relic')} gives={relic?.name} icon={relic?.icon} plain on={same({ kind: 'relic' })} label={relic && t('Reliquia', 'Relic')} onClick={() => select({ kind: 'relic' })} />
           {TRINKETS.slice(RELIC_AT).map((p) => piece(p))}
           <Item
             name={t('Infusiones', 'Infusions')}
@@ -193,6 +195,7 @@ export function Gear(props: Props) {
               <Item
                 key={kind}
                 name={chosen?.name ?? capital(kindName(kind))}
+                gives={chosen?.name}
                 icon={chosen?.icon}
                 plain
                 label={chosen && capital(kindName(kind))}
@@ -277,9 +280,11 @@ const titleOf = (s: Selection): string => {
 }
 
 /** A piece with its combination; the runes and sigils on it are their own buttons. */
-export function Item({ icon, name, stat, label, extra, on, dim, plain, exotic, onClick, children }: {
+export function Item({ icon, name, gives, stat, label, extra, on, dim, plain, exotic, onClick, children }: {
   icon?: string
   name: string
+  /** The full name of what can give a boon, such as a relic. */
+  gives?: string
   stat?: Stat
   /** A second line for what has no combination. */
   label?: string
@@ -293,9 +298,10 @@ export function Item({ icon, name, stat, label, extra, on, dim, plain, exotic, o
   onClick: () => void
   children?: ReactNode
 }) {
+  const mark = useMark()
   return (
     <div className="item" data-dim={dim || undefined}>
-      <button type="button" aria-pressed={on} onClick={onClick}>
+      <button type="button" aria-pressed={on} onClick={onClick} {...mark({ names: gives ? [gives] : [] })}>
         {icon ? <img src={icon} alt="" className={plain || exotic || !stat ? 'plain' : undefined} /> : <span className="hole"><Plus /></span>}
         <span><b>{name}</b><small>{label ?? (stat ? statName(stat) : icon ? t('Sin atributos', 'No attributes') : t('Sin elegir', 'Not chosen'))}{exotic && `, ${exoticText()}`}</small>{extra && <small>{extra}</small>}</span>
       </button>
@@ -305,9 +311,22 @@ export function Item({ icon, name, stat, label, extra, on, dim, plain, exotic, o
 }
 
 /** Their official text only has the PvE numbers. */
-export const relicNote = (gear: AllGear, mode: Mode, id: number | null) => (mode !== 'pve' && gear.changing?.has(id ?? 0)
-  ? t('El texto es el de PvE: en este modo cambia algún número.', 'This is the PvE text: some number is different in this mode.')
-  : undefined)
+/** What the relic does differently in each mode, with the build's own column in sight. */
+export function RelicNumbers({ gear, mode, id }: { gear: AllGear; mode: Mode; id: number | null }) {
+  const rows = relicRows(id ?? 0, gear.changing?.[id ?? 0] ?? [])
+  if (!rows.length) return null
+  return (
+    <table className="by-mode">
+      <caption>{t('Cambia con el modo de juego', 'Changes with the game mode')}</caption>
+      <thead><tr><td />{MODE_IDS.map((m) => <th key={m} scope="col" data-on={m === mode || undefined}>{MODES[m]}</th>)}</tr></thead>
+      <tbody>
+        {rows.map(({ name, by }) => (
+          <tr key={name}><th scope="row">{name}</th>{MODE_IDS.map((m) => <td key={m} data-on={m === mode || undefined}>{by[m]}</td>)}</tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
 
 /** What the totals leave out of a food or an enhancement. */
 export function nourishmentNote({ bonuses = [], onlyWvw }: Upgrade, mode: Mode): string | undefined {
@@ -334,9 +353,10 @@ export function Gem({ upgrade, kind, at, on, onClick }: {
   on: boolean
   onClick: () => void
 }) {
+  const mark = useMark()
   const name = upgrade?.name ?? t(`Elegir ${kindName(kind)}`, `Choose ${kindName(kind)}`)
   return (
-    <button type="button" className="gem" aria-pressed={on} aria-label={`${at}, ${kindName(kind)}`} title={name} onClick={onClick}>
+    <button type="button" className="gem" aria-pressed={on} aria-label={`${at}, ${kindName(kind)}`} title={name} onClick={onClick} {...mark({ names: upgrade ? [upgrade.name] : [] })}>
       {upgrade ? <img src={upgrade.icon} alt="" /> : <span className="hole"><Plus /></span>}
     </button>
   )
@@ -398,7 +418,7 @@ function Detail({ selection, ...props }: Props & { selection: Selection; onSelec
       )
     }
     case 'relic':
-      return <Upgrades key="relic" kind="relic" options={gear.relics} value={build.gear.relic} note={relicNote(gear, build.mode, build.gear.relic)} onPick={(id) => onChange(setRelic(build, id))} />
+      return <Upgrades key="relic" kind="relic" options={gear.relics} value={build.gear.relic} note={<RelicNumbers gear={gear} mode={build.mode} id={build.gear.relic} />} onPick={(id) => onChange(setRelic(build, id))} />
     case 'core':
       return <Upgrades key="core" kind="core" options={gear.cores} value={build.gear.core} note={build.mode === 'pve' ? undefined : `${onlyPve()}.`} onPick={(id) => onChange(setCore(build, id))} />
     case 'food':
@@ -532,7 +552,7 @@ export function Upgrades({ kind, single = kind !== 'rune', options, value, note,
   options: Upgrade[]
   value: number | null
   /** About the chosen one. */
-  note?: string
+  note?: ReactNode
   onPick: (id: number | null) => void
 }) {
   const chosen = options.find((o) => o.id === value)
@@ -546,7 +566,7 @@ export function Upgrades({ kind, single = kind !== 'rune', options, value, note,
       {chosen && single && (
         <Chosen icon={chosen.icon} name={chosen.name}>
           <p>{chosen.bonuses ? joined(chosen.bonuses) : <GameText source={chosen.description ?? ''} />}</p>
-          {note && <p className="hint">{note}</p>}
+          {typeof note === 'string' ? <p className="hint">{note}</p> : note}
         </Chosen>
       )}
       <Options

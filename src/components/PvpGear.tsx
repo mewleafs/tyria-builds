@@ -6,7 +6,7 @@ import type { AllGear, Amulet } from '../pvp.ts'
 import { setPvp, setPvpSigil } from '../pvp.ts'
 import type { Play } from '../state.ts'
 import { byName, gainText, upgradeName, weapon as weaponName } from '../words.ts'
-import { Chosen, Gem, Item, relicNote, setName, shortName, sigilText, Upgrades, useJump, useTop } from './Gear.tsx'
+import { Chosen, Gem, Item, RelicNumbers, setName, shortName, sigilText, Upgrades, useJump, useTop } from './Gear.tsx'
 import { WeaponOptions } from './Hud.tsx'
 import { Options } from './Options.tsx'
 import { moveWithArrows, Sheet, useNarrow } from './Popover.tsx'
@@ -36,7 +36,7 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
   const same = (other: Selection) => JSON.stringify(other) === JSON.stringify(selection) && (!narrow || sheet)
   const amulet = amulets.find((a) => a.id === pvp.amulet)
   const single = (kind: 'amulet' | 'rune' | 'relic', name: string, chosen?: { icon?: string; name: string }) => (
-    <Item name={chosen?.name ?? name} icon={chosen?.icon} plain label={chosen && name} on={same({ kind })} onClick={() => select({ kind })} />
+    <Item name={chosen?.name ?? name} gives={kind === 'relic' ? chosen?.name : undefined} icon={chosen?.icon} plain label={chosen && name} on={same({ kind })} onClick={() => select({ kind })} />
   )
   const upgrade = (list: typeof runes, id: number | null) => {
     const found = list.find((u) => u.id === id)
@@ -62,7 +62,7 @@ export function PvpGear({ profession, build, gear, play, onChange }: {
       case 'rune':
         return <Upgrades key="rune" kind="rune" single options={runes} value={pvp.rune} onPick={(rune) => onChange(setPvp(build, { rune }))} />
       case 'relic':
-        return <Upgrades key="relic" kind="relic" options={relics} value={pvp.relic} note={relicNote(gear, 'pvp', pvp.relic)} onPick={(relic) => onChange(setPvp(build, { relic }))} />
+        return <Upgrades key="relic" kind="relic" options={relics} value={pvp.relic} note={<RelicNumbers gear={gear} mode="pvp" id={pvp.relic} />} onPick={(relic) => onChange(setPvp(build, { relic }))} />
       case 'weapon':
         return <WeaponOptions profession={profession} gear={gear} view={build} set={selection.set} onView={onChange} />
       case 'sigil': {

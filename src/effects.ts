@@ -149,6 +149,8 @@ export interface GearGift {
   gives: Record<string, Given>
   cooldown?: Every
   who: 'self' | 'group'
+  /** The percentage of times that it happens, when it isn't every time. */
+  chance?: number
   /** What happens to trigger it. Without this, it needs something of the build (`GEAR_NEEDS` in src/boons.ts). */
   on?: Event[]
 }
@@ -197,6 +199,29 @@ export const SIGILS: Record<number, GearGift> = {
   21155: { gives: { Might: [4, 5] }, cooldown: 9, who: 'self', on: ['swapTo'] }, // Battle, PvP
   81221: { gives: { Might: [5, 3] }, cooldown: 3, who: 'self', on: ['interrupt'] }, // Ruthlessness, PvP
   81222: { gives: { Might: [1, 10] }, cooldown: 2, who: 'self', on: ['hit'] }, // Courage, PvP
+}
+
+const onCrit = (chance: number): GearGift => ({ gives: { Might: [1, 5] }, chance, cooldown: 1, who: 'self', on: ['crit'] })
+const onKill = (boon: string, seconds: number, chance?: number): GearGift => ({ gives: { [boon]: [1, seconds] }, who: 'self', on: ['kill'], ...(chance && { chance }) })
+
+/**
+ * The food that gives boons. Its own text says which, when and how often, and the times come from the English wiki, read on
+ * 2026-12-31. The wiki doesn't have the time of 66539 and the five cheesecakes, nor of 8519: they have that of the dishes with
+ * the same line.
+ */
+export const FOOD: Record<number, GearGift> = {
+  8519: onKill('Swiftness', 10, 50), // Experimental Remnant
+  12470: onKill('Might', 10), 76103: onKill('Might', 10), // Lotus Stirfry, Mushrooms Yakkington
+  12471: onKill('Swiftness', 10, 60), 75053: onKill('Swiftness', 10, 60), 79793: onKill('Swiftness', 10, 60), // Seaweed Salad, Scrambled Eggs, Winterberry Seaweed Salad
+  12478: onKill('Might', 10), 76388: onKill('Might', 10), // Truffle Sautee, Egg in a Cloud
+  12479: { ...onCrit(40), on: ['critByDay'] }, // Ghost Pepper Popper
+  12488: { gives: { Might: [1, 5] }, who: 'self', on: ['dodge'] }, // Orrian Truffle and Meat Stew
+  48921: { gives: { Might: [3, 20] }, cooldown: 20, who: 'self' }, // Marjory's Experimental Chili
+  66536: onCrit(33), 66539: onCrit(33), 68633: onCrit(33), 79776: onCrit(28), // Roasted Cactus, Prickly Pear Sorbet, Golden Dumpling, Winterberry Sorbet
+  68632: onKill('Swiftness', 30), // Spring Roll
+  79488: { ...onKill('Fury', 15), cooldown: 10 }, // Sweet Curried Mussels
+  82642: { gives: { Quickness: [1, 5] }, cooldown: 20, who: 'self', on: ['dismount'] }, // Light-Roasted Coffee
+  91729: onCrit(33), 91761: onCrit(33), 91834: onCrit(33), 91835: onCrit(33), 91851: onCrit(33), // Cheesecakes
 }
 
 const MODES: Mode[] = ['pve', 'pvp', 'wvw']

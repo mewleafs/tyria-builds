@@ -3,7 +3,7 @@
 // here. They were checked against the data and the English wiki on 2026-12-28. No interface code.
 
 import {
-  AMALGAM, EVOKER, hasSpec, hasTrait, isLandOnly, replace, swapIn, UNTAMED, VERSIONS, weaponSkills, type Build, type Pet, type Profession, type Skill,
+  AMALGAM, EVOKER, hasSpec, hasTrait, isLandOnly, replace, swapIn, UNTAMED, VERSIONS, weaponSkills, withTraits, type Build, type Pet, type Profession, type Skill,
 } from './game.ts'
 import { t } from './i18n.ts'
 import { wikiSkills } from './wiki-skills.ts'
@@ -296,13 +296,13 @@ const mesmer: Rules = (profession, build) => {
 
 const necromancer: Rules = (profession, build) => {
   if (hasSpec(build, SCOURGE)) {
-    const shades = [44946, 40813, 43448, 44428, hasTrait(build, 2123) ? 54870 : 44663]
+    const shades = [44946, 40813, 43448, 44428, withTraits(build, 44663)]
     return { keys: keysFrom(profession, shades), sets: [] }
   }
   const [opener, skills] = hasSpec(build, REAPER) ? [30792, [29442, 30825, 29958, 30504, 30557]] as const
     : hasSpec(build, HARBINGER) ? [62567, [62611, 62621, 62672, 62539, 62563]] as const
     : hasSpec(build, RITUALIST) ? [77238, [77061, 76864, 76961, 76684, 76607]] as const
-    : [10574, [10554, 10604, 10588, 10594, 19504]] as const
+    : [10574, build.underwater ? [withTraits(build, 10690), 10644, 10645, 10643, 19504] : [withTraits(build, 10554), 10604, 10588, 10594, 19504]] as const
   return {
     keys: keysFrom(profession, hasSpec(build, RITUALIST) ? [opener, 77050, 76758, 76647] : [opener]),
     sets: [openedBy(profession, opener, [...skills])],

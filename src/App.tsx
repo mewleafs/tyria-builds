@@ -13,9 +13,10 @@ import { Logo } from './components/Logo.tsx'
 import { PvpGear } from './components/PvpGear.tsx'
 import { usePhone } from './components/Popover.tsx'
 import { Share } from './components/Share.tsx'
-import { TooltipProvider, type Live } from './components/Tooltip.tsx'
+import { TooltipProvider, useMark, type Live } from './components/Tooltip.tsx'
 import { Traits } from './components/Traits.tsx'
 import { emptyBuild, fetchJson, fromView, setRace, toProfession, type Build, type Profession, type ProfessionSummary } from './game.ts'
+import { needsOf, type NeedsFile } from './expansions.ts'
 import { activeTraits } from './gear.ts'
 import { addressIn, lang, rememberLang, setLang, t, titleFor, type Lang, type Pair, say } from './i18n.ts'
 import { inMode } from './live.ts'
@@ -23,7 +24,9 @@ import type { Mode, ModesFile, PvpFile } from './modes.ts'
 import { now as nowOf, strengthOf, swapTo, type Now } from './now.ts'
 import { setMode, withPvp, type AllGear } from './pvp.ts'
 import { fromLink, toLink, type Link, type Part } from './link.ts'
+import { toggleSituation } from './situations.ts'
 import { newPlay, restore, takenAway, type Play } from './state.ts'
+import { litBy } from './ways.ts'
 import { listed } from './words.ts'
 
 interface Index {
@@ -38,6 +41,8 @@ interface Data {
   gear: AllGear
   /** What the skills and traits do in each mode. */
   modes: ModesFile
+  /** Which expansions things ask for. */
+  asked: NeedsFile
   professions: Record<string, Profession>
 }
 
@@ -146,22 +151,22 @@ export function App() {
     const get = async () => {
       const old = data?.lang === language ? data : undefined
       const load = async () => {
-        const [index, own, pvp, modes] = await Promise.all([
+        const [index, own, pvp, modes, asked] = await Promise.all([
           fetchJson<Index>(`${language}/index.json`), fetchJson<GearFile>(`${language}/gear.json`),
-          fetchJson<PvpFile>('pvp.json'), fetchJson<ModesFile>('modes.json'),
+          fetchJson<PvpFile>('pvp.json'), fetchJson<ModesFile>('modes.json'), fetchJson<NeedsFile>('needs.json'),
         ])
-        return { index, modes, gear: { ...withPvp(own, pvp, language), changing: new Set(Object.keys(modes.relics).map(Number)) } }
+        return { index, modes, asked, gear: { ...withPvp(own, pvp, language), changing: modes.relics } }
       }
       // Asked for at the same time as the rest, because a link already says which one it is.
       const own = chosen && !old?.professions[chosen] ? fetchJson<ProfessionFile>(`${language}/professions/${chosen}.json`) : undefined
       own?.catch(() => {})
-      const { index, gear, modes } = old ?? await load()
+      const { index, gear, modes, asked } = old ?? await load()
       const exists = chosen !== null && index.professions.some((p) => p.id === chosen)
       const professions = { ...old?.professions }
       if (exists) professions[chosen] ??= toProfession((await own)!)
       if (!current) return
       if (language !== lang()) setLang(language)
-      setData({ lang: language, index, gear, modes, professions })
+      setData({ lang: language, index, gear, modes, asked, professions })
       if (chosen && !exists) return start('all')
       if (chosen && waiting.current?.profession === chosen) {
         const { read, link } = waiting.current
@@ -174,7 +179,7 @@ export function App() {
     return () => { current = false }
   }, [chosen, attempt, language])
 
-  const { index, gear, modes } = data ?? {}
+  const { index, gear, modes, asked } = data ?? {}
   const base = chosen ? data?.professions[chosen] : undefined
   const mode = (chosen && builds[chosen]?.mode) || firstMode
   const profession = useMemo(() => base && modes && inMode(base, mode, modes), [base, mode, modes])
@@ -186,6 +191,8 @@ export function App() {
   /** PvP maps have no underwater combat. */
   const play = useMemo(() => (mode === 'pvp' ? { ...chosenPlay, underwater: false } : chosenPlay), [chosenPlay, mode])
   const now = useMemo(() => (profession && build && gear ? nowOf(profession, build, play, gear) : undefined), [profession, build, play, gear])
+
+  const needs = useMemo(() => (profession && build && gear && asked ? needsOf(profession, build, gear, asked) : undefined), [profession, build, gear, asked])
 
   // The address always holds the build on screen, so that reloading or sharing it brings it back.
   useEffect(() => {
@@ -359,17 +366,19 @@ export function App() {
     else waiting.current = { profession: id, read }
   }
 
-  const live = useMemo<Live | null>(() => (profession && now && gear ? {
+  const live = useMemo<Live | null>(() => (profession && build && now && gear ? {
     traits: new Set(activeTraits(profession, now.view)),
     power: now.totals.attributes.Power,
     traitName: (id) => profession.traits.get(id)?.name ?? '',
     strength: (info) => strengthOf(profession, now.view, gear, play.set, info as { slot?: unknown }),
-  } : null), [profession, now, gear, play.set])
+    lit: (sources) => litBy(profession, build, play, shownView, sources),
+  } : null), [profession, build, now, gear, play, shownView])
 
-  const character = profession && build && index && {
+  const character = profession && build && index && needs && {
     professions: index.professions,
     profession,
     build,
+    needs,
     onProfession: pickProfession,
     onRace: (id: string | null) => setBuild(setRace(profession, build, id)),
     onMode: (next: Mode) => setBuild(setMode(profession, build, next)),
@@ -384,8 +393,8 @@ export function App() {
   return (
     <TooltipProvider live={live}>
       <Filters />
-      {clean && profession && build && now && gear ? (
-        <Clean profession={profession} gear={gear} build={build} now={now} play={play} onExit={exitClean} />
+      {clean && profession && build && now && gear && needs ? (
+        <Clean profession={profession} gear={gear} build={build} needs={needs} now={now} play={play} onExit={exitClean} />
       ) : (
       <div className="app" data-view={shownView}>
         {character && !phone && (
@@ -499,7 +508,7 @@ function Editor({ view, phone, onSkills, ...props }: HudProps & { view: View; ph
           </div>
         )}
         {(!phone || view === 'stats') && (
-          <Attributes profession={profession} now={now} stacks={play.boons} tab={phone}>
+          <Attributes profession={profession} now={now} stacks={play.boons} tab={phone} onSituation={(key) => onPlay({ ...play, situations: toggleSituation(play.situations, key) })}>
             {phone && <Situation now={now} {...{ profession, build, play, onBuild, onPlay }} />}
           </Attributes>
         )}
@@ -578,6 +587,7 @@ function Situation({ now, play, onPlay, ...rest }: Omit<HudProps, 'gear' | 'onVi
 }
 
 function Views({ phone, view, onView }: { phone: boolean; view: View; onView: (view: View) => void }) {
+  const mark = useMark()
   const shown = (Object.keys(VIEWS) as View[]).filter((v) => phone || v === 'traits' || v === 'gear')
   return (
     <div
@@ -593,7 +603,7 @@ function Views({ phone, view, onView }: { phone: boolean; view: View; onView: (v
       }}
     >
       {shown.map((v) => (
-        <button key={v} type="button" role="tab" data-tab={v} aria-controls={v === view ? 'panel' : undefined} aria-selected={v === view} tabIndex={v === view ? 0 : -1} onClick={() => onView(v)}>
+        <button key={v} type="button" role="tab" data-tab={v} aria-controls={v === view ? 'panel' : undefined} aria-selected={v === view} tabIndex={v === view ? 0 : -1} {...(v === 'traits' || v === 'gear' ? mark({ way: `tab:${v}` }) : {})} onClick={() => onView(v)}>
           {say(VIEWS[v])}
         </button>
       ))}

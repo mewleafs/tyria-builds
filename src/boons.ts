@@ -2,15 +2,15 @@
 // what triggers it, such as a cantrip or both halves of a combo, never what other players could bring. No interface code here.
 
 import type { Upgrade } from '../scripts/data/types.ts'
-import { IN_A_STATE } from './chains.ts'
-import { factOf, gainId, giftFacts, isBetter, LONGER, ownEffects, RELICS, SHARED, SIGILS, type GearGift } from './effects.ts'
-import { isUnlocked, type Build, type Profession, type Skill, type Trait } from './game.ts'
+import { IN_A_STATE, IN_ITS_PLACE } from './chains.ts'
+import { factOf, FOOD, gainId, giftFacts, isBetter, LONGER, ownEffects, RELICS, SHARED, SIGILS, type GearGift } from './effects.ts'
+import { isTwoHanded, isUnlocked, type Build, type Profession, type Skill, type Trait } from './game.ts'
 import { activeTraits } from './gear.ts'
-import { say } from './i18n.ts'
+import { say, t } from './i18n.ts'
 import { liveFacts, type LiveFact } from './live.ts'
 import { ATTUNE_SKILLS, type Mechanics } from './mechanics.ts'
 import { WHEN, type Event, type When } from './triggers.ts'
-import { attunement, BOON_IDS, comboName, ELEMENTS, legendName, removesConditions, weapon, WEAPON_IDS, whoGets } from './words.ts'
+import { attunement, BOON_IDS, comboName, ELEMENTS, legendName, listed, removesConditions, weapon, WEAPON_IDS, whoGets } from './words.ts'
 
 /** How much of a boon a source gives. */
 export interface Amount {
@@ -28,18 +28,20 @@ export interface Source {
   id: number
   name: string
   icon?: string
-  kind: 'skill' | 'trait' | 'combo' | 'relic' | 'sigil'
+  kind: 'skill' | 'trait' | 'combo' | 'relic' | 'sigil' | 'food'
   amounts: Amount[]
-  /** Where a skill is when it isn't on the healing, utility or elite keys: its weapon, legend, key, kit or form. */
+  /** Where a skill is when it isn't on the healing, utility or elite keys: its weapon and set, legend, key, kit or form, and what it comes after. */
   place?: string
   /** Who gets it, when the game's text says it. */
   who?: 'self' | 'group'
   /** Seconds until it can happen again. */
   cooldown?: number
+  /** The percentage of times that it happens, when it isn't every time. */
+  chance?: number
   /** What happens to trigger it. */
   on?: Event[]
-  /** The key of each of the skills named here that has one of the profession's own. */
-  keys?: Record<string, string>
+  /** Where each of the skills named here is, in the same cases. */
+  places?: Record<string, string>
   /** The skills of the build that trigger a trait. */
   skills?: string[]
   /** The boons that trigger it, when the build gives them. */
@@ -181,12 +183,12 @@ export const NEEDS: Record<number, Need> = {
   1344: type('Signet'), 1367: DISABLE, 1444: type('Physical'), 1484: type('Banner'), 2130: DISABLE, 1708: DISABLE, 1711: boons('Might'),
 }
 
-/** What the relics and sigils of `effects.ts` need of the build. The rest say there what triggers them. */
+/** What the relics, sigils and food of `effects.ts` need of the build. The rest say there what triggers them. */
 export const GEAR_NEEDS: Record<number, Need> = {
   100063: ELITE, 100385: HEAL, 100388: type('Signet'), 100435: ELITE, 100450: type('Well'), 100455: HEAL, 100694: { marks: ['stealth'] },
   100752: ELITE, 100794: HEAL, 100893: ELITE, 101116: HEAL, 101139: DISABLE, 101767: HEAL, 103984: HEAL, 104256: HEAL, 104501: HEAL,
   104733: type('Cantrip', 'Meditation'), 104994: boons('Might'), 106221: DISABLE, 109267: type('Well', 'Consecration'), 109998: type('Shout', 'Command'),
-  24865: DISABLE,
+  24865: DISABLE, 48921: HEAL,
 }
 
 /** What they give goes only to the ranger's pet, the illusions or the mech, or is something that you or the pet already had. */
@@ -214,12 +216,16 @@ function skillsOf(profession: Profession, build: Build, weaponSkills: (Skill | n
   const places = new Map<number, string>()
   // A weapon can be used without the specialization that brought it, and its skills still carry that one.
   const take = (skill?: Skill | null, place?: string, ofWeapon = false) => {
-    for (let s = skill; s && !all.has(s.id) && (s === skill || !IN_A_STATE.has(s.id)) && (isUnlocked(s, build) || (ofWeapon && s.specialization === skill!.specialization)); s = profession.skills.get(s.next_chain ?? s.flip_skill ?? 0)) {
+    const known = all.size
+    for (let s = skill; s && !all.has(s.id) && (s === skill || !(IN_A_STATE.has(s.id) || IN_ITS_PLACE.has(s.id))) && (isUnlocked(s, build) || (ofWeapon && s.specialization === skill!.specialization)); s = profession.skills.get(s.next_chain ?? s.flip_skill ?? 0)) {
+      // A step of a chain is only in sight after the ones before it.
+      const after = all.size > known && s.name !== skill!.name && t(`después de ${skill!.name}`, `after ${skill!.name}`)
       all.set(s.id, s)
-      if (place) places.set(s.id, place)
+      const where = [place, after].filter(Boolean).join(', ')
+      if (where) places.set(s.id, where)
     }
   }
-  for (const skill of weaponSkills) if (skill) take(skill, weaponPlace(skill), true)
+  for (const skill of weaponSkills) if (skill) take(skill, weaponPlace(profession, build, skill), true)
   build.skills.forEach((id) => take(profession.skills.get(id ?? 0)))
   for (const id of build.legends) {
     const legend = profession.legends.find((l) => l.id === id)
@@ -227,20 +233,30 @@ function skillsOf(profession: Profession, build: Build, weaponSkills: (Skill | n
     if (legend) [legend.heal, ...legend.utilities, legend.elite].forEach((s) => take(profession.skills.get(s), place))
   }
   // What these turn into can need a trait, and `mechanics` already has it.
-  for (const { key, skill } of keys) {
+  for (const { key, skill, from } of keys) {
     if (!skill) continue
     all.set(skill.id, skill)
-    places.set(skill.id, key)
+    // The same key can have a skill for each weapon, pet, legend or attunement.
+    const shared = from && keys.some((k) => k.key === key && k.skill && k.skill.id !== skill.id)
+    places.set(skill.id, shared ? `${key}, ${from}` : key)
   }
-  sets.forEach((s) => s.rows.forEach((r) => r.skills.forEach((skill) => take(skill, s.name, true))))
+  sets.forEach((s) => s.rows.forEach((r) => r.skills.forEach((skill, i) =>
+    take(skill, [s.name, ...(s.rows.length > 1 && r.label ? [r.label] : []), ...(r.keys ? [r.keys[i]] : [])].join(', '), true))))
   return { skills: [...all.values()], places }
 }
 
-/** "Staff", or "Staff, Fire" for an elementalist's. */
-function weaponPlace({ weapon_type, attunement: element }: Skill): string | undefined {
-  if (!WEAPON_IDS.includes(String(weapon_type))) return undefined
-  return [weapon(String(weapon_type)), ...(ELEMENTS.includes(String(element)) ? [attunement(String(element))] : [])].join(', ')
+/** "Staff", with the attunement of an elementalist's, and the set when the other one has other weapons: "Staff, Fire, set 2". */
+function weaponPlace(profession: Profession, { weapons }: Build, { weapon_type, attunement: element, dual_attunement, dual_wield, slot }: Skill): string | undefined {
+  const id = String(weapon_type)
+  if (!WEAPON_IDS.includes(id)) return undefined
+  const elements = [element, dual_attunement].map(String).filter((e) => ELEMENTS.includes(e))
+  const isMain = Number(String(slot).at(-1)) <= 3 || isTwoHanded(profession, id)
+  const has = weapons.map(({ main, off }) => (isMain ? main : off) === id && (!dual_wield || dual_wield === (off ?? 'Nothing')))
+  const other = weapons.every(({ main, off }) => main || off) && has.filter(Boolean).length === 1
+  return [weapon(id), ...(elements.length ? [listed(elements.map(attunement))] : []), ...(other ? [setName(has.indexOf(true))] : [])].join(', ')
 }
+
+const setName = (set: number) => `set ${set + 1}`
 
 /** A special effect that the build gives. */
 export interface Effect {
@@ -260,6 +276,7 @@ export interface Gains {
 export interface Extras {
   relic?: Upgrade
   sigils?: Upgrade[]
+  food?: Upgrade
   /** The percentage that a boon lasts longer. */
   longer?: (boon: string) => number
 }
@@ -277,14 +294,14 @@ export const boonSources = (...build: Parameters<typeof gainsOf>): Map<string, S
 
 /** Every boon and special effect that the build can give, with the skills, traits, combos and gear that do. */
 export function gainsOf(
-  profession: Profession, build: Build, weaponSkills: (Skill | null)[], mechanics: Mechanics, { relic, sigils = [], longer = () => 0 }: Extras = {},
+  profession: Profession, build: Build, weaponSkills: (Skill | null)[], mechanics: Mechanics, { relic, sigils = [], food, longer = () => 0 }: Extras = {},
 ): Gains {
   const active = activeTraits(profession, build)
   const chosen = new Set(active)
   // Gear works like one more trait.
   const gifts = new Map<number, GearGift>()
-  const gear = [relic, ...sigils].flatMap((item): Trait[] => {
-    const gift = item && (RELICS[item.id] ?? SIGILS[item.id])
+  const gear = [relic, ...sigils, food].flatMap((item): Trait[] => {
+    const gift = item && (RELICS[item.id] ?? SIGILS[item.id] ?? FOOD[item.id])
     if (!gift) return []
     gifts.set(item.id, gift)
     return [{ id: item.id, name: item.name, icon: item.icon, facts: giftFacts(gift, build.mode) } as unknown as Trait]
@@ -292,7 +309,7 @@ export function gainsOf(
   const traits = [...active.flatMap((id) => profession.traits.get(id) ?? []), ...gear]
   const needOf = (id: number): Need | undefined => (gifts.has(id) ? GEAR_NEEDS[id] : NEEDS[id])
   const { skills, places } = skillsOf(profession, build, weaponSkills, mechanics)
-  const keyOf = new Map(mechanics.keys.flatMap(({ key, skill }) => (skill ? [[skill.name, key] as const] : [])))
+  const placeOf = new Map(skills.flatMap(({ id, name }) => (places.has(id) ? [[name, places.get(id)!] as const] : [])).reverse())
   const legends = build.legends.flatMap((id) => profession.skills.get(profession.legends.find((l) => l.id === id)?.swap ?? 0) ?? [])
   const atHand = [...skills, ...legends]
   const sources = new Map<string, Source[]>()
@@ -332,18 +349,19 @@ export function gainsOf(
     if (!texts.has(gain)) texts.set(gain, { name: String(fact.status), icon: fact.icon as string, description: fact.description as string })
     const amount = amountOf(gain, fact)
     const who = gifts.get(record.id)?.who ?? whoGets(record.description, String(fact.status))
+    const chance = gifts.get(record.id)?.chance
     const cooldown = Number(facts(record).find((f) => f.type === 'Recharge')?.value) || undefined
     // Two versions of a skill share their name.
     const old = list.find((s) => s.name === record.name)
     if (!old) {
       const named = [...(more.skills ?? []), ...(more.combo?.fields ?? []), ...(more.combo?.finishers ?? [])]
-      const keys = Object.fromEntries(named.flatMap((name) => (keyOf.has(name) ? [[name, keyOf.get(name)!]] : [])))
+      const where = Object.fromEntries(named.flatMap((name) => (placeOf.has(name) ? [[name, placeOf.get(name)!]] : [])))
       const isSkill = skills.includes(record as Skill)
       sources.set(gain, [...list, {
         id: record.id, name: record.name, icon: record.icon as string, amounts: [amount],
-        kind: isSkill ? 'skill' : !gifts.has(record.id) ? 'trait' : record.id === relic?.id ? 'relic' : 'sigil',
+        kind: isSkill ? 'skill' : !gifts.has(record.id) ? 'trait' : record.id === relic?.id ? 'relic' : record.id === food?.id ? 'food' : 'sigil',
         ...(isSkill && places.has(record.id) && { place: places.get(record.id) }),
-        ...(who && { who }), ...(cooldown && { cooldown }), ...(Object.keys(keys).length > 0 && { keys }), ...more,
+        ...(who && { who }), ...(chance && { chance }), ...(cooldown && { cooldown }), ...(Object.keys(where).length > 0 && { places: where }), ...more,
       }])
       return
     }
@@ -351,7 +369,7 @@ export function gainsOf(
     if (old.who !== who) delete old.who
     if (old.skills && more.skills) {
       old.skills = add(old.skills, more.skills)
-      for (const name of more.skills) if (keyOf.has(name)) (old.keys ??= {})[name] = keyOf.get(name)!
+      for (const name of more.skills) if (placeOf.has(name)) (old.places ??= {})[name] = placeOf.get(name)!
     }
   }
 
@@ -470,8 +488,9 @@ export function gainsOf(
       if (!combo) continue
       const [gain, stacks, seconds] = gives
       if (!texts.has(gain)) texts.set(gain, { ...factOf(gain), name: factOf(gain).status })
+      const where = [...combo.fields, ...combo.finishers].flatMap((name) => (placeOf.has(name) ? [[name, placeOf.get(name)!]] : []))
       sources.set(gain, [...sources.get(gain) ?? [], {
-        id, name: comboName(field), icon: COMBO_ICON, kind: 'combo', combo, who, amounts: [amountOf(gain, { apply_count: stacks, duration: seconds })],
+        id, name: comboName(field), icon: COMBO_ICON, kind: 'combo', combo, places: Object.fromEntries(where), who, amounts: [amountOf(gain, { apply_count: stacks, duration: seconds })],
       }])
       found = true
     }

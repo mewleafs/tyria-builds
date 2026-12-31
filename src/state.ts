@@ -22,10 +22,12 @@ export interface Play {
   /** How far along its chain each skill is, by the ID of the first one. The ones on their first step may be missing. */
   steps: Record<number, number>
   boons: Record<string, number>
+  /** The situations that are on, by their key in src/situations.ts. */
+  situations: string[]
 }
 
 export const newPlay = (): Play => ({
-  underwater: false, set: 0, legend: 0, pet: 0, attunements: ['Fire', 'Fire'], form: null, steps: {}, boons: {},
+  underwater: false, set: 0, legend: 0, pet: 0, attunements: ['Fire', 'Fire'], form: null, steps: {}, boons: {}, situations: [],
 })
 
 type Loose = Record<string, any>

@@ -2,9 +2,11 @@
 
 import type { Fact } from '../scripts/data/types.ts'
 import type { Attribute, Conditional, Points, TraitBonus } from './gear.ts'
+import { withListed } from './effects.ts'
 import { boonId } from './words.ts'
 
 export type Mode = 'pve' | 'pvp' | 'wvw'
+const MODES: Mode[] = ['pve', 'pvp', 'wvw']
 
 /** New numbers for a fact. `value` goes to the field that has the fact's number; `count` is stacks or hits. */
 export interface Change {
@@ -166,13 +168,45 @@ const ADDS_ITS_OWN: Record<number, number[]> = {
   2055: [31796, 31406, 31318, 31894],
   // Spectacular Sphere
   2234: [62813, 62723, 62940, 62837],
+  // Resplendent Weaponry, on the radiant weapons
+  2330: [76708, 76924, 77197, 77339],
 }
+/**
+ * Traits that give some boons and conditions only in some modes, where the API gives those of every mode together. The
+ * wiki's pages of these traits say so (read on 2026-12-31), and the traits' own facts, already by mode, which ones they are.
+ */
+const ONLY_ITS_OWN = [
+  1667, // Martial Cadence, on Marching Orders
+  2289, // Shadestep, on Grasping Shadows
+  2367, // Life of the Party, on Lively Lute and Crescendo
+  2425, // Cloudburst, on Bluster and Hawkeye
+]
 const [SAND_SAVANT, SPECTACULAR_SPHERE, AIR_SPHERE, DHUUMFIRE] = [2112, 2234, 62940, 905]
 /** Its numbers on other skills don't go the same way as its own. */
 const NOT_ALIKE = [2055]
 
 const amount = (f: Fact) => JSON.stringify([f.value, f.duration, f.percent, f.apply_count])
 const numberOf = (f: Fact) => Number(f.value ?? f.percent ?? f.duration)
+
+const isSame = (a: Fact, b: Fact) => a.status === b.status && amount(a) === amount(b)
+
+/**
+ * What a trait adds often comes with one mode's numbers alone. Where the trait's own facts have that boon or condition once in
+ * each mode, they say which are this one's.
+ */
+function withItsChange(mode: Mode, record: WithFacts, traits: Map<number, WithFacts>, file: ModesFile): Fact[] {
+  return (record.traited_facts ?? []).map((fact) => {
+    const trait = traits.get(fact.requires_trait as number)
+    if (!trait || !fact.status || SORTED[trait.id]?.[record.id] || [...NOT_ALIKE, ...ONLY_ITS_OWN].includes(trait.id)) return fact
+    const own = (m: Mode) => {
+      const all = (factsIn(m, 'traits', trait, file).facts ?? []).filter((f) => f.status === fact.status)
+      return all.length && all.every((f) => isSame(f, all[0])) ? all[0] : undefined
+    }
+    const here = own(mode)
+    if (!here || isSame(here, fact) || !MODES.some((m) => { const there = own(m); return there && isSame(there, fact) })) return fact
+    return { ...fact, duration: here.duration, apply_count: here.apply_count }
+  })
+}
 
 /** What the mode doesn't have of what a trait gives to a record, by `SORTED`. Undefined if it says nothing about these facts. */
 function unsorted(mode: Mode, id: number, record: number, group: Fact[]): Fact[] | undefined {
@@ -192,10 +226,7 @@ function itsOwn(mode: Mode, trait: WithFacts, record: number, group: Fact[], fil
   const { status } = group[0]
   // In WvW the air sphere gives quickness in place of fury, and the others don't have it (the wiki).
   if (trait.id === SPECTACULAR_SPHERE && mode === 'wvw' && record !== AIR_SPHERE && boonId(String(status)) === 'Quickness') return []
-  const own = (trait.facts ?? []).flatMap((f, i) => {
-    const change = file.traits[trait.id]?.[mode]?.facts?.[i]
-    return f.status !== status || change === null ? [] : [change ? changed(f, change) : f]
-  })
+  const own = (withListed(factsIn(mode, 'traits', trait, file), mode).facts ?? []).filter((f) => f.status === status)
   return own.slice(0, 1).map(({ duration, apply_count }) => ({ ...group[0], duration, apply_count }))
 }
 
@@ -204,17 +235,23 @@ function itsOwn(mode: Mode, trait: WithFacts, record: number, group: Fact[], fil
  * counts here, or else the trait's own facts, already sorted by mode. Where neither says it, all of them stay.
  */
 export function addedIn<T extends WithFacts>(mode: Mode, given: T, traits: Map<number, WithFacts>, file: ModesFile): T {
-  const record = given.id === DHUUMFIRE ? once(given) : given
-  const { traited_facts } = record
-  if (!traited_facts) return record
+  if (!given.traited_facts) return given
+  const one = given.id === DHUUMFIRE ? once(given) : given
+  const traited_facts = withItsChange(mode, one, traits, file)
+  const record = { ...one, traited_facts }
+  const out = new Set<Fact>()
+  const instead = new Map<Fact, Fact>()
+  for (const fact of traited_facts) {
+    const trait = traits.get(fact.requires_trait as number)
+    if (!trait || !fact.status || !ONLY_ITS_OWN.includes(trait.id)) continue
+    if (!factsIn(mode, 'traits', trait, file).facts?.some((f) => isSame(f, fact))) out.add(fact)
+  }
   const groups = new Map<string, Fact[]>()
   for (const fact of traited_facts) {
-    if (fact.overrides !== undefined && !SORTED[fact.requires_trait as number]?.[record.id]) continue
+    if (out.has(fact) || (fact.overrides !== undefined && !SORTED[fact.requires_trait as number]?.[record.id])) continue
     const key = JSON.stringify([fact.requires_trait, fact.type, fact.text, fact.status, (fact.prefix as Fact | undefined)?.status, fact.overrides])
     groups.set(key, [...(groups.get(key) ?? []), fact])
   }
-  const out = new Set<Fact>()
-  const instead = new Map<Fact, Fact>()
   // In WvW a greater shade has no more targets than the others (the wiki).
   if (mode === 'wvw') for (const f of traited_facts) if (f.requires_trait === SAND_SAVANT && f.type === 'Number') out.add(f)
   for (const group of groups.values()) {
@@ -343,6 +380,7 @@ export const TRAITS_IN = both<TraitBonus>({
 
 /** In place of `CONDITIONAL`. */
 export const CONDITIONAL_IN = both<Conditional[]>({
+  1927: [{ boon: 'Alacrity', critChance: 10 }],
   334: [{ boon: 'Might', from: 8, add: { Power: 150 } }, { boon: 'Might', from: 8, attunement: 'Fire', add: { Power: 150 } }],
   1719: [{ boon: 'Fury', critChance: 20 }],
   1888: [{ boon: 'Fury', critChance: 10, add: { CritDamage: 250 } }],

@@ -47,13 +47,15 @@ export async function fetchJson<T>(path: string): Promise<T> {
 
 export function toProfession({ profession, specializations, traits, skills, legends, pets, races, palette }: ProfessionFile): Profession {
   const byId = <T extends { id: number }>(records: T[]) => new Map(records.map((r) => [r.id, r]))
+  // Some of an elementalist's weapon skills don't say their attunement themselves, only in this list.
+  const elements = new Map(Object.values(profession.weapons).flatMap((w) => (w.skills as { id: number; attunement?: string }[]).flatMap(({ id, attunement }) => (attunement ? [[id, attunement] as const] : []))))
   return {
     id: profession.id,
     name: profession.name,
     icon: profession.icon_big,
     specializations: byId(specializations as Specialization[]),
     traits: byId(traits as Trait[]),
-    skills: byId(skills),
+    skills: byId(skills.map((s) => (!s.attunement && elements.has(s.id) ? { ...s, attunement: elements.get(s.id) } : s))),
     weapons: profession.weapons,
     slotSkills: profession.skills,
     legends: legends ?? [],
@@ -306,6 +308,21 @@ export function setWeapon(profession: Profession, build: Build, set: number, han
   if (hand === 'main' && isTwoHanded(profession, id)) next.off = null
   if (hand === 'off' && id && isTwoHanded(profession, next.main)) next.main = null
   return { ...build, weapons: replace(build.weapons, set, next) as Build['weapons'] }
+}
+
+/** What a trait puts in a skill's place, by the skill that goes away: the traits' own texts say so. */
+export const BY_TRAIT: Record<number, { trait: number; skill: number }> = {
+  9194: { trait: 587, skill: 53482 }, // Mighty Blow, with Glacial Heart
+  10709: { trait: 801, skill: 51647 }, // Feast of Corruption, with Lingering Curse
+  10554: { trait: 905, skill: 18504 }, // Life Blast, with Dhuumfire
+  10690: { trait: 905, skill: 24287 }, // The same underwater, Plague Blast
+  44663: { trait: 2123, skill: 54870 }, // Desert Shroud, with Herald of Sorrow
+}
+
+/** The skill that this build has instead of that one, or the same. */
+export const withTraits = (build: Build, id: number): number => {
+  const other = BY_TRAIT[id]
+  return other && hasTrait(build, other.trait) ? other.skill : id
 }
 
 /** Both versions of a weapon skill, the usual one first. Nothing if this build doesn't pick between them. */

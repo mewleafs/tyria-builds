@@ -1,17 +1,19 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { BuildCode } from '../build-code.ts'
+import { saysNeeds, type Needs as BuildNeeds } from '../expansions.ts'
 import type { Build, Profession, ProfessionSummary } from '../game.ts'
 import { byWeight } from '../gear.ts'
 import { t } from '../i18n.ts'
 import type { Mode } from '../modes.ts'
 import { race as raceName, RACE_IDS } from '../words.ts'
+import { Needs, NeedsList } from './Needs.tsx'
 import { Down, Options } from './Options.tsx'
 import { Popover, useClose, usePhone } from './Popover.tsx'
 import { Paste } from './Share.tsx'
 
 /** The game's Spanish says these in English too. */
 export const MODES: Record<Mode, string> = { pve: 'PvE', pvp: 'PvP', wvw: 'WvW' }
-const MODE_IDS = Object.keys(MODES) as Mode[]
+export const MODE_IDS = Object.keys(MODES) as Mode[]
 
 /** Drawn by Aspectacle for the English wiki, under the GFDL: ArenaNet's data has no pictures of the races. */
 const RACE_ICONS: Record<string, string> = {
@@ -25,6 +27,7 @@ interface CharacterProps {
   professions: ProfessionSummary[]
   profession: Profession
   build: Build
+  needs: BuildNeeds
   onProfession: (id: string) => void
   onRace: (id: string | null) => void
   onMode: (mode: Mode) => void
@@ -46,7 +49,7 @@ const keepsText = () => t('Cada profesión guarda su build hasta que cierres o r
 const noRaceText = () => t('Los retornados no pueden usar habilidades de raza.', "Revenants can't use racial skills.")
 
 /** Who you are playing: the elite specialization names you, and both choosers are always there. */
-export function Character({ professions, profession, build, onProfession, onRace, onMode }: CharacterProps) {
+export function Character({ professions, profession, build, needs, onProfession, onRace, onMode }: CharacterProps) {
   return (
     <div className="who">
       <img src={profession.icon} alt="" />
@@ -89,6 +92,7 @@ export function Character({ professions, profession, build, onProfession, onRace
               onPick={(id) => onMode(id as Mode)}
             />
           </Popover>
+          {saysNeeds(build, needs) && <Needs needs={needs} />}
         </div>
       </div>
     </div>
@@ -110,7 +114,7 @@ export function CharacterName({ profession, build }: Pick<CharacterProps, 'profe
 }
 
 /** Everything else that a wide header has, in one sheet for phones. */
-export function Menu({ professions, profession, build, onProfession, onRace, onMode, onUndo, onRedo, onNew, onCode, children }: CharacterProps & {
+export function Menu({ professions, profession, build, needs, onProfession, onRace, onMode, onUndo, onRedo, onNew, onCode, children }: CharacterProps & {
   /** Nothing to undo without it. */
   onUndo?: () => void
   onRedo?: () => void
@@ -132,6 +136,12 @@ export function Menu({ professions, profession, build, onProfession, onRace, onM
           <RaceSwitch race={build.race} onRace={onRace} />
           {!profession.races.length && <p className="hint">{noRaceText()}</p>}
         </section>
+        {saysNeeds(build, needs) && (
+          <section>
+            <h3>{t('Expansiones que necesita', 'Expansions it needs')}</h3>
+            <NeedsList needs={needs} />
+          </section>
+        )}
         <section>
           <h3>{t('Profesión', 'Profession')}</h3>
           <Options

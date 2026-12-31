@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { boonSources, gainsOf, GEAR_NEEDS, NEEDS, NOT_GIVEN, type Extras, type Source } from '../src/boons.ts'
-import { gainId, giftFacts, isBetter, LONGER, NAMED_ALIKE, NAMED_APART, NOT_EFFECTS, ownEffects, RELICS, SHARED, SIGILS, STRONGER } from '../src/effects.ts'
+import { FOOD, gainId, giftFacts, isBetter, LONGER, NAMED_ALIKE, NAMED_APART, NOT_EFFECTS, ownEffects, RELICS, SHARED, SIGILS, STRONGER } from '../src/effects.ts'
 import { setLang } from '../src/i18n.ts'
 import { WHEN } from '../src/triggers.ts'
 import type { Fact } from '../scripts/data/types.ts'
@@ -259,7 +259,7 @@ test('a skill says where it is, and a trait what triggers it', () => {
   assert.ok([...kit.values()].flat().some((s) => s.place === 'Flamethrower'))
   const guardian = get('Guardian')
   const courage = from(sources(guardian, withTrait(guardian, 612)), 'Stability', 612)!
-  assert.deepEqual([courage.skills, courage.keys], [['Virtue of Courage'], { 'Virtue of Courage': 'F3' }])
+  assert.deepEqual([courage.skills, courage.places], [['Virtue of Courage'], { 'Virtue of Courage': 'F3' }])
   assert.deepEqual(from(sources(guardian, withTrait(guardian, 562)), 'Might', 562)?.on, ['crit'])
 })
 
@@ -275,6 +275,28 @@ test('relics and sigils give boons and effects when the build triggers them', ()
   assert.deepEqual(gains({ ...heal, mode: 'wvw' }, { relic }).boons.get('Might')![0].amounts, [{ stacks: 6, seconds: 8 }])
   assert.ok(gains(heal, { relic: item('relics', 103984) }).effects.some((e) => e.id === 'Frost Aura'))
   assert.deepEqual(gains(emptyBuild(), { sigils: [item('sigils', 24601)] }).boons.get('Might')![0].on, ['swapTo'])
+})
+
+test('food gives boons too, and says how often', () => {
+  const p = get('Guardian')
+  const eat = (id: number, build = emptyBuild()) =>
+    gainsOf(p, build, [], mechanics(p, build, 'Fire'), { food: gear.food.find((f: { id: number }) => f.id === id), longer: () => 20 }).boons.get('Might')?.[0]
+  const cactus = eat(66536)!
+  assert.deepEqual([cactus.kind, cactus.chance, cactus.on, cactus.cooldown, cactus.amounts[0].seconds], ['food', 33, ['crit'], 1, 6])
+  assert.deepEqual(eat(48921), undefined)
+  assert.deepEqual(eat(48921, { ...emptyBuild(), skills: [skill(p, 'Shelter'), null, null, null, null] })?.skills, ['Shelter'])
+})
+
+test('every dish whose text names a boon is in the table, with its boon and its chance', () => {
+  const boons = ['Might', 'Fury', 'Swiftness', 'Quickness', 'Protection', 'Regeneration', 'Vigor', 'Aegis', 'Stability', 'Resistance', 'Resolution', 'Alacrity']
+  for (const { id, name, bonuses = [] } of gear.food as { id: number; name: string; bonuses?: string[] }[]) {
+    const lines = bonuses.filter((line) => !line.includes('Endurance') && boons.some((b) => new RegExp(`\\b${b}\\b`).test(line)))
+    assert.deepEqual(Object.keys(FOOD[id]?.gives ?? {}), boons.filter((b) => lines.some((line) => line.includes(b))), name)
+    if (!lines.length) continue
+    const chance = Number(/(\d+)%/.exec(lines[0])?.[1] ?? 100)
+    assert.equal(FOOD[id].chance ?? 100, chance, name)
+    assert.ok(Boolean(FOOD[id].on) !== Boolean(GEAR_NEEDS[id]), name)
+  }
 })
 
 test("the gear's numbers agree with the game's texts", () => {

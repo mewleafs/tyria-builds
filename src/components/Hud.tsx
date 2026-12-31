@@ -12,7 +12,8 @@ import { byName, legendName, petName, points, race as raceName, weapon as nameOf
 import { Gains } from './Gains.tsx'
 import { Down, Icon, Options, Plus, type Group } from './Options.tsx'
 import { Popover, usePhone } from './Popover.tsx'
-import { isTouch, useDetails, useDetailsSheet, useFollow, type Info } from './Tooltip.tsx'
+import { attuneName, isOnlyDoor, type Way } from '../ways.ts'
+import { isTouch, useDetails, useDetailsSheet, useFollow, useMark, type Info } from './Tooltip.tsx'
 import { Words } from './Words.tsx'
 
 export interface HudProps {
@@ -86,8 +87,11 @@ export function SkillStrip({ now: { bar, slots }, onOpen }: { now: Now; onOpen: 
 }
 
 /** Something that comes in twos, like weapon sets: one click uses it; another, or the arrow, changes what it is. */
-function Plate({ active, inForm, label, name, badge, icons, onUse, choose, children, width }: {
+function Plate({ active, way, gives, inForm, label, name, badge, icons, onUse, choose, children, width }: {
   active: boolean
+  way: Way
+  /** A name that can be what gives a boon by itself. */
+  gives?: string
   /** The first click only leaves the form. */
   inForm?: boolean
   label: string
@@ -100,12 +104,13 @@ function Plate({ active, inForm, label, name, badge, icons, onUse, choose, child
   children: ReactNode
   width?: number
 }) {
+  const mark = useMark()
   return (
     <Popover
       label={label}
       width={width}
       trigger={(props, open) => (
-        <div className="plate" data-active={active}>
+        <div className="plate" data-active={active} {...mark({ names: gives ? [gives] : [], way })}>
           <button
             type="button"
             className="plate-use"
@@ -134,6 +139,7 @@ function WeaponPlate({ profession, gear, now: { view, form }, play, onView, onPl
   return (
     <Plate
       active={play.set === set}
+      way={`set:${set}`}
       inForm={form !== null && !form.slots}
       label={t(`Set de armas ${set + 1}`, `Weapon set ${set + 1}`)}
       name={weaponName(weapons)}
@@ -195,12 +201,13 @@ export function WeaponOptions({ profession, gear, view, set, onView }: {
  * Its room stays empty until then, so that a click doesn't move the bar.
  */
 function FormPlate({ now: { form, forms }, play, onPlay }: HudProps) {
+  const mark = useMark()
   if (!form || form.slots) return forms ? <div className="plate form" role="status" /> : null
   return (
     <div className="plate form" data-active="true" role="status">
       <span><Words>{form.name}</Words></span>
       {form.bars > 1 && (
-        <button type="button" className="button" onClick={() => onPlay(inForm(play, `${form.id}/${(form.bar + 1) % form.bars}`))}>
+        <button type="button" className="button" {...mark({ way: 'bar' })} onClick={() => onPlay(inForm(play, `${form.id}/${(form.bar + 1) % form.bars}`))}>
           {t(`Barra ${form.bar + 1} de ${form.bars}`, `Bar ${form.bar + 1} of ${form.bars}`)}
         </button>
       )}
@@ -228,6 +235,8 @@ function LegendPlate({ profession, now: { view, form }, play, onView, onPlay, sl
   return (
     <Plate
       active={play.legend === slot}
+      way={`legend:${slot}`}
+      gives={id ? swap(id).name : undefined}
       inForm={Boolean(form)}
       label={t(`Leyenda ${slot + 1}`, `Legend ${slot + 1}`)}
       name={id && legendName(swap(id).name)}
@@ -254,6 +263,7 @@ function PetPlate({ profession, now: { view }, play, onView, onPlay, slot }: Hud
   return (
     <Plate
       active={play.pet === slot}
+      way={`pet:${slot}`}
       label={t(`Mascota ${slot + 1}`, `Pet ${slot + 1}`)}
       name={pet ? petName(pet.name) : null}
       choose={t('Elige mascota', 'Choose pet')}
@@ -393,10 +403,11 @@ function Key(props: HudProps & { cell: KeyCell }) {
   const { profession, build, now, play, onBuild, onPlay, cell } = props
   // A tap on a choice opens its chooser, which already has the details.
   const details = useDetails(!cell.choice)
+  const mark = useMark()
   const { choice, opens, attunes, list, skill } = cell
   if (list) {
     return (
-      <Popover label={cell.name!} width={34} trigger={(p) => <button {...p} className="skill"><Face cell={cell} /></button>}>
+      <Popover label={cell.name!} width={34} trigger={(p) => <button {...p} className="skill" {...mark({ way: `list:${cell.name!}` })}><Face cell={cell} /></button>}>
         {list.map(({ label, skills }, i) => (
           <div key={i} className="read-only">
             {label && <h3>{label}</h3>}
@@ -430,7 +441,10 @@ function Key(props: HudProps & { cell: KeyCell }) {
   const hand = attunes && now.attunements[0] !== now.attunements[1] && on
     ? attunes === now.attunements[0] ? t('principal', 'main') : t('secundaria', 'off') : undefined
   return (
-    <button type="button" className="skill does" aria-pressed={on} data-hand={hand} onClick={act} {...details(info)}>
+    <button type="button" className="skill does" aria-pressed={on} data-hand={hand} onClick={act} {...details(info, {
+      names: isOnlyDoor(cell) || !skill ? [] : [skill.name, ...(attunes ? [attuneName(profession, attunes)] : [])],
+      way: attunes ? `attune:${attunes}` : `form:${opens!}`,
+    })}>
       <Face cell={cell} />
       {hand && <small>{hand}</small>}
     </button>
@@ -481,7 +495,7 @@ function Slot({ profession, build, now, play, onView, onPlay, cell, slot }: HudP
         trigger={(p) => (
           <button {...p} className={skill ? 'skill can-change' : 'skill empty'} aria-label={skill
               ? `${slotName(slot)}: ${skill.name}. ${t('Cambiar', 'Change')}`
-              : t(`Elegir ${slotName(slot).toLowerCase()}`, `Choose ${slotName(slot).toLowerCase()}`)} {...details(skill && chain ? { ...skill, chain } : skill)}>
+              : t(`Elegir ${slotName(slot).toLowerCase()}`, `Choose ${slotName(slot).toLowerCase()}`)} {...details(skill && chain ? { ...skill, chain } : skill, opens ? { way: `form:${opens}` } : undefined)}>
             <Face cell={cell} change />
           </button>
         )}

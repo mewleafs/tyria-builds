@@ -4,19 +4,17 @@ import type { Upgrade } from '../scripts/data/types.ts'
 import type { Amount, Source } from './boons.ts'
 import { STRONGER } from './effects.ts'
 import type { Build, Profession } from './game.ts'
-import { activeTraits, boonPower, MIGHT } from './gear.ts'
-import { lang, say, t } from './i18n.ts'
+import { activeTraits, boonPower, MIGHT, type SituationGain } from './gear.ts'
+import { say, t } from './i18n.ts'
 import { EVENTS } from './triggers.ts'
-import { attunement, boon as boonName, boonId, describeFact, gainText, listed, parseText, percent, seconds } from './words.ts'
-
-const either = (ways: string[]) => new Intl.ListFormat(lang(), { type: 'disjunction' }).format(ways)
+import { attunement, boon as boonName, boonId, describeFact, either, gainText, listed, parseText, percent, seconds } from './words.ts'
 
 /** What has to happen for a source to give it. `most` is how many names each list can have. */
-export function whyText({ on = [], skills = [], boons, combo, keys = {} }: Source, most = Infinity): string | undefined {
+export function whyText({ on = [], skills = [], boons, combo, places = {} }: Source, most = Infinity): string | undefined {
   const some = (names: string[]) => {
-    const withKeys = names.map((name) => (keys[name] ? `${name} (${keys[name]})` : name))
+    const withPlaces = names.map((name) => (places[name] ? `${name} (${places[name]})` : name))
     const more = names.length - most
-    return listed(more > 1 ? [...withKeys.slice(0, most), t(`${more} más`, `${more} more`)] : withKeys)
+    return listed(more > 1 ? [...withPlaces.slice(0, most), t(`${more} más`, `${more} more`)] : withPlaces)
   }
   if (combo) return t(`al combinar ${some(combo.fields)} (campo) con ${some(combo.finishers)} (remate)`, `when combining ${some(combo.fields)} (field) with ${some(combo.finishers)} (finisher)`)
   const ways = [
@@ -38,10 +36,11 @@ export function reasonText({ by, was }: Amount): string | undefined {
     : was ? t(`mejorado por ${name}`, `improved by ${name}`) : t(`lo añade ${name}`, `added by ${name}`))))
 }
 
-/** Who gets it and how often: "A tu grupo. Recarga: 20 s". */
-export function restText({ who, cooldown, kind }: Source): string | undefined {
+/** Who gets it, and how often: "A tu grupo. Recarga: 20 s". */
+export function restText({ who, chance, cooldown, kind }: Source): string | undefined {
   const parts = [
     ...(who ? [who === 'group' ? t('A tu grupo', 'To your group') : t('Solo a ti', 'Only to you')] : []),
+    ...(chance ? [t(`${percent(chance)} de probabilidad`, `${percent(chance)} chance`)] : []),
     ...(cooldown ? [kind === 'skill' ? t(`Recarga: ${seconds(cooldown)}`, `Recharge: ${seconds(cooldown)}`)
       : t(`Como máximo cada ${seconds(cooldown)}`, `At most every ${seconds(cooldown)}`)] : []),
   ]
@@ -50,7 +49,7 @@ export function restText({ who, cooldown, kind }: Source): string | undefined {
 
 /** Every name that gives the boon, triggers it or makes it better, to point at them on screen. */
 export const namesOf = (sources: Source[]) => new Set(sources.flatMap((s) => [
-  ...(s.kind === 'skill' || s.kind === 'trait' ? [s.name] : []), ...(s.place ? [s.place] : []), ...(s.skills ?? []),
+  ...(s.kind === 'combo' ? [] : [s.name]), ...(s.skills ?? []),
   ...(s.combo ? [...s.combo.fields, ...s.combo.finishers] : []), ...s.amounts.flatMap((a) => (a.by ?? []).map((b) => b.name)),
 ]))
 
@@ -63,6 +62,17 @@ export function boonText(profession: Profession, boon: string): string | undefin
     }
   }
   return [...times].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
+
+/** What a situation gives: "+10 % a todos los atributos", "−25 % de salud". */
+export function situationText({ points, critChance, all, health, conditionDuration }: SituationGain): string {
+  const signed = (n: number) => `${n < 0 ? '−' : '+'}${percent(Math.abs(n))}`
+  return listed([
+    ...(all ? [t(`${signed(all)} a todos los atributos`, `${signed(all)} to all attributes`)] : []),
+    ...((!all && Object.keys(points).length) || critChance ? [gainText(all ? {} : points, critChance)] : []),
+    ...(health ? [t(`${signed(health)} de salud`, `${signed(health)} health`)] : []),
+    ...(conditionDuration ? [t(`${signed(conditionDuration)} de duración de condición`, `${signed(conditionDuration)} condition duration`)] : []),
+  ])
 }
 
 export interface Strength {

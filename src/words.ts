@@ -109,7 +109,7 @@ export function whoGets(description: string | undefined, name: string): 'self' |
   return group === self ? undefined : group ? 'group' : 'self'
 }
 
-const number = (value: unknown) => Number(value).toLocaleString(lang(), { maximumFractionDigits: 2, useGrouping: 'always' } as Intl.NumberFormatOptions)
+export const number = (value: unknown) => Number(value).toLocaleString(lang(), { maximumFractionDigits: 2, useGrouping: 'always' } as Intl.NumberFormatOptions)
 
 /** Spanish leaves a space before the unit, where a line never breaks. */
 export const seconds = (value: unknown) => `${number(value)}${t('\u00A0', '')}s`
@@ -122,6 +122,9 @@ export const percent = (n: unknown) => `${number(n)}${t('\u00A0', '')}%`
 
 /** "A, B y C" */
 export const listed = (names: string[]) => new Intl.ListFormat(lang()).format(names)
+
+/** "A, B o C" */
+export const either = (names: string[]) => new Intl.ListFormat(lang(), { type: 'disjunction' }).format(names)
 
 /** Puts names in alphabetical order. */
 export const byName = <T,>(name: (item: T) => string) => (a: T, b: T) => name(a).localeCompare(name(b), lang())

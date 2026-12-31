@@ -4,13 +4,16 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { Fact, GearFile } from '../scripts/data/types.ts'
 import {
-  activeTraits, addRune, copyToPart, ARMOUR, boonsThatCount, byWeight, CONDITIONAL, countOf, fitting, infusionLimit,
+  addRune, copyToPart, ARMOUR, boonsThatCount, byWeight, CONDITIONAL, countOf, fitting, infusionLimit,
   infusionRoom, parseNourishment, parseRuneBonus, parseSigil, replaceCount, setAllStats, setCore, setExotic, setInfusions, setNourishment,
-  setRelic, setRuneCount, setSigil, setStat, SIGNETS, SITUATIONAL, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
+  NOT_COUNTED, setRelic, setRuneCount, setSigil, setStat, SIGNETS, statOptions, totals, TRAITS, TRINKETS, weaponPieces,
 } from '../src/gear.ts'
 import {
   emptyBuild, fromView, setLegend, setSkill, setSpec, setWeapon, toggleTrait, toProfession, viewOf, weaponOptions, type Build,
 } from '../src/game.ts'
+import { setLang } from '../src/i18n.ts'
+import { SITUATIONS, situationsOf, toggleSituation } from '../src/situations.ts'
+import { situationText } from '../src/gain-text.ts'
 import { upgradeName } from '../src/words.ts'
 
 const read = async (path: string) => JSON.parse(await readFile(new URL(`../public/data/es/${path}`, import.meta.url), 'utf8'))
@@ -199,10 +202,66 @@ test('health percentage and the legends of a conduit', () => {
   assert.deepEqual([attributes.Power, attributes.CritDamage, attributes.Toughness, attributes.Vitality], [1075, 75, 1150, 1150])
 })
 
-test('names the traits that are not counted', () => {
+test('what depends on the situation counts only while it is on', () => {
   const build = wear('Guardian', 'de berserker', 'Sword', null, [[16, [1683]]])
-  assert.deepEqual(sum('Guardian', build).situational.sort((a, b) => a - b), [568])
-  assert.ok(activeTraits(get('Guardian'), build).includes(568))
+  const during = (situations: string[]) => totals(get('Guardian'), build, gear, 0, { situations })
+  const [off, on] = [during([]), during(['568'])]
+  assert.deepEqual(off.situations.map((s) => [s.key, s.on]), [['568', false]])
+  assert.equal(round(on.critChance - off.critChance), 10)
+  assert.deepEqual(on.effects.filter((e) => e.kind === 'situation').map((e) => e.id), [568])
+  assert.deepEqual(during(['1215']).attributes, off.attributes)
+})
+
+test('traits that share a situation go on together, and percentages read the total', () => {
+  const p = get('Warrior')
+  const berserker = [...p.specializations.values()].find((s) => s.minor_traits.includes(2046))!.id
+  let build = setSpec(p, emptyBuild(), 2, berserker)
+  build = toggleTrait(toggleTrait(build, 2, 0, 2049), 2, 1, 2011)
+  const [off, on] = [[], ['berserk']].map((situations) => totals(p, build, gear, 0, { situations }))
+  assert.deepEqual(on.situations.map((s) => [s.key, s.traits.length]), [['berserk', 3]])
+  // 12 % of 1000 precision, twice; and of the 300 more power too.
+  assert.deepEqual([off.attributes.CritDamage, on.attributes.CritDamage, on.attributes.Power], [120, 240, 1300])
+  assert.equal(on.attributes.ConditionDamage, 150 + 2 * 0.12 * 1300)
+  assert.equal(round(on.critChance - off.critChance), 15)
+  const e = get('Elementalist')
+  const catalyst = [...e.specializations.values()].find((s) => s.minor_traits.includes(2250))!.id
+  const strong = toggleTrait(setSpec(e, emptyBuild(), 2, catalyst), 2, 2, 2241)
+  assert.equal(totals(e, strong, gear, 0, { situations: ['empowered'] }).attributes.Power, 1200)
+  setLang('es')
+  assert.equal(situationText(sum('Elementalist', strong).situations[0]).replace(/\u00a0/g, ' '), '+20 % a todos los atributos')
+})
+
+test('blight takes health, and only one part of the health can be on', () => {
+  const p = get('Necromancer')
+  const harbinger = [...p.specializations.values()].find((s) => s.minor_traits.includes(2183))!.id
+  const build = setSpec(p, emptyBuild(), 2, harbinger)
+  const health = (mode: Build['mode'], situations: string[]) => totals(p, { ...build, mode }, gear, 0, { situations }).health
+  assert.deepEqual([health('pve', []), health('pve', ['2183']), health('wvw', ['2183'])], [21612, 16209, 13508])
+  assert.deepEqual(toggleSituation(['1931.0', 'carapace'], '1931.2'), ['carapace', '1931.2'])
+  assert.deepEqual(toggleSituation(['1931.2'], '1931.2'), [])
+})
+
+test("the situations' numbers are in the game's data", () => {
+  const traits = new Map(professions.flatMap((p) => [...p.traits]))
+  // Counted with all their stacks, or only in the text of an effect: those are the English wiki's.
+  const wiki = new Set([263, 1503, 1541, 1892, 708, 856, 855, 2183, 2056, 2353, 2250, 2241, 2377, 2334, 2331, 1336, 1344, 1346, 2236, 2031])
+  for (const id of Object.keys(SITUATIONS).map(Number)) {
+    assert.ok(traits.has(id), `${id}`)
+    if (wiki.has(id)) continue
+    const values = traits.get(id)!.facts!.map((f) => Number(f.value ?? f.percent))
+    for (const mode of ['pve', 'pvp', 'wvw'] as const) {
+      for (const { add, critChance } of situationsOf([id], mode)) {
+        for (const value of [...Object.values(add), critChance].filter(Boolean)) assert.ok(values.includes(value), `${id} ${mode}: ${value}`)
+      }
+    }
+  }
+})
+
+test('names the trait whose number is not sure', () => {
+  const p = get('Elementalist')
+  const evoker = [...p.specializations.values()].find((s) => s.minor_traits.includes(2382))!.id
+  const build = setSpec(p, emptyBuild(), 2, evoker)
+  assert.deepEqual([sum('Elementalist', { ...build, familiar: 'Fire' }).uncounted, sum('Elementalist', { ...build, familiar: 'Air' }).uncounted], [[2382], []])
 })
 
 test('long durations stop at 100 %', () => {
@@ -245,7 +304,7 @@ test('every trait that touches an attribute was looked at', () => {
   const missed: string[] = []
   for (const p of professions) {
     for (const { id, name, facts } of p.traits.values()) {
-      if (TRAITS[id] || CONDITIONAL[id] || SITUATIONAL.has(id) || notYours.has(id)) continue
+      if (TRAITS[id] || CONDITIONAL[id] || SITUATIONS[id] || NOT_COUNTED[id] || notYours.has(id)) continue
       const touches = (facts ?? []).some((f) =>
         f.type === 'BuffConversion' ||
         (f.type === 'AttributeAdjust' && !(f.target === 'Healing' && !/^Poder/.test(f.text ?? '')) ) ||

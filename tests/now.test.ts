@@ -305,3 +305,18 @@ test("the vindicator's switch shows each half on its own", () => {
   const play = { ...newPlay(), form: '81410' }
   assert.equal(swapTo(play, 1, look('Revenant', build, play).form).form, '81410')
 })
+
+test('a trait puts its own skill in the place of the usual one', () => {
+  const line = (id: number, trait: number): Build['specs'] => [{ id, traits: [trait, trait, trait] }, null, null] as unknown as Build['specs']
+  const hammer = setWeapon(get('Guardian'), emptyBuild(), 0, 'main', 'Hammer')
+  assert.equal(look('Guardian', hammer).bar[1].skill!.id, 9194)
+  assert.equal(look('Guardian', { ...hammer, specs: line(46, 587) }).bar[1].skill!.id, 53482)
+  const scepter = setWeapon(get('Necromancer'), emptyBuild(), 0, 'main', 'Scepter')
+  assert.equal(look('Necromancer', { ...scepter, specs: line(39, 801) }).bar[2].skill!.id, 51647)
+  const shroud = (build: Build, underwater = false) => look('Necromancer', build, { form: '10574', underwater }).bar.map((c) => c.skill?.id)
+  assert.deepEqual(shroud(scepter), [10554, 10604, 10588, 10594, 19504])
+  assert.deepEqual(shroud({ ...scepter, specs: line(50, 905) }), [18504, 10604, 10588, 10594, 19504])
+  // It has its own skills underwater.
+  assert.deepEqual(shroud(scepter, true), [10690, 10644, 10645, 10643, 19504])
+  assert.deepEqual(shroud({ ...scepter, specs: line(50, 905) }, true), [24287, 10644, 10645, 10643, 19504])
+})

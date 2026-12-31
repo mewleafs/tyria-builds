@@ -7,6 +7,7 @@ import { describeModeChanges, findModeProblems } from '../scripts/data/check-mod
 import { buildModes } from '../scripts/data/modes.ts'
 import { buildPvp, parseGives } from '../scripts/data/pvp.ts'
 import { templates, Wiki } from '../scripts/data/wiki.ts'
+import type { NeedsFile } from '../src/expansions.ts'
 import { CONDITIONAL, TRAITS } from '../src/gear.ts'
 import { toProfession } from '../src/game.ts'
 import { inMode, liveFacts } from '../src/live.ts'
@@ -126,6 +127,7 @@ test('PvP gear: what its lines give, and only what the game still has', () => {
 const read = async <T>(path: string) => JSON.parse(await readFile(new URL(`../public/data/${path}`, import.meta.url), 'utf8')) as T
 const modes = await read<ModesFile>('modes.json')
 const pvp = await read<PvpFile>('pvp.json')
+const needs = await read<NeedsFile>('needs.json')
 const gear = await read<GearFile>('es/gear.json')
 const ids = (await read<{ professions: { id: string }[] }>('es/index.json')).professions.map((p) => p.id)
 const files = await Promise.all(ids.map((id) => read<ProfessionFile>(`es/professions/${id}.json`)))
@@ -181,6 +183,21 @@ test("the wiki says whose are the numbers that the API gives together", () => {
   // Seed of Life and Lunar Impact have only the PvE numbers in the API, and the trait has the others.
   assert.deepEqual(numbers(31406, 2055, 'Buff'), [['3 x 6'], [4], [4]])
   assert.deepEqual(numbers(31318, 2055, 'Buff'), [[3], [1], [1]])
+})
+
+test('a trait gives a skill only the boons that the mode has, with its numbers', () => {
+  const boons = (id: number, trait: number) => given(id, trait).map((facts) => facts.filter((f) => f.status).map((f) => `${boonId(f.status!)} ${f.apply_count} x ${f.duration}`).sort())
+  const twice = <T,>(pve: T, others: T) => [pve, others, others]
+  assert.deepEqual(boons(77319, 2425), twice(['Might 4 x 10', 'Quickness 1 x 4'], ['Fury 1 x 2', 'Swiftness 1 x 3']), 'Bluster, Cloudburst')
+  assert.deepEqual(boons(76664, 2425), twice(['Might 8 x 10', 'Quickness 1 x 8'], ['Fury 1 x 6', 'Quickness 1 x 3']), 'Hawkeye, Cloudburst')
+  assert.deepEqual(boons(63167, 2289), twice(['Alacrity 1 x 5'], ['Regeneration 1 x 3']), 'Grasping Shadows, Shadestep')
+  assert.deepEqual(boons(76931, 2367), [['Fury 1 x 8', 'Might 8 x 15', 'Quickness 1 x 8'], ['Quickness 1 x 4'], ['Quickness 1 x 2']], 'Crescendo, Life of the Party')
+  assert.deepEqual(boons(76552, 2367), twice(['Might 5 x 8', 'Quickness 1 x 6'], ['Might 3 x 6']), 'Lively Lute, Life of the Party')
+  assert.deepEqual(boons(1480, 1667), [['Stability 1 x 3'], ['Quickness 1 x 2'], ['Stability 1 x 3']], 'Marching Orders, Martial Cadence')
+  assert.deepEqual(boons(76708, 2330), twice(['Alacrity 1 x 4'], ['Fury 1 x 5', 'Might 1 x 8']), 'Luminous Staff, Resplendent Weaponry')
+  // The API has only PvE's here, and the traits have the others.
+  assert.deepEqual(boons(5492, 264), twice(['Might 1 x 15'], ['Might 1 x 6']), 'Fire Attunement, Elemental Attunement')
+  assert.deepEqual(boons(10191, 1687), twice(['Might 5 x 8'], ['Might 3 x 6']), 'Mind Wrack, Bountiful Disillusionment')
 })
 
 test('a scourge sees one burning in Dhuumfire, the one of the mode', () => {
@@ -286,9 +303,9 @@ test("the PvP and WvW attribute bonuses are the ones in the traits' facts", () =
 
 test('bad PvP and WvW data is refused', () => {
   const report = { split: 10, partial: 1, absent: 0, unmatched: [] }
-  assert.deepEqual(findModeProblems({ modes, pvp }, report, { modes, pvp }), [])
-  assert.equal(findModeProblems({ modes: { ...modes, skills: {} }, pvp }, report).length, 1)
-  assert.equal(findModeProblems({ modes, pvp: { ...pvp, runes: pvp.runes.slice(20) } }, report, { modes, pvp }).length, 1)
-  assert.equal(findModeProblems({ modes, pvp }, { ...report, partial: 5 }).length, 1)
-  assert.deepEqual(describeModeChanges({ modes, pvp }, { modes, pvp }), [])
+  assert.deepEqual(findModeProblems({ modes, pvp, needs }, report, { modes, pvp, needs }), [])
+  assert.equal(findModeProblems({ modes: { ...modes, skills: {} }, pvp, needs }, report).length, 1)
+  assert.equal(findModeProblems({ modes, pvp: { ...pvp, runes: pvp.runes.slice(20) }, needs }, report, { modes, pvp, needs }).length, 1)
+  assert.equal(findModeProblems({ modes, pvp, needs }, { ...report, partial: 5 }).length, 1)
+  assert.deepEqual(describeModeChanges({ modes, pvp, needs }, { modes, pvp, needs }), [])
 })

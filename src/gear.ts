@@ -5,6 +5,7 @@ import { isTwoHanded, viewOf, type Build, type Profession, type SigilPair } from
 import type { Pair } from './i18n.ts'
 import { BOON_POINTS_IN, CONDITIONAL_IN, LEGENDS_IN, PVP_RARITY, statIn, TRAITS_IN, type Mode } from './modes.ts'
 import type { AllGear } from './pvp.ts'
+import { situationsOf } from './situations.ts'
 import { lastingId } from './words.ts'
 
 export type Attribute =
@@ -182,11 +183,11 @@ export function weaponPieces(profession: Profession, build: Build, set: number) 
   ]
 }
 
-/** The relic, and the sigils of both weapon sets, from the gear of the build's mode. */
-export function gearInUse(profession: Profession, view: Build, gear: AllGear): { relic?: Upgrade; sigils: Upgrade[] } {
+/** The relic, the sigils of both weapon sets and the food, from the gear of the build's mode. */
+export function gearInUse(profession: Profession, view: Build, gear: AllGear): { relic?: Upgrade; sigils: Upgrade[]; food?: Upgrade } {
   const [lists, worn] = view.mode === 'pvp' ? [gear.pvp, view.pvp] as const : [gear, view.gear] as const
   const sigils = new Set([0, 1].flatMap((set) => weaponPieces(profession, view, set).flatMap((w) => w.sigils.map((i) => worn.sigils[set][i]))))
-  return { relic: lists?.relics.find((r) => r.id === worn.relic), sigils: lists?.sigils.filter((s) => sigils.has(s.id)) ?? [] }
+  return { relic: lists?.relics.find((r) => r.id === worn.relic), sigils: lists?.sigils.filter((s) => sigils.has(s.id)) ?? [], food: nourishmentOf(view, gear).find((f) => f.id === view.gear.food) }
 }
 
 export const findSlot = (gear: GearFile, id: string): Slot => gear.slots.find((s) => s.id === id)!
@@ -301,9 +302,9 @@ export function parseNourishment(line: string): Bonus & { convert?: Conversion }
   return source && target ? { convert: [source, target, Number(percent)] } : undefined
 }
 
-/** The food and the enhancement of the build. PvP has none. */
+/** The food and the enhancement of the build that count: PvP has none, and a few only work in WvW. */
 export const nourishmentOf = (build: Build, gear: GearFile): Upgrade[] => (build.mode === 'pvp' ? []
-  : [gear.food.find((f) => f.id === build.gear.food), gear.utility.find((u) => u.id === build.gear.utility)].filter((x) => x !== undefined))
+  : [gear.food.find((f) => f.id === build.gear.food), gear.utility.find((u) => u.id === build.gear.utility)].filter((x) => x !== undefined && (!x.onlyWvw || build.mode === 'wvw')) as Upgrade[])
 
 export const setCore = (build: Build, core: number | null): Build => withGear(build, { core })
 
@@ -439,6 +440,8 @@ export interface Active {
   attunements?: string[]
   /** The ID of the skill set in use, such as a shroud's. */
   form?: string
+  /** The keys of src/situations.ts that are on. */
+  situations?: string[]
 }
 
 export interface Conditional {
@@ -481,6 +484,8 @@ export const CONDITIONAL: Record<number, Conditional[]> = {
   2207: [{ boon: 'Fury', add: { ConditionDuration: 150 } }],
   915: [{ boon: 'Might', perStack: true, add: { Power: 10 } }],
   2021: [{ form: '30792', add: { CritDamage: 300 } }],
+  1927: [{ boon: 'Alacrity', critChance: 15 }],
+  2093: [{ boon: 'Quickness', add: { Power: 200, Precision: 200 } }], // with any quickness, says the English wiki
   1888: [{ boon: 'Fury', critChance: 15, add: { CritDamage: 250 } }],
   1719: [{ boon: 'Fury', critChance: 25 }],
   1765: [{ boon: 'Might', perStack: true, add: { Power: 10, ConditionDamage: -10 } }], // the English wiki's numbers
@@ -528,21 +533,10 @@ const LEGENDS: Record<string, Points> = {
 }
 
 /**
- * Traits that change an attribute at times that the editor can't tell: some health, a kind of foe,
- * just after a dodge… The panel names them, so that nobody thinks that they are counted. Some also
- * have a part in `TRAITS` or `CONDITIONAL`.
+ * Traits that change an attribute by a number that isn't sure, which the panel names so that nobody thinks that they are counted:
+ * the evoker's better might, with the fire familiar (see `CONDITIONAL`). What depends on the situation is in src/situations.ts.
  */
-export const SITUATIONAL = new Set([
-  263, 1503, 1511, 2177, 2249, 2250, 2252, 2382, // Elementalist
-  1541, 1892, 1914, 2334, // Engineer
-  568, // Guardian
-  667, 708, 723, 1927, 2353, // Mesmer
-  810, 855, 1931, 2031, 2121, 2183, // Necromancer
-  1011, 1068, 2056, 2127, // Ranger
-  2142, 2331, // Revenant
-  1215, 1268, 1281, 1704, 1833, 2093, // Thief
-  1315, 1336, 1343, 1344, 1346, 2011, 2046, 2049, 2236, // Warrior
-])
+export const NOT_COUNTED: Record<number, (build: Build) => boolean> = { 2382: ({ familiar }) => familiar === 'Fire' }
 
 // The other modes give their own numbers to some of these.
 
@@ -572,12 +566,28 @@ export interface Totals {
   durations: { id: string; value: number }[]
   /** What adds to the attributes right now, and wouldn't at another time. */
   effects: Effect[]
-  /** Active traits whose bonus depends on the situation, and isn't here. */
-  situational: number[]
+  /** What the traits give in some situations, on or off. */
+  situations: SituationGain[]
+  /** Active traits whose bonus isn't here. */
+  uncounted: number[]
+}
+
+/** What a situation gives this build, with all the traits that it's about. */
+export interface SituationGain {
+  key: string
+  when: Pair
+  traits: number[]
+  on: boolean
+  points: Points
+  critChance: number
+  /** Percentages. What `all` gives to every attribute is already in `points`. */
+  all: number
+  health: number
+  conditionDuration: number
 }
 
 export interface Effect {
-  kind: 'signet' | 'boon' | 'trait'
+  kind: 'signet' | 'boon' | 'trait' | 'situation'
   /** The signet's or trait's ID, or the boon's. */
   id: number | string
   points: Points
@@ -692,7 +702,7 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
   }
   if (chosen.includes(LEGEND_TRAIT)) for (const legend of build.legends) add(legendIn(mode, legend ?? ''))
 
-  const eaten = nourishmentOf(build, gear).filter((x) => !x.onlyWvw || mode === 'wvw')
+  const eaten = nourishmentOf(build, gear)
   const given = eaten.flatMap(({ id, bonuses = [] }) => bonuses.map((text) => ({ late: id === NOT_CONVERTED, bonus: parseNourishment(text) })))
   for (const { late, bonus } of given) if (!late) apply(bonus)
 
@@ -706,6 +716,9 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
   }
   pointsOfEffects(true)
 
+  const situations = situationsOf(chosen, mode).map((s) => ({ ...s, on: Boolean(active.situations?.includes(s.key)) }))
+  for (const s of situations) if (s.on && !s.effect) add(s.add)
+
   // Conversions read the sum before any other conversion, and without signets, boons such as might or
   // what a trait adds to each stack of might (wiki.guildwars2.com/wiki/Gain_X_Based_on_Y, and
   // gw2skills.net does the same). Percentages to the same attribute add up before rounding.
@@ -713,17 +726,46 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
   for (const [from, to, percent] of [...traits.flatMap((t) => t.convert ?? []), ...given.flatMap(({ bonus }) => (bonus?.convert ? [bonus.convert] : []))]) {
     gained[to] = (gained[to] ?? 0) + sum[from] * percent / 100
   }
+  // What a percentage gives reads the same sum as conversions. The wiki doesn't say which one it is.
+  const inSituation = situations.map((s): Points => {
+    const more: Points = { ...s.add }
+    const give = (to: Attribute, value: number) => {
+      more[to] = (more[to] ?? 0) + Math.round(value)
+      if (s.on) gained[to] = (gained[to] ?? 0) + value
+    }
+    if (s.all) for (const a of ALL_ATTRIBUTES) give(a, sum[a] * s.all / 100)
+    if (s.again) for (const [from, to, percent] of traitIn(mode, s.trait)?.convert ?? []) give(to, sum[from] * percent / 100)
+    if (s.legends) for (const legend of build.legends) for (const [a, value] of Object.entries(legendIn(mode, legend ?? '') ?? {})) give(a as Attribute, value)
+    return more
+  })
   for (const [to, value] of Object.entries(gained)) sum[to as Attribute] += Math.round(value)
   for (const { late, bonus } of given) if (late) apply(bonus)
   pointsOfEffects(false)
+  for (const s of situations) if (s.on && s.effect) add(s.add)
+
+  const gains: SituationGain[] = []
+  situations.forEach(({ key, when, on, trait, critChance: more, all, health, conditionDuration }, i) => {
+    let gain = gains.find((g) => g.key === key)
+    if (!gain) gains.push(gain = { key, when, traits: [], on, points: {}, critChance: 0, all: 0, health: 0, conditionDuration: 0 })
+    gain.traits.push(trait)
+    for (const [a, value] of Object.entries(inSituation[i])) gain.points[a as Attribute] = (gain.points[a as Attribute] ?? 0) + value
+    gain.critChance += more
+    gain.all += all
+    gain.health += health
+    gain.conditionDuration += conditionDuration
+    if (!on) return
+    critChance += more
+    effects.push({ kind: 'situation', id: trait, points: inSituation[i], critChance: more })
+  })
+  const during = gains.filter((g) => g.on)
 
   const health = HEALTH[profession.id] + sum.Vitality * 10
-  const conditionDuration = sum.ConditionDuration / 15 + (lasting.Condition ?? 0)
+  const conditionDuration = sum.ConditionDuration / 15 + (lasting.Condition ?? 0) + during.reduce((all, g) => all + g.conditionDuration, 0)
   const boonDuration = sum.BoonDuration / 15 + (lasting.Boon ?? 0)
   const general = (id: string) => (CONDITIONS.includes(id) ? conditionDuration : BOONS.includes(id) ? boonDuration : 0)
   return {
     attributes: sum,
-    health: Math.round(health * (1 + traits.reduce((all, t) => all + (t.health ?? 0), 0) / 100)),
+    health: Math.round(health * (1 + [...traits, ...during].reduce((all, t) => all + (t.health ?? 0), 0) / 100)),
     armor: sum.Toughness + defense,
     critChance: Math.min(100, cut(5 + (sum.Precision - 1000) / 21 + critChance, 2)),
     critDamage: cut(150 + sum.CritDamage / 15, 1),
@@ -734,6 +776,7 @@ export function totals(profession: Profession, build: Build, gear: AllGear, set:
       .filter(([id]) => id !== 'Condition' && id !== 'Boon')
       .map(([id, value]) => ({ id, value: Math.min(100, cut(general(id) + value, 2)) })),
     effects,
-    situational: chosen.filter((id) => SITUATIONAL.has(id)),
+    situations: gains,
+    uncounted: chosen.filter((id) => NOT_COUNTED[id]?.(build)),
   }
 }

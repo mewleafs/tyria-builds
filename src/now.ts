@@ -4,7 +4,7 @@
 import type { Upgrade } from '../scripts/data/types.ts'
 import { chainOf } from './chains.ts'
 import {
-  hasSpec, legendOptions, skillOptions, versionsOf, viewOf, fromView, weaponSkills, setLegend, setSkill, type Build, type Profession, type Skill,
+  hasSpec, legendOptions, skillOptions, versionsOf, viewOf, fromView, weaponSkills, setLegend, setSkill, withTraits, type Build, type Profession, type Skill,
 } from './game.ts'
 import { boonsThatCount, findSlot, gearInUse, rarityOf, totals, weaponPieces, type Totals } from './gear.ts'
 import { gainsOf, type Effect, type Source } from './boons.ts'
@@ -88,13 +88,20 @@ const formOf = (play: Play) => {
   return { id, bar: Number(bar ?? 0) }
 }
 
-export function now(profession: Profession, build: Build, play: Play, gear: AllGear): Now {
+/** What every key has, without the numbers. */
+export interface Bars extends Pick<Now, 'view' | 'attunements' | 'bar' | 'slots' | 'keys' | 'form'> {
+  /** The weapon skills of a set, in the attunement of each hand. */
+  skillsOf: (set: number, pair?: [string, string]) => (Skill | null)[]
+}
+
+export function barsOf(profession: Profession, build: Build, play: Play): Bars {
   const view = viewOf(build, play.underwater)
   const elementalist = profession.id === 'Elementalist'
   const attunements: Now['attunements'] = [play.attunements[0], play.attunements[hasSpec(build, WEAVER) ? 1 : 0]]
   const usualSkills = (set: number, [main, off] = attunements) => (elementalist
     ? weaponSkills(profession, view.weapons[set], main, off, play.underwater)
     : weaponSkills(profession, view.weapons[set], undefined, undefined, play.underwater))
+    .map((skill) => skill && profession.skills.get(withTraits(build, skill.id))!)
   const picked = (versions?: Skill[]) => versions?.find((s) => view.versions.includes(s.id))
   const skillsOf = (set: number, pair?: [string, string]) =>
     usualSkills(set, pair).map((skill) => picked(versionsOf(profession, view, skill)) ?? skill)
@@ -171,6 +178,17 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   bar = bar.map(step)
   keys = keys.map(step)
   slots = slots.map(step)
+  return {
+    view, attunements, bar, slots, keys, skillsOf,
+    form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length, slots: set.slots } : null,
+  }
+}
+
+export function now(profession: Profession, build: Build, play: Play, gear: AllGear): Now {
+  const { skillsOf, ...bars } = barsOf(profession, build, play)
+  const { view, attunements, form } = bars
+  let { keys } = bars
+  const elementalist = profession.id === 'Elementalist'
 
   // The boons count every attunement. A weaver also has the skills of each two elements.
   const pairs = ELEMENTS.flatMap((e) => (hasSpec(build, WEAVER) ? ELEMENTS : [e]).map((other): [string, string] => [e, other]))
@@ -185,7 +203,8 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
   const sum = totals(profession, view, gear, play.set, {
     boons: Object.fromEntries(Object.entries(play.boons).filter(([id]) => counting.includes(id))),
     attunements: elementalist ? [...new Set(attunements)] : [],
-    form: set?.id,
+    form: form?.id,
+    situations: play.situations,
   })
   const worn = gearInUse(profession, view, gear)
   const { boons: gives, effects } = gainsOf(profession, view, everyWeaponSkill, every, {
@@ -193,8 +212,7 @@ export function now(profession: Profession, build: Build, play: Play, gear: AllG
     longer: (boon) => sum.durations.find((d) => d.id === boon)?.value ?? sum.boonDuration,
   })
   return {
-    view, attunements, bar, slots, keys, counting,
-    form: set ? { id: set.id, name: set.name, bar: set.rows.indexOf(row!), bars: set.rows.length, slots: set.slots } : null,
+    ...bars, keys, counting,
     forms: forms.length > 0,
     keysChange: forms.some((s) => s.rows.some((r) => r.keys)),
     gives,

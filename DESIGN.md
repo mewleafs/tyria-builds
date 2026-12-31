@@ -15,6 +15,7 @@ colors:
   red: "oklch(0.42 0.135 27)"
   up: "oklch(0.83 0.17 142)"
   down: "oklch(0.76 0.13 35)"
+  leads: "oklch(0.82 0.13 232)"
   ascended: "oklch(0.7 0.21 358)"
 typography:
   display:
@@ -101,7 +102,7 @@ The page is always dark, because it is used next to the open game and in videos.
 - One active state: one weapon set, one legend, one pet, land or water.
 - Every chosen specialization is a strip of its official painting, with the chosen traits framed along a lit path that runs from tier to tier.
 - Names are always written on traits, skills and gear pieces, so a video viewer can read them.
-- Gold is chosen, green raises a number, dim is not in use.
+- Gold is chosen, green raises a number or gives a boon, dashed blue says where to look, dim is not in use.
 
 ## Colors
 
@@ -114,6 +115,8 @@ Warm charcoal and cream, with a few colours that each have one job.
 - **Rising green** (`up`): a raised number, its gain, an active boon and what gives the boon that is being looked at. Also what is temporarily on: the open attunement or form, its plate and "en uso".
 - **Falling orange** (`down`): only the brief "−120" beside a number that just dropped.
 
+- **Leading blue** (`leads`): only the dashed ring of a button or tab that has inside what gives the boon being looked at.
+
 ### Tertiary
 - **Brick red** (`red`): only the brush stroke under the open tab. The health orb has its own red gradient.
 - **Ascended pink** (`ascended`): only the frame of ascended gear. A relic and an exotic piece have none, and an exotic piece also says so in words.
@@ -125,7 +128,7 @@ Warm charcoal and cream, with a few colours that each have one job.
 - **Text**: `ink` for text, `soft` for secondary text and what isn't chosen.
 
 ### Named Rules
-**The One Meaning Rule.** Gold is chosen or changeable, green is raised or running, pink is ascended, red is the open tab. Don't borrow one for decoration.
+**The One Meaning Rule.** Gold is chosen or changeable, green is raised or running, dashed blue leads to it, pink is ascended, red is the open tab. Don't borrow one for decoration.
 
 **The Water Rule.** Underwater, `data-water` on `<html>` turns the seven charcoals and lines blue (hues 225 to 238) and gives the orb a blue rim. Text and meaning colours stay the same.
 
@@ -219,10 +222,17 @@ Pieces sit at both sides, as in the game's equipment panel, and the middle shows
 
 In PvP the panel is one list on the left (amulet, rune, relic, weapons with their sigils) and what is being changed on the right.
 
+The relic's text has no numbers, so a small table under it has the ones that change with the game mode, with the build's own mode in bold.
+
+### Expansions
+"Necesita 2 expansiones" beside the profession, race and mode, in soft text with a dotted underline: something to read, not one more choice. A click lists each expansion with what asks for it. The combinations of attributes are a note apart, because legendary gear has them all. The clean view names them in the line under the build's name, and on a phone they go in "Menú". Always by name, never with the expansions' logos. A build that needs none says nothing.
+
 ### Attributes
 A raised number is green, with the icon of what raises it beside its name, which says on hover what it is and how much it gives; "Activo ahora" lists each source and its gain. After a change, the difference shows beside the number for 1.8 seconds.
 
-The title has a dotted underline when some traits aren't counted, and says which on hover. No notes under the numbers.
+**Según la situación:** under that, a list of what the chosen traits give only at times, such as against burning foes or in berserk mode, with what it would add. A click turns one on, with a green outline, and the numbers count it. What stacks counts with all its stacks, traits that share a situation go together, and of the parts of the health only one can be on. The clean view shows only the ones that are on, in "Activo ahora".
+
+The title has a dotted underline when the number of some trait isn't sure, and says which on hover.
 
 ### Boons and special effects
 Icons without names over the utility skills, as in the game: special effects on top, boons below. A row fits the twelve boons, except on a phone, where they split into even rows, and there is always room for two rows, so that the bar doesn't move.
@@ -231,7 +241,7 @@ Icons without names over the utility skills, as in the game: special effects on 
 
 Hovering sums up what gives one; a click opens a chooser panel. A boon that changes the attributes has its switch at the top, with a slider for might. Then each source: name and place, trigger, who gets it and how often, and at the right the amount, "8 s → 12 s", with the better one and its reason in green.
 
-**Lit:** while a boon is hovered or its panel is open, the traits and skills behind it have a green ring and glow. It doesn't move.
+**Lit:** while a boon is hovered or its panel is open, the traits, skills and gear that give it have a green ring and glow. What gives it can be out of sight: then the buttons that lead there have a dashed ring in light blue, without a glow, such as the other weapon set, an attunement, a kit, a form, a legend, a key with a list, or the "Rasgos" or "Equipo" tab. Green wins when a button does both. The text of each source says the way too, such as "Símbolo de presteza (Báculo, set 2)". Nothing moves.
 
 ### Details
 A box on hover, after 150 ms (none between neighbours), or on keyboard focus. After a click it waits for the pointer to move. It closes with what it is about, and doesn't open over a chooser that a click has just opened. It goes beside an open chooser when there is room, and over what is in the skill bar, so that it doesn't cover its neighbours. On touch, a bottom sheet for what isn't a chooser: a tap never changes the build, and what a click would do is a button at the foot of the sheet ("Elegir", "Quitar de la build", "Usar"). Green facts are the ones the build changes, with the trait that does it below. A skill with a chain has all its steps as icons on top, the current one with a gold ring; on touch, a tap on one of them goes to it, and so does the button at the foot ("Pasar a …").
